@@ -1,5 +1,5 @@
 {
-  "last_index": 34,
+  "last_index": 35,
   "posted_slugs": [
     "gnym-bhay-chyph",
     "chvp-rashvn-ltzyvn",
@@ -30,13 +30,20 @@
     "shknaym-mtzpvr-ykr",
     "shmvrt-dn",
     "shmvrt-htba-hchvlh",
-    "sirmione-lago-di-garda"
+    "sirmione-lago-di-garda",
+    "spary-tnznyh"
   ],
   "campaigns": {
     "sirmione-lago-di-garda": {
       "captions": {
         "threads": "עליתי למגדל הטירה הסקליג'רית בסירמיונה לפני שהתיירים הגיעו, וקיבלתי מבט פנורמי של 360 מעלות על כל חצי-האי — הגגות האדומים והאגם הכחול נפרשים לכל כיוון. בשקיעה ירדתי לקצה הדרומי, שם כמעט אין צלמים, והטירה נשקפת מוארקת במים.\n\nhttps://amitphotos.com/locations/spot/?slug=sirmione-lago-di-garda&utm_source=threads&utm_medium=organic_social&utm_campaign=photography_locations&utm_content=sirmione-lago-di-garda\n\n#צילום #ישראל",
         "pinterest": "Sirmione might be the most photogenic spot I've shot in all of Italy — the Scaligera Castle rises straight out of Lake Garda with its tower, walls, and moat, and climbing to the top rewards you with a breathtaking 360-degree panorama over the red rooftops and blue water. I always head up the tower early in the morning before the crowds arrive, then return at sunset to catch the castle silhouetted and mirrored on the water from the southern shore."
+      }
+    },
+    "spary-tnznyh": {
+      "captions": {
+        "threads": "יצאתי לסיור שחר בסרנגטי והתמקמתי ליד שלולית מים עוד בחושך — וכשהאור הראשון נגע בסוואנה, הגיעו הלביאות לשתות עם עיניים בוהקות ורקע מוזהב שפשוט אי-אפשר לחקות.\n\nhttps://amitphotos.com/locations/spot/?slug=spary-tnznyh&utm_source=threads&utm_medium=organic_social&utm_campaign=photography_locations&utm_content=spary-tnznyh\n\n#צילום #ישראל",
+        "pinterest": "Tanzania's safari gave me some of the most unforgettable frames of my career — endless savanna, massive herds of wildlife, and that unique golden East African light that transforms every shot. I always head out for the dawn drive and position myself near a watering hole before sunrise, when the animals come to drink just as the first light touches the Serengeti, creating images with glowing eyes and a golden backdrop you simply can't replicate."
       }
     }
   },
@@ -49,6 +56,16 @@
       "threads": {
         "post_id": "18457338634120554",
         "published_at": "2026-11-21T22:06:28.785996+00:00"
+      }
+    },
+    "spary-tnznyh": {
+      "pinterest": {
+        "post_id": "512636370109875281",
+        "published_at": "2026-11-28T22:43:01.871386+00:00"
+      },
+      "threads": {
+        "post_id": "18082504289731941",
+        "published_at": "2026-11-28T22:43:18.217977+00:00"
       }
     }
   }
