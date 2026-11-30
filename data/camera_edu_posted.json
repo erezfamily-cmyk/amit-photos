@@ -1,22 +1,22 @@
 {
   "posted_keys": [
-    "dynamic-range",
-    "depth-of-field",
     "night",
-    "types",
-    "lenses",
-    "controls",
-    "visual-language",
-    "composition",
-    "exposure",
-    "macro",
+    "dynamic-range",
     "white-balance",
     "filters",
     "light",
-    "histogram",
-    "software",
+    "editing",
+    "controls",
     "sports",
-    "editing"
+    "macro",
+    "exposure",
+    "visual-language",
+    "composition",
+    "types",
+    "depth-of-field",
+    "histogram",
+    "lenses",
+    "software"
   ],
   "campaigns": {
     "types": {
@@ -42,6 +42,14 @@
         "pinterest": "In this guide I explain why RAW isn't about \"higher quality\" — it's a digital negative that gives you full control when editing. I break editing down into five simple elements and compare Lightroom and Capture One, so beginners can pick the right tool and start expressing their vision instead of just fixing photos. Full guide at amitphotos.com"
       },
       "photo_id": "cc0dd6cc-e57b-4df2-931f-f6a3919f5ab8"
+    },
+    "software": {
+      "captions": {
+        "facebook": "את התמונה הזו צילמתי בעונת הפריחה — שדה שלם של פרחים ורודים. אבל הנה מה שלא רואים: היא אחת מתוך כמעט 300 תמונות שצילמתי באותו יום. ואם לא הייתה לי שיטה לארגן אותן, היא פשוט הייתה נבלעת בתוך ערימה של אלפי קבצים ולעולם לא מוצאת.\n\nהסוד שלמדתי אחרי שנים של עבודה: לא לבנות אלבומים אינסופיים, אלא להשתמש ב-keywords (מילות מפתח — תגיות שאתה מצמיד לכל תמונה כדי למצוא אותה בחיפוש) בשילוב שיטת גיבוי 3-2-1 (שלושה עותקים, שני סוגי מדיה, אחד מחוץ לבית).\n\nבדף החדש אני עובר איתך על שלוש התוכנות הגדולות — Lightroom, Capture One ו-Photoshop — ומסביר בדיוק מה מתאים למה, כדי שלא תבזבז כסף וזמן על כלי שלא נבנה בשביל מה שאתה צריך. אחרי שתקרא תדע לבחור את התוכנה הנכונה בשבילך, ולארגן את התמונות שלך כך שתמצא כל אחת מהן תוך שניות.\n\nואתם — איך אתם מארגנים את התמונות שלכם היום? יש לכם שיטה, או שהכול יושב בתיקייה אחת גדולה על שולחן העבודה? 😅\n\n👉 ללמוד עוד: https://amitphotos.com/camera/software/?utm_source=facebook&utm_medium=organic_social&utm_campaign=camera_education&utm_content=software\n\n#photography #learnphotography #ישראל #צילום",
+        "threads": "גיליתי שהטעות הכי נפוצה היא לארגן תמונות באלבומים. הרבה יותר חכם: keywords (תגיות חיפוש) + גיבוי 3-2-1.\n\nhttps://amitphotos.com/camera/software/?utm_source=threads&utm_medium=organic_social&utm_campaign=camera_education&utm_content=software\n\n#learnphotography #צלם #ישראל",
+        "pinterest": "In this guide I break down the three big photo programs — Lightroom, Capture One and Photoshop — and explain exactly what each one is best for. If you're just starting out and not sure where to invest your time and money, this will save you from choosing the wrong tool. I also share the simple system I use to organize thousands of photos and find any of them in seconds. Full guide at amitphotos.com"
+      },
+      "photo_id": "c0692ca4-7d4f-4225-8c24-2bcc65c08c80"
     }
   },
   "deliveries": {
@@ -85,6 +93,20 @@
       "pinterest": {
         "post_id": "512636370109839809",
         "published_at": "2026-11-23T20:55:54.713918+00:00"
+      }
+    },
+    "software": {
+      "facebook": {
+        "post_id": "1468376085448562",
+        "published_at": "2026-11-30T22:02:32.902403+00:00"
+      },
+      "threads": {
+        "post_id": "18146585848721784",
+        "published_at": "2026-11-30T22:02:49.394677+00:00"
+      },
+      "pinterest": {
+        "post_id": "512636370109890761",
+        "published_at": "2026-11-30T22:02:54.865141+00:00"
       }
     }
   }
