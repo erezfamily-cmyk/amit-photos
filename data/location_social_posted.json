@@ -1,5 +1,5 @@
 {
-  "last_index": 35,
+  "last_index": 36,
   "posted_slugs": [
     "gnym-bhay-chyph",
     "chvp-rashvn-ltzyvn",
@@ -31,7 +31,8 @@
     "shmvrt-dn",
     "shmvrt-htba-hchvlh",
     "sirmione-lago-di-garda",
-    "spary-tnznyh"
+    "spary-tnznyh",
+    "tl-pachr"
   ],
   "campaigns": {
     "sirmione-lago-di-garda": {
@@ -44,6 +45,12 @@
       "captions": {
         "threads": "יצאתי לסיור שחר בסרנגטי והתמקמתי ליד שלולית מים עוד בחושך — וכשהאור הראשון נגע בסוואנה, הגיעו הלביאות לשתות עם עיניים בוהקות ורקע מוזהב שפשוט אי-אפשר לחקות.\n\nhttps://amitphotos.com/locations/spot/?slug=spary-tnznyh&utm_source=threads&utm_medium=organic_social&utm_campaign=photography_locations&utm_content=spary-tnznyh\n\n#צילום #ישראל",
         "pinterest": "Tanzania's safari gave me some of the most unforgettable frames of my career — endless savanna, massive herds of wildlife, and that unique golden East African light that transforms every shot. I always head out for the dawn drive and position myself near a watering hole before sunrise, when the animals come to drink just as the first light touches the Serengeti, creating images with glowing eyes and a golden backdrop you simply can't replicate."
+      }
+    },
+    "tl-pachr": {
+      "captions": {
+        "threads": "הגעתי לתל פאחר לפני הזריחה, והאור הראשון שנחת על הטנקים הישנים עם הכנרת מרחוק נתן לי צמרמורת — פה היסטוריה ונוף מתערבבים לתוך פריים אחד. שווה לקום מוקדם בשביל הצללים הארוכים והאור החם הזה.\nhttps://amitphotos.com/locations/spot/?slug=tl-pachr&utm_source=threads&utm_medium=organic_social&utm_campaign=photography_locations&utm_content=tl-pachr\n#צילום #ישראל",
+        "pinterest": "Tel Faher is one of those places where history and landscape collide in the most powerful way — the preserved tanks and military equipment against the vast backdrop of the Golan Heights, the Sea of Galilee, and even the mountains of Syria create images with real emotional weight."
       }
     }
   },
@@ -66,6 +73,16 @@
       "threads": {
         "post_id": "18082504289731941",
         "published_at": "2026-11-28T22:43:18.217977+00:00"
+      }
+    },
+    "tl-pachr": {
+      "threads": {
+        "post_id": "17913245262578129",
+        "published_at": "2026-12-05T22:59:45.307621+00:00"
+      },
+      "pinterest": {
+        "post_id": "512636370109928665",
+        "published_at": "2026-12-05T23:00:52.654625+00:00"
       }
     }
   }
