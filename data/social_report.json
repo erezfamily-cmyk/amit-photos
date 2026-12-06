@@ -1,168 +1,187 @@
 {
-  "generated_at": "2026-11-29T14:54:02.376296+00:00",
-  "week_ending": "29/11/2026",
+  "generated_at": "2026-12-06T15:03:01.064917+00:00",
+  "week_ending": "06/12/2026",
   "data_quality": {
     "status": "complete",
     "failed_sources": {},
     "media_insights": {
-      "posts_available": 4,
-      "posts_requested": 4,
+      "posts_available": 5,
+      "posts_requested": 5,
       "coverage": 1.0,
-      "saved_posts_available": 4,
-      "shared_posts_available": 4,
+      "saved_posts_available": 5,
+      "shared_posts_available": 5,
       "unavailable_post_ids": []
     }
   },
   "ig": {
-    "followers": 866,
-    "media_count": 1437,
-    "posts_this_week": 4,
-    "total_likes": 7,
+    "followers": 839,
+    "media_count": 1442,
+    "posts_this_week": 5,
+    "total_likes": 10,
     "total_comments": 0,
-    "avg_likes_per_post": 1.8,
-    "total_reach": 147,
+    "avg_likes_per_post": 2.0,
+    "total_reach": 312,
     "total_saved": 0,
     "total_shares": 0,
-    "engagement_rate_by_reach": 0.0476,
-    "follower_engagement_rate": 0.002,
-    "engagement_rate": 0.002,
+    "engagement_rate_by_reach": 0.0321,
+    "follower_engagement_rate": 0.0024,
+    "engagement_rate": 0.0024,
     "editorial_performance": {
       "guide": {
         "posts": 1,
         "likes": 1,
         "comments": 0,
-        "reach": 37,
+        "reach": 44,
         "saved": 0,
         "shares": 0,
         "posts_with_reach": 1,
         "full_interactions": 1,
         "posts_with_full_metrics": 1,
         "avg_interactions": 1.0,
-        "engagement_rate_by_reach": 0.027
+        "engagement_rate_by_reach": 0.0227
       },
       "story": {
         "posts": 1,
         "likes": 3,
         "comments": 0,
-        "reach": 38,
+        "reach": 37,
         "saved": 0,
         "shares": 0,
         "posts_with_reach": 1,
         "full_interactions": 3,
         "posts_with_full_metrics": 1,
         "avg_interactions": 3.0,
-        "engagement_rate_by_reach": 0.0789
+        "engagement_rate_by_reach": 0.0811
       }
     },
     "top_posts": [
       {
-        "post_id": "18445929625179225",
-        "photo_id": "1wiKB353EM0WFo7WdLq0Fn9CYs94W3jZH",
-        "caption": "טחנת הרוח של מונטיפיורי במשמר העמק — בניין אבן לבן שאני מכיר, אבל הפעם צילמתי בצילום אינפרא-אדום. מה",
+        "post_id": "18135011818832558",
+        "photo_id": "",
+        "caption": "",
         "likes": 3,
         "comments": 0,
-        "reach": 38,
+        "reach": 101,
         "saved": 0,
         "shares": 0,
-        "date": "2026-11-22"
+        "date": "2026-12-05"
       },
       {
-        "post_id": "18008617221007875",
-        "photo_id": "",
-        "caption": "I waited for the soft light to settle over these dense fern leaves, revealing their natural geometri",
-        "likes": 2,
-        "comments": 0,
-        "reach": 33,
-        "saved": 0,
-        "shares": 0,
-        "date": "2026-11-27"
-      },
-      {
-        "post_id": "17931478419441517",
-        "photo_id": "ad10327b-25c5-4db0-a4dd-771bc982a83c",
-        "caption": "את האם והילד במסגד הגדול של אבו דאבי חיכיתי להם דקות ארוכות. לא לדמויות עצמן — לרגע שבו הן ייכנסו בד",
-        "likes": 1,
+        "post_id": "18136715014788986",
+        "photo_id": "1Ffexxvo1czmrcT9t9Mvb9boYOghCInq3",
+        "caption": "מה שעצר אותי היה כפתורי הטוליפ הסגורים — הצהובים והאדומים שעוד לא נפתחו, עגולים כמו סוכריות. שורה של",
+        "likes": 3,
         "comments": 0,
         "reach": 37,
         "saved": 0,
         "shares": 0,
-        "date": "2026-11-26"
+        "date": "2026-11-29"
       },
       {
-        "post_id": "18118331315166672",
+        "post_id": "18185221780435287",
         "photo_id": "",
-        "caption": "I waited patiently on that cold ridge until this magnificent elk stepped onto the rock, his curved a",
-        "likes": 1,
+        "caption": "",
+        "likes": 2,
         "comments": 0,
-        "reach": 39,
+        "reach": 88,
         "saved": 0,
         "shares": 0,
-        "date": "2026-11-24"
+        "date": "2026-12-03"
+      },
+      {
+        "post_id": "17915521716486217",
+        "photo_id": "",
+        "caption": "I waited for the afternoon light to rake across this mud wall, revealing the delicate shadows and na",
+        "likes": 1,
+        "comments": 0,
+        "reach": 42,
+        "saved": 0,
+        "shares": 0,
+        "date": "2026-12-04"
+      },
+      {
+        "post_id": "18394272208227173",
+        "photo_id": "10JxlwcIji_xR4H-ocfIpEauC4IqKC45e",
+        "caption": "ראיתם את המילה \"MENU\" הזו על החבית? הצבע הלבן קופץ לעין, אבל מה שגרם לי לעצור זה דווקא העץ מתחתיו — ",
+        "likes": 1,
+        "comments": 0,
+        "reach": 44,
+        "saved": 0,
+        "shares": 0,
+        "date": "2026-12-03"
       }
     ],
     "photo_performance": [
       {
-        "post_id": "17931478419441517",
-        "photo_id": "ad10327b-25c5-4db0-a4dd-771bc982a83c",
+        "post_id": "18394272208227173",
+        "photo_id": "10JxlwcIji_xR4H-ocfIpEauC4IqKC45e",
         "likes": 1,
         "comments": 0,
-        "date": "2026-11-26"
+        "date": "2026-12-03"
       },
       {
-        "post_id": "18445929625179225",
-        "photo_id": "1wiKB353EM0WFo7WdLq0Fn9CYs94W3jZH",
+        "post_id": "18136715014788986",
+        "photo_id": "1Ffexxvo1czmrcT9t9Mvb9boYOghCInq3",
         "likes": 3,
         "comments": 0,
-        "date": "2026-11-22"
+        "date": "2026-11-29"
       }
     ],
     "best_post": {
-      "post_id": "18445929625179225",
-      "photo_id": "1wiKB353EM0WFo7WdLq0Fn9CYs94W3jZH",
-      "caption": "טחנת הרוח של מונטיפיורי במשמר העמק — בניין אבן לבן שאני מכיר, אבל הפעם צילמתי בצילום אינפרא-אדום. מה שמשך אותי היה הניגו",
+      "post_id": "18135011818832558",
+      "photo_id": "",
+      "caption": "",
       "likes": 3,
-      "date": "2026-11-22"
+      "date": "2026-12-05"
     }
   },
   "fb": {
     "fans": 282,
-    "posts_this_week": 3,
-    "total_likes": 3,
+    "posts_this_week": 4,
+    "total_likes": 1,
     "total_comments": 0,
-    "avg_likes_per_post": 1.0,
-    "engagement_rate": 0.0035,
+    "avg_likes_per_post": 0.2,
+    "engagement_rate": 0.0009,
     "top_posts": [
       {
-        "post_id": "339707206917_1465071139112390",
+        "post_id": "339707206917_1472494821703355",
         "photo_id": "",
-        "message": "I waited for the soft light to settle over these dense fern leaves, revealing their natural geometri",
+        "message": "צולם אתמול בלילה  ממלון נוטרה דאם בירושלים",
         "likes": 1,
         "comments": 0,
-        "date": "2026-11-27"
+        "date": "2026-12-04"
       },
       {
-        "post_id": "339707206917_1461881726097998",
+        "post_id": "339707206917_1472470535039117",
         "photo_id": "",
-        "message": "I waited patiently on that cold ridge until this magnificent elk stepped onto the rock, his curved a",
-        "likes": 1,
+        "message": "I waited for the afternoon light to rake across this mud wall, revealing the delicate shadows and na",
+        "likes": 0,
         "comments": 0,
-        "date": "2026-11-24"
+        "date": "2026-12-04"
       },
       {
-        "post_id": "339707206917_1460761142876723",
+        "post_id": "339707206917_1469795361973301",
         "photo_id": "",
-        "message": "את היעל הזו צילמתי בערמון סלע במדבר, אור בוקר רך שליטף את הפרווה שלה. אבל האמת? התמונה שראיתם לא יצא",
-        "likes": 1,
+        "message": "I photographed these rows of crystal glasses and waited patiently for the light to hit them just rig",
+        "likes": 0,
         "comments": 0,
-        "date": "2026-11-23"
+        "date": "2026-12-02"
+      },
+      {
+        "post_id": "339707206917_1468376102115227",
+        "photo_id": "",
+        "message": "את התמונה הזו צילמתי בעונת הפריחה — שדה שלם של פרחים ורודים. אבל הנה מה שלא רואים: היא אחת מתוך כמעט",
+        "likes": 0,
+        "comments": 0,
+        "date": "2026-11-30"
       }
     ],
     "best_post": {
-      "post_id": "339707206917_1465071139112390",
+      "post_id": "339707206917_1472494821703355",
       "photo_id": "",
-      "message": "I waited for the soft light to settle over these dense fern leaves, revealing their natural geometric rhythm. I was draw",
+      "message": "צולם אתמול בלילה  ממלון נוטרה דאם בירושלים",
       "likes": 1,
-      "date": "2026-11-27"
+      "date": "2026-12-04"
     }
   },
   "fb_pages": [
@@ -171,101 +190,130 @@
       "name": "amit erez photos",
       "page_id": "339707206917",
       "fans": 282,
-      "posts_this_week": 3,
+      "posts_this_week": 4,
       "suspected_duplicates": [],
-      "total_likes": 3,
+      "total_likes": 1,
       "total_comments": 0,
-      "avg_likes_per_post": 1.0,
-      "engagement_rate": 0.0035,
+      "avg_likes_per_post": 0.2,
+      "engagement_rate": 0.0009,
       "top_posts": [
         {
-          "post_id": "339707206917_1465071139112390",
+          "post_id": "339707206917_1472494821703355",
           "photo_id": "",
-          "message": "I waited for the soft light to settle over these dense fern leaves, revealing their natural geometri",
+          "message": "צולם אתמול בלילה  ממלון נוטרה דאם בירושלים",
           "likes": 1,
           "comments": 0,
-          "date": "2026-11-27"
+          "date": "2026-12-04"
         },
         {
-          "post_id": "339707206917_1461881726097998",
+          "post_id": "339707206917_1472470535039117",
           "photo_id": "",
-          "message": "I waited patiently on that cold ridge until this magnificent elk stepped onto the rock, his curved a",
-          "likes": 1,
+          "message": "I waited for the afternoon light to rake across this mud wall, revealing the delicate shadows and na",
+          "likes": 0,
           "comments": 0,
-          "date": "2026-11-24"
+          "date": "2026-12-04"
         },
         {
-          "post_id": "339707206917_1460761142876723",
+          "post_id": "339707206917_1469795361973301",
           "photo_id": "",
-          "message": "את היעל הזו צילמתי בערמון סלע במדבר, אור בוקר רך שליטף את הפרווה שלה. אבל האמת? התמונה שראיתם לא יצא",
-          "likes": 1,
+          "message": "I photographed these rows of crystal glasses and waited patiently for the light to hit them just rig",
+          "likes": 0,
           "comments": 0,
-          "date": "2026-11-23"
+          "date": "2026-12-02"
+        },
+        {
+          "post_id": "339707206917_1468376102115227",
+          "photo_id": "",
+          "message": "את התמונה הזו צילמתי בעונת הפריחה — שדה שלם של פרחים ורודים. אבל הנה מה שלא רואים: היא אחת מתוך כמעט",
+          "likes": 0,
+          "comments": 0,
+          "date": "2026-11-30"
         }
       ],
       "photo_performance": [],
       "best_post": {
-        "post_id": "339707206917_1465071139112390",
+        "post_id": "339707206917_1472494821703355",
         "photo_id": "",
-        "message": "I waited for the soft light to settle over these dense fern leaves, revealing their natural geometric rhythm. I was draw",
+        "message": "צולם אתמול בלילה  ממלון נוטרה דאם בירושלים",
         "likes": 1,
-        "date": "2026-11-27"
+        "date": "2026-12-04"
       },
       "content_quality": {
-        "posts_checked": 3,
-        "readable_captions": 3,
+        "posts_checked": 4,
+        "readable_captions": 4,
         "missing_or_hashtag_only": 0,
         "duplicate_hashtag_posts": 0,
         "question_posts": 3,
         "link_posts": 3,
-        "avg_caption_chars": 706
+        "avg_caption_chars": 579
       },
       "editorial_performance": {}
     }
   ],
   "reels": {
-    "reels_this_week": 0,
-    "total_plays": null,
-    "total_reach": null,
-    "total_shares": null,
-    "total_saved": null,
+    "reels_this_week": 2,
+    "total_plays": 238,
+    "total_reach": 189,
+    "total_shares": 0,
+    "total_saved": 0,
     "metric_coverage": {
-      "views": 0,
-      "reach": 0,
-      "shares": 0,
-      "saved": 0
+      "views": 2,
+      "reach": 2,
+      "shares": 2,
+      "saved": 2
     },
-    "avg_watch_time": null,
-    "avg_watch_time_seconds": null,
-    "avg_watch_time_ms": null,
-    "top_reels": [],
+    "avg_watch_time": 2.2,
+    "avg_watch_time_seconds": 2.2,
+    "avg_watch_time_ms": 2249.5,
+    "top_reels": [
+      {
+        "post_id": "18135011818832558",
+        "photo_id": "",
+        "caption": "",
+        "plays": 131,
+        "reach": 101,
+        "shares": 0,
+        "saved": 0,
+        "date": "2026-12-05"
+      },
+      {
+        "post_id": "18185221780435287",
+        "photo_id": "",
+        "caption": "",
+        "plays": 107,
+        "reach": 88,
+        "shares": 0,
+        "saved": 0,
+        "date": "2026-12-03"
+      }
+    ],
     "best_reel": {
-      "post_id": "",
+      "post_id": "18135011818832558",
       "photo_id": "",
       "caption": "",
-      "plays": null,
-      "date": ""
+      "plays": 131,
+      "date": "2026-12-05"
     }
   },
   "content_quality": {
     "instagram": {
-      "posts_checked": 4,
-      "readable_captions": 4,
-      "missing_or_hashtag_only": 0,
+      "posts_checked": 5,
+      "readable_captions": 3,
+      "missing_or_hashtag_only": 2,
       "duplicate_hashtag_posts": 0,
-      "question_posts": 4,
-      "link_posts": 4,
-      "avg_caption_chars": 657
+      "question_posts": 3,
+      "link_posts": 3,
+      "avg_caption_chars": 587
     },
     "facebook_pages": {
       "amit erez photos": {
-        "posts_checked": 3,
-        "readable_captions": 3,
+        "posts_checked": 4,
+        "readable_captions": 4,
         "missing_or_hashtag_only": 0,
         "duplicate_hashtag_posts": 0,
         "question_posts": 3,
         "link_posts": 3,
-        "avg_caption_chars": 706
+        "avg_caption_chars": 579
       }
     },
     "instagram_editorial_performance": {
@@ -273,27 +321,27 @@
         "posts": 1,
         "likes": 1,
         "comments": 0,
-        "reach": 37,
+        "reach": 44,
         "saved": 0,
         "shares": 0,
         "posts_with_reach": 1,
         "full_interactions": 1,
         "posts_with_full_metrics": 1,
         "avg_interactions": 1.0,
-        "engagement_rate_by_reach": 0.027
+        "engagement_rate_by_reach": 0.0227
       },
       "story": {
         "posts": 1,
         "likes": 3,
         "comments": 0,
-        "reach": 38,
+        "reach": 37,
         "saved": 0,
         "shares": 0,
         "posts_with_reach": 1,
         "full_interactions": 3,
         "posts_with_full_metrics": 1,
         "avg_interactions": 3.0,
-        "engagement_rate_by_reach": 0.0789
+        "engagement_rate_by_reach": 0.0811
       }
     },
     "facebook_editorial_performance": {
@@ -301,46 +349,46 @@
     }
   },
   "prev": {
-    "ig_followers": 949,
+    "ig_followers": 866,
     "ig_posts_this_week": 4,
-    "ig_total_likes": 5,
+    "ig_total_likes": 7,
     "fb_fans": 282,
     "fb_posts_this_week": 3,
-    "fb_total_likes": 0
+    "fb_total_likes": 3
   },
   "recommendations": [
-    "פרסמו סרטון Reel אחד לפחות בשבוע הקרוב - הסטוריז שלכם קיבלו engagement rate של 7.89% בהשוואה ל-2.7% בגיידים, מה שמעיד שתוכן וידאו קצר מתקבל טוב יותר מהקהל שלכם.",
-    "הוסיפו קריאה לפעולה ברורה בסוף כל פוסט - 4 מתוך 4 הפוסטים שלכם כללו שאלות אך קיבלו 0 תגובות, לכן צרו שאלות ספציפיות יותר המעודדות תגובה מיידית כמו \"איזה טכניקה עדיפה לכם?\"",
-    "העלו את תדירות הפוסטים ב-Facebook מ-3 לפחות 5 פוסטים בשבוע - יש לכם 282 עוקבים שם אך רק 1 לייק לפוסט, וגדילת תדירות עלולה להגביר את הראות והאינטראקציה.",
-    "שתפו את אותו תוכן בחתוך שונה בין הפלטפורמות - הקפטיונים המפורטים שלכם (657 תווים בממוצע) עובדים היטב, אך פרסמו גרסה מקוצרת ב-Stories כדי להגביר את הנגישות וההכנסות של קהל צעיר יותר."
+    "זמן הצפייה הממוצע ברילס הוא רק 2.2 שניות - נסו ליצור קונטנט ויזואלי יותר מושך בשנייה הראשונה וגם להוסיף טקסט או מוזיקה דינמית כדי להגביר את משך הצפייה והשיתופים.",
+    "אתם מפרסמים 5 פוסטים בשבוע אך מקבלים רק 10 לייקים - במקום להגביר כמות, התמקדו בעודכון כל פוסט עם קופציה ברורה (יש לכם 3 פוסטים עם שאלות שעובדים טוב יותר) כדי לעודד אינטראקציה ממשית.",
+    "יש לכם 2 פוסטים ללא כותרת קריאה בעברית - כתבו כותרות בעברית מלאות שמספרות את הסיפור של התצלום ולא רק הטאגים, זה יעזור להעלות אנגেჯמנט ברחבי הקהל.",
+    "הסטוריז שלכם מביא 3 לייקים מ-37 אנשים שראו (8.1% אנגेჯמנט) - זה טוב יותר משאר הפוסטים - פרסמו סטוריז יומי עם behind-the-scenes ושאלות אינטראקטיביות כדי לממש את הפוטנציאל הזה."
   ],
   "business_audit": {
     "version": 1,
     "read_only": true,
-    "facebook_posts_observed": 3,
+    "facebook_posts_observed": 4,
     "facebook_post_source_attribution": "unavailable",
     "source_note": "Observed API feed totals cannot be reliably assigned to a workflow, manual upload or approval from existing data. Story/Reel deliveries are separate.",
     "facebook_duplicate_candidates": [],
     "ga": {
-      "status": "qualified_actions_unobserved",
+      "status": "measuring",
       "weeks": 3,
-      "sessions": 169,
+      "sessions": 130,
       "checkout_state": "disabled",
       "checkout_events": 0,
       "checkout_disappeared_after_prior_activity": true,
       "checkout_zero_interpretation": "expected_while_disabled",
-      "qualified_action_events": 0,
-      "photo_views": 50,
+      "qualified_action_events": 5,
+      "photo_views": 79,
       "qualified_event_counts": {
         "guide_request_success": 0,
         "generate_lead": 0,
         "contact_form_success": 0,
-        "photo_contact_click": 0,
+        "photo_contact_click": 5,
         "licensing_personal_interest": 0,
         "licensing_commercial_contact": 0,
         "b2b_contact_start": 0
       },
-      "next_action": "Check non-checkout lead/licensing/contact events and user journeys in GA4 DebugView.",
+      "next_action": "Compare campaign-tagged visits with qualified actions before adjusting publishing volume.",
       "data_limitations": "No per-post conversions or verified platform attribution can be inferred from GA aggregate reports; absent events can mean no interactions or missing measurement."
     },
     "publishing_recommendation": "Keep volume/targets unchanged until provenance and business signals are verified."
@@ -348,7 +396,7 @@
   "decision_support": {
     "method": "own_baseline_v1",
     "sample": {
-      "current_posts": 4,
+      "current_posts": 5,
       "tracked_posts": 45,
       "history_weeks": 8,
       "confidence": "high",
@@ -357,22 +405,22 @@
     },
     "baseline": {
       "weeks": 8,
-      "posts": 41,
+      "posts": 40,
       "confidence": "high",
-      "median_posts_per_week": 4.5,
-      "median_likes_per_post": 1.5,
+      "median_posts_per_week": 4.0,
+      "median_likes_per_post": 1.8,
       "median_follower_engagement_rate": 0.0023
     },
-    "primary_decision_id": "check-qualified-business-events",
+    "primary_decision_id": "fix-caption-hygiene",
     "decisions": [
       {
-        "id": "check-qualified-business-events",
+        "id": "fix-caption-hygiene",
         "tier": "quick_win",
-        "title": "לבדוק אם מבקרים מבצעים פעולות עסקיות באתר",
-        "action": "לאמת ב-GA4 ובגלישה מבוקרת אירועי פנייה, רישוי והורדת מדריך; אין להפעיל תשלומים.",
-        "evidence": "נמדדו 33 סשנים אך לא נרשמו אירועי התעניינות או פנייה בדוח האחרון. ייתכן שאין פעולות כאלה, או שהמדידה חסרה.",
-        "measure": "הצלחה: אירועי המדידה אומתו בדיבאג, ובהמשך נמדד ערך העסקי לפי מקור תנועה.",
-        "confidence": "medium"
+        "title": "לתקן כיתובים חסרים לפני הפרסום הבא",
+        "action": "להוסיף לכל פוסט פתיח קצר, הקשר לתמונה והזמנה אחת לפעולה.",
+        "evidence": "2 מתוך 5 כיתובים שנבדקו היו ריקים או hashtags בלבד.",
+        "measure": "הצלחה בשבוע הבא: 0 כיתובים ריקים או מבוססי hashtags בלבד.",
+        "confidence": "high"
       },
       {
         "id": "collect-editorial-angle-sample",
@@ -387,7 +435,7 @@
   },
   "optimization_policy": {
     "version": 1,
-    "generated_at": "2026-11-29T14:54:02.376296+00:00",
+    "generated_at": "2026-12-06T15:03:01.064917+00:00",
     "mode": "one_experiment_at_a_time",
     "active": {
       "decision_id": "collect-editorial-angle-sample",
