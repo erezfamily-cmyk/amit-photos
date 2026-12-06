@@ -1,5 +1,5 @@
 {
-  "current_category_index": 2,
+  "current_category_index": 3,
   "used_ids_by_category": {
     "אבו דאבי": [
       "6c9e818c-bdd3-402f-b6f5-ee2e668507c9",
@@ -131,7 +131,15 @@
       "1BgYcFKYr1Gw72UPuk1rntr3qBWsIjMtA",
       "1X8qw3FfvT1OD2jR814XMiBGJeXnjnEK8",
       "16zjr9zwh1Bk9yK0ptaRsW_g87cWROX3e",
-      "dbb5cf81-4b60-40ff-83a6-6c82a6d6a365"
+      "dbb5cf81-4b60-40ff-83a6-6c82a6d6a365",
+      "838160f5-ae0c-4295-b168-4bd6c0486c51",
+      "1t9Z6FkV0rmw-LtGITQk4x_PbYrM-vM_h",
+      "1Yjxg-ay13SVy6gxMh7KrNUcwD147qPf3",
+      "c442901a-da58-4a7c-b7a9-9a61eeef6a6a",
+      "1pErr33e_QZpYy2dBT1PJGH7sYo-GRrx3",
+      "b9b9d91c-6fb7-4e36-a815-0594b30b9627",
+      "1Yo7cR1Bn_BdciYI6JeuZA9Kal70yjcOg",
+      "1NuMPsDPbemwqwa7j1dDJGc6eHP4sfP8N"
     ],
     "אנגליה": [
       "d0360d84-aaea-44f7-9b1d-47c76d1e84b5",
@@ -1072,5 +1080,5 @@
       "1Hrc00mfUMGSA9nFlaxjcj-G7yEk0ectE"
     ]
   },
-  "gear_tool_index": 0
+  "gear_tool_index": 1
 }
