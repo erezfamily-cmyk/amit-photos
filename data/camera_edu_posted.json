@@ -1,21 +1,21 @@
 {
   "posted_keys": [
-    "night",
-    "dynamic-range",
     "white-balance",
-    "filters",
-    "light",
-    "editing",
-    "controls",
+    "lenses",
     "sports",
+    "filters",
+    "dynamic-range",
+    "composition",
+    "night",
     "macro",
     "exposure",
+    "editing",
+    "controls",
     "visual-language",
-    "composition",
-    "types",
     "depth-of-field",
+    "types",
+    "light",
     "histogram",
-    "lenses",
     "software"
   ],
   "campaigns": {
@@ -50,6 +50,14 @@
         "pinterest": "In this guide I break down the three big photo programs — Lightroom, Capture One and Photoshop — and explain exactly what each one is best for. If you're just starting out and not sure where to invest your time and money, this will save you from choosing the wrong tool. I also share the simple system I use to organize thousands of photos and find any of them in seconds. Full guide at amitphotos.com"
       },
       "photo_id": "c0692ca4-7d4f-4225-8c24-2bcc65c08c80"
+    },
+    "exposure": {
+      "captions": {
+        "facebook": "צילמתי את החלון הלבן הזה על קיר כחול, והמצלמה עשתה משהו שאני רואה כל הזמן אצל מתחילים — היא \"ניחשה\" את החשיפה (כמות האור בתמונה) ופספסה. התוצאה יצאה או בהירה מדי או כהה מדי, תלוי לאן כיוונתי.\n\nהסוד הוא שלכל תמונה יש שלושה כפתורים שקובעים כמה אור יגיע לחיישן (הרכיב במצלמה שקולט את האור): ISO (רגישות החיישן לאור), צמצם (פתח העדשה) ותריס (משך זמן החשיפה). ולכל אחד מהם יש מחיר — אחד מוסיף \"רעש\" לתמונה, השני מטשטש רקע, והשלישי יכול להקפיא או למרוח תנועה.\n\nבדף הזה אני מפרק את שלושת הכפתורים בשפה פשוטה, ומסביר מתי לגעת בכל אחד. אחרי שתקרא, תוכל לצאת ממצב אוטומטי ולהחליט בעצמך איך תיראה התמונה.\n\nמה הכי מבלבל אתכם מהשלושה — ISO, צמצם או תריס?\n\n👉 ללמוד עוד: https://amitphotos.com/camera/exposure/?utm_source=facebook&utm_medium=organic_social&utm_campaign=camera_education&utm_content=exposure\n\n#צלם #צילום_ישראלי #photography_tips #cameratips",
+        "threads": "גיליתי שהמצלמה כמעט תמיד מנחשת את החשיפה — ולכן קירות בהירים יוצאים לי אפורים. שלושה כפתורים מתקנים את זה.\n\nhttps://amitphotos.com/camera/exposure/?utm_source=threads&utm_medium=organic_social&utm_campaign=camera_education&utm_content=exposure\n\n#learnphotography #צלם #ישראל",
+        "pinterest": "In this guide I break down the three controls that decide how bright your photo turns out: ISO, aperture, and shutter speed. I explain what each one does and the trade-off it brings, so you can finally leave auto mode and shoot the image you actually want. Perfect if you're just starting out and feel lost in the settings. Full guide at amitphotos.com"
+      },
+      "photo_id": "1FD7o7nYN8Semdl2W2eaE7_mEHiKpbHCM"
     }
   },
   "deliveries": {
@@ -107,6 +115,20 @@
       "pinterest": {
         "post_id": "512636370109890761",
         "published_at": "2026-11-30T22:02:54.865141+00:00"
+      }
+    },
+    "exposure": {
+      "facebook": {
+        "post_id": "1476037208015783",
+        "published_at": "2026-12-07T22:33:36.505802+00:00"
+      },
+      "threads": {
+        "post_id": "18130531870900022",
+        "published_at": "2026-12-07T22:33:52.456032+00:00"
+      },
+      "pinterest": {
+        "post_id": "512636370109942305",
+        "published_at": "2026-12-07T22:33:57.959540+00:00"
       }
     }
   }
