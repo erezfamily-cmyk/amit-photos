@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-11-30T19:54:30.216324+00:00",
-  "source_period": "2026-11-23 → 2026-11-30",
+  "generated_at": "2026-12-07T20:27:49.712119+00:00",
+  "source_period": "2026-11-30 → 2026-12-07",
   "window_days": 30,
   "method": {
     "website_views_weight": 0.45,
@@ -17,20 +17,20 @@
       "category": "",
       "score": 45.0,
       "confidence": "high",
-      "views_30d": 25,
+      "views_30d": 22,
       "purchase_intents_30d": 0,
       "verified_print_purchases_30d": 0,
       "social_signal_7d": 0,
       "mapped_social_posts_7d": 0,
       "eligible_for_featured_review": true,
       "reasons": [
-        "25 views / 30d"
+        "22 views / 30d"
       ]
     },
     {
-      "photo_id": "1wiKB353EM0WFo7WdLq0Fn9CYs94W3jZH",
-      "title": "טחנת רוח בשלג",
-      "category": "ישראל",
+      "photo_id": "1Ffexxvo1czmrcT9t9Mvb9boYOghCInq3",
+      "title": "זר פרחים צבעוני",
+      "category": "איטליה",
       "score": 14.0,
       "confidence": "low",
       "views_30d": 0,
@@ -48,7 +48,7 @@
       "photo_id": "56108123-0116-4fa6-920f-567d80caff86",
       "title": "",
       "category": "",
-      "score": 13.4,
+      "score": 13.9,
       "confidence": "low",
       "views_30d": 3,
       "purchase_intents_30d": 0,
@@ -62,27 +62,10 @@
       ]
     },
     {
-      "photo_id": "0985a050-eeff-440e-8e51-1a26ab463258",
-      "title": "",
-      "category": "",
-      "score": 10.6,
-      "confidence": "low",
-      "views_30d": 2,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "2 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "ba7677aa-989c-419e-8086-9eeef32a9650",
-      "title": "",
-      "category": "",
-      "score": 10.6,
+      "photo_id": "1sUDeJCTvrNroZZk6PPpVLzxfoMILQvYI",
+      "title": "נשר א秃אמריקאי",
+      "category": "בעלי חיים",
+      "score": 11.0,
       "confidence": "low",
       "views_30d": 2,
       "purchase_intents_30d": 0,
@@ -99,7 +82,7 @@
       "photo_id": "41e19dcc-7e43-4bbe-af16-266216c2bbfe",
       "title": "",
       "category": "",
-      "score": 10.6,
+      "score": 11.0,
       "confidence": "low",
       "views_30d": 2,
       "purchase_intents_30d": 0,
@@ -113,27 +96,10 @@
       ]
     },
     {
-      "photo_id": "1sUDeJCTvrNroZZk6PPpVLzxfoMILQvYI",
-      "title": "נשר א秃אמריקאי",
-      "category": "בעלי חיים",
-      "score": 10.6,
-      "confidence": "low",
-      "views_30d": 2,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "2 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "00ea4ea2-3be2-47a6-8573-9bafa5d2c5e0",
+      "photo_id": "0985a050-eeff-440e-8e51-1a26ab463258",
       "title": "",
       "category": "",
-      "score": 10.6,
+      "score": 11.0,
       "confidence": "low",
       "views_30d": 2,
       "purchase_intents_30d": 0,
@@ -147,163 +113,27 @@
       ]
     },
     {
-      "photo_id": "ad10327b-25c5-4db0-a4dd-771bc982a83c",
+      "photo_id": "ba7677aa-989c-419e-8086-9eeef32a9650",
       "title": "",
       "category": "",
+      "score": 11.0,
+      "confidence": "low",
+      "views_30d": 2,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "2 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "1m0mBaYYxWMKHEwBkz_vM4-hxterYj2Fd",
+      "title": "עץ בודד במדבר",
+      "category": "ישראל",
       "score": 7.0,
-      "confidence": "low",
-      "views_30d": 0,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 1.0,
-      "mapped_social_posts_7d": 1,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "social signal 1.0",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "f7e18780-1f2d-4d85-bbcb-d584c4216812",
-      "title": "",
-      "category": "",
-      "score": 6.7,
-      "confidence": "low",
-      "views_30d": 1,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "1 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "e3b0de67-e717-49e8-8490-7fdf194a038a",
-      "title": "",
-      "category": "",
-      "score": 6.7,
-      "confidence": "low",
-      "views_30d": 1,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "1 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "75f727af-0864-4568-8565-d6c06e2b4f22",
-      "title": "",
-      "category": "",
-      "score": 6.7,
-      "confidence": "low",
-      "views_30d": 1,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "1 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "4cf149dc-4e7c-4698-897b-97dfc2475366",
-      "title": "",
-      "category": "",
-      "score": 6.7,
-      "confidence": "low",
-      "views_30d": 1,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "1 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "de40231d-c838-4a1d-a456-72c9e3ee4bb4",
-      "title": "",
-      "category": "",
-      "score": 6.7,
-      "confidence": "low",
-      "views_30d": 1,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "1 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "1f6e5d86-3017-4cb9-9c48-155444d52828",
-      "title": "",
-      "category": "",
-      "score": 6.7,
-      "confidence": "low",
-      "views_30d": 1,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "1 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "1uX4P3eV-ioPjc3RTwJ0pL5qBTxbu3ioV",
-      "title": "טווס בתהילה",
-      "category": "בעלי חיים",
-      "score": 6.7,
-      "confidence": "low",
-      "views_30d": 1,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "1 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "fae48290-6e54-4ccb-a2f2-b8d4e6afc7da",
-      "title": "",
-      "category": "",
-      "score": 6.7,
-      "confidence": "low",
-      "views_30d": 1,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "1 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "aa552f60-80de-4f7d-9563-e9b2bc387083",
-      "title": "",
-      "category": "",
-      "score": 6.7,
       "confidence": "low",
       "views_30d": 1,
       "purchase_intents_30d": 0,
@@ -320,7 +150,75 @@
       "photo_id": "67e2759f-8a5c-407f-b4d0-15fd524f4d3d",
       "title": "",
       "category": "",
-      "score": 6.7,
+      "score": 7.0,
+      "confidence": "low",
+      "views_30d": 1,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "1 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "fae48290-6e54-4ccb-a2f2-b8d4e6afc7da",
+      "title": "",
+      "category": "",
+      "score": 7.0,
+      "confidence": "low",
+      "views_30d": 1,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "1 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "1uX4P3eV-ioPjc3RTwJ0pL5qBTxbu3ioV",
+      "title": "טווס בתהילה",
+      "category": "בעלי חיים",
+      "score": 7.0,
+      "confidence": "low",
+      "views_30d": 1,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "1 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "1bCPZFc40QtK4loEsDEtNqvZ4-UtS7XMs",
+      "title": "צבעים בתנועה",
+      "category": "צילום מופשט",
+      "score": 7.0,
+      "confidence": "low",
+      "views_30d": 1,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "1 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "f7e18780-1f2d-4d85-bbcb-d584c4216812",
+      "title": "",
+      "category": "",
+      "score": 7.0,
       "confidence": "low",
       "views_30d": 1,
       "purchase_intents_30d": 0,
@@ -337,7 +235,7 @@
       "photo_id": "375c173d-5e2d-456b-8f30-8c231bf72882",
       "title": "",
       "category": "",
-      "score": 6.7,
+      "score": 7.0,
       "confidence": "low",
       "views_30d": 1,
       "purchase_intents_30d": 0,
@@ -351,10 +249,27 @@
       ]
     },
     {
-      "photo_id": "1m0mBaYYxWMKHEwBkz_vM4-hxterYj2Fd",
-      "title": "עץ בודד במדבר",
-      "category": "ישראל",
-      "score": 6.7,
+      "photo_id": "de40231d-c838-4a1d-a456-72c9e3ee4bb4",
+      "title": "",
+      "category": "",
+      "score": 7.0,
+      "confidence": "low",
+      "views_30d": 1,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "1 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "aa552f60-80de-4f7d-9563-e9b2bc387083",
+      "title": "",
+      "category": "",
+      "score": 7.0,
       "confidence": "low",
       "views_30d": 1,
       "purchase_intents_30d": 0,
@@ -371,7 +286,7 @@
       "photo_id": "1eAY-e_8t2KA_a4g0nrIus6aRFa4jIr4j",
       "title": "סלילי טל ירוקים",
       "category": "צילום מופשט",
-      "score": 6.7,
+      "score": 7.0,
       "confidence": "low",
       "views_30d": 1,
       "purchase_intents_30d": 0,
@@ -383,6 +298,91 @@
         "1 views / 30d",
         "sample still small"
       ]
+    },
+    {
+      "photo_id": "1f6e5d86-3017-4cb9-9c48-155444d52828",
+      "title": "",
+      "category": "",
+      "score": 7.0,
+      "confidence": "low",
+      "views_30d": 1,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "1 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "4cf149dc-4e7c-4698-897b-97dfc2475366",
+      "title": "",
+      "category": "",
+      "score": 7.0,
+      "confidence": "low",
+      "views_30d": 1,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "1 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "e3b0de67-e717-49e8-8490-7fdf194a038a",
+      "title": "",
+      "category": "",
+      "score": 7.0,
+      "confidence": "low",
+      "views_30d": 1,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "1 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "75f727af-0864-4568-8565-d6c06e2b4f22",
+      "title": "",
+      "category": "",
+      "score": 7.0,
+      "confidence": "low",
+      "views_30d": 1,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "1 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "10JxlwcIji_xR4H-ocfIpEauC4IqKC45e",
+      "title": "חתימה על עץ עתיק",
+      "category": "מונטנגרו",
+      "score": 7.0,
+      "confidence": "low",
+      "views_30d": 0,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 1.0,
+      "mapped_social_posts_7d": 1,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "social signal 1.0",
+        "sample still small"
+      ]
     }
   ],
   "featured_review_shortlist": [
@@ -392,14 +392,14 @@
       "category": "",
       "score": 45.0,
       "confidence": "high",
-      "views_30d": 25,
+      "views_30d": 22,
       "purchase_intents_30d": 0,
       "verified_print_purchases_30d": 0,
       "social_signal_7d": 0,
       "mapped_social_posts_7d": 0,
       "eligible_for_featured_review": true,
       "reasons": [
-        "25 views / 30d"
+        "22 views / 30d"
       ]
     }
   ]

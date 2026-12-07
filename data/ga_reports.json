@@ -1,63 +1,5 @@
 [
   {
-    "date": "21.09.2026",
-    "period": "2026-09-14 → 2026-09-21",
-    "summary": {
-      "sessions": "16",
-      "activeUsers": "11",
-      "pageViews": "17",
-      "bounceRate": "56.2%",
-      "avgSessionSec": "3071",
-      "delta_sessions": "↑7%",
-      "delta_users": "↑83%",
-      "delta_views": "↑31%"
-    },
-    "top_pages": [
-      {
-        "עמוד": "/",
-        "צפיות": "14",
-        "sessions": "13"
-      },
-      {
-        "עמוד": "/free-guide",
-        "צפיות": "1",
-        "sessions": "1"
-      },
-      {
-        "עמוד": "/learn/1yjkV0x6qCV3ktYpJUm-K7_enAu5ZqS-A",
-        "צפיות": "1",
-        "sessions": "1"
-      },
-      {
-        "עמוד": "/photo/6342925d-d5bd-48f3-aba7-60d748974a8a",
-        "צפיות": "1",
-        "sessions": "1"
-      }
-    ],
-    "sources": [
-      {
-        "מקור": "כניסה ישירה",
-        "sessions": "12"
-      },
-      {
-        "מקור": "סושיאל אורגני",
-        "sessions": "2"
-      },
-      {
-        "מקור": "הפניות",
-        "sessions": "1"
-      },
-      {
-        "מקור": "לא מוגדר",
-        "sessions": "1"
-      }
-    ],
-    "funnel_events": {
-      "photo_view": "6"
-    },
-    "analysis": "## מה קרה השבוע\n\nשבוע קטן מבחינת נפח (16 סשנים), אבל עם צמיחה יפה במשתמשים חדשים (+83%) — כנראה בזכות התנועה מסושיאל. הבעיה המרכזית: היו 6 צפיות בתמונות, אבל **אף אחד לא פתח את מודל הקנייה** (purchase_intent = 0), ולמעשה שני המשפכים דוממים לגמרי.\n\n## המלצה הכי דחופה — הפער בין photo_view ל-purchase_intent\n\nזה הממצא הקריטי. 6 אנשים הסתכלו על תמונות, אף אחד לא לחץ \"קנה\". הפער הזה הוא 100% נטישה בשלב הראשון של המשפך הדיגיטלי, וזה עוד לפני שהגענו לבעיה הכרונית של הדפסות שלא נסגרו מעולם. שווה לבדוק:\n- האם כפתור הקנייה בכלל נראה בעמוד התמונה?\n- האם הוא ברור מספיק, או מתחבא מתחת לקפל?\n\n## המלצות לשבוע הבא\n\n1. **בדוק ידנית את עמוד התמונה בעצמך** — היכנס ל-`/photo/...` כמשתמש רגיל ובדוק שכפתור הקנייה קיים, גלוי, ולוחץ טוב גם בדסקטופ וגם במובייל. אם ה-event `purchase_intent` בכלל לא נורה — יכול להיות שיש באג במעקב עצמו, לא רק בהתנהגות משתמשים.\n\n2. **הוסף CTA ברור מעל הקפל בעמוד התמונה** — מחיר גלוי + כפתור \"רכוש הדפסה / הורדה דיגיטלית\" צמוד לתמונה. אצל קונים רגשיים החלטת הקנייה נעשית בשנייה שהם מתאהבים בתמונה — אל תגרום להם לחפש.\n\n3. **הזרם יותר תנועה לעמודי תמונות ספציפיים, לא לדף הבית** — 14 מתוך 17 הצפיות הן על `/`. הקהל מגיע ולא ממשיך פנימה. בסושיאל תפרסם קישור ישיר לתמונה בודדת מרשימה, לא ללינק כללי.\n\n4. **נצל את הזמן החריג בסשן (51 דקות!)** — או שיש כאן משתמש שנשאר עם טאב פתוח (רעש בנתונים), או שמישהו באמת מתעניין לעומק. שים לפחות טופס איסוף מייל / הרשמה לניוזלטר כדי לתפוס את המבקרים המעורבים האלה לפני שהם עוזבים בלי לקנות.\n\n5. **ודא שמסלול ההדפסה של Gelato בכלל עובד טכנית** — מכיוון שלא נסגרה אף הזמנת הדפסה מעולם, ולא רואים אפילו `print_intent` אחד, יש חשד סביר שכפתור/מודל ההדפסה שבור או לא מגיע לרוב הקונים.\n\n## אזהרה על הנתונים\n\n**זהירות מהסקת מסקנות מנפח כה קטן** — 16 סשנים ו-11 משתמשים זה סטטיסטית זניח, וכל מספר יכול להיות מקרי. אבל דווקא בגלל זה, `purchase_intent = 0` על 6 צפיות מחזק את החשד שהבעיה **טכנית** (מעקב אירועים שבור או כפתור לא פעיל) ולא התנהגותית. תתחיל מלוודא שהאירועים בכלל נורים — לפני שתסיק שהמבקרים פשוט לא מעוניינים."
-  },
-  {
     "date": "28.09.2026",
     "period": "2026-09-21 → 2026-09-28",
     "summary": {
@@ -6883,5 +6825,540 @@
       "purchases": []
     },
     "analysis": "## מה קרה השבוע\n\nשבוע חזק מבחינת תנועה — סשנים עלו 79% וצפיות עמוד כמעט הכפילו את עצמן, עם זמן ממוצע חריג של כמעט 27 דקות בסשן ו-38 שימושים בפילטר הגלריה, מה שמעיד על קהל שמתעניין באמת ומשחק עם התוכן. התשלומים כבויים בכוונה (PAYMENTS_ENABLED=false), ולכן אפס רכישות זה מצב מכוון — אבל אות הביקוש האמיתי בלט: 5 פניות מתוך תמונה ו-4 כוונות יצירת קשר, רובן ממקור אינסטגרם.\n\n## המלצות לשבוע הבא\n\n1. **רכוב על אות הביקוש מאינסטגרם.** 4 מתוך 5 פניות התמונה הגיעו מ-ig/social. זה המקור הכי חם שלך כרגע. העלה השבוע 2-3 פוסטים נוספים בפורמט שעבד (photo_posts), עם קריאה ברורה לפנייה/התעניינות בתמונה ספציפית — הקהל הזה כבר מגיע מוכן ליצור קשר.\n\n2. **וודא שמסלול הפנייה חלק עד הסוף.** יש 5 פניות מתוך תמונה ו-4 כוונות קשר — אבל 0 טפסי קשר שנשלחו. יש פער בין ההתעניינות להשלמה. עבור ידנית על הדרך מ-photo_contact_click ועד שליחת טופס, ובדוק אם משהו תוקע (טופס ארוך מדי, לא ברור מה קורה אחרי הקליק, אין אישור).\n\n3. **נצל את זמן השהייה הארוך למשיכת לידים.** 27 דקות בסשן זה זהב, אבל 0 בקשות מדריך ו-0 לידים חדשים השבוע. הצע את המדריך החינמי (Free Guide) בצורה בולטת יותר בעמוד /camera/editing/ שמושך תנועה מפייסבוק — זה הנכס שהופך גולש מתעניין לליד שתוכל לפנות אליו כשהתשלומים ייפתחו.\n\n4. **נקה ופתח את ניסוי הרכישה (Acquisition Experiment 01).** הוא עדיין not_started עם אפס תנועה בכל שלושת הנתיבים (Free Guide / Personal Licensing / B2B). אם אתה רוצה לדעת מה הקהל באמת מוכן לשלם עליו, הפעל לפחות את נתיב ה-Free Guide השבוע וכוון אליו תנועה מהסושיאל.\n\n5. **תייג ותעד את התנועה ה\"לא מוגדרת\".** 18 סשנים (שליש מהתנועה!) ממקור lightbox/not-set ו-(not set) כללי. הוסף UTM לקישורים שאתה מפיץ בלייטבוקס/אימייל כדי שתדע בשבוע הבא מאיפה באמת מגיעים הגולשים האיכותיים.\n\n## אזהרה אחת\n\n**פסיביות המסלולים לעומת הפעילות בגלריה.** 38 שימושים בפילטר הגלריה מול 2 בחירות מסלול בלבד ו-0 קליקים לפנייה ממסלול — הקהל מעדיף בבירור לחקור את הגלריה בעצמו ולא עובר דרך מסלולי ההשראה. אל תשקיע מאמץ נוסף בדחיפת המסלולים כרגע; הערך האמיתי הוא בגלריה ובפנייה הישירה מהתמונה. (שים לב גם שאפס הרכישות הוא מדיניות מכוונת ולא כשל — אין מה לתקן שם.)"
+  },
+  {
+    "date": "07.12.2026",
+    "period": "2026-11-30 → 2026-12-07",
+    "summary": {
+      "sessions": "40",
+      "activeUsers": "31",
+      "pageViews": "37",
+      "bounceRate": "70.0%",
+      "avgSessionSec": "2069",
+      "newUsers": "28",
+      "engagementRate": "30.0%",
+      "engagedSessions": "12",
+      "delta_sessions": "↓17%",
+      "delta_users": "↑11%",
+      "delta_views": "↓31%"
+    },
+    "top_pages": [
+      {
+        "עמוד": "/",
+        "צפיות": "15",
+        "sessions": "17"
+      },
+      {
+        "עמוד": "/locations/tl-pachr/",
+        "צפיות": "3",
+        "sessions": "3"
+      },
+      {
+        "עמוד": "/camera/software/",
+        "צפיות": "2",
+        "sessions": "3"
+      },
+      {
+        "עמוד": "/photo/1CPCFPvgrjD0Iy5la2_Ce4O6iq0wsfC8n",
+        "צפיות": "2",
+        "sessions": "2"
+      },
+      {
+        "עמוד": "/photo/1Ffexxvo1czmrcT9t9Mvb9boYOghCInq3",
+        "צפיות": "2",
+        "sessions": "2"
+      }
+    ],
+    "landing_pages": [
+      {
+        "עמוד נחיתה": "/",
+        "sessions": "13",
+        "activeUsers": "6"
+      },
+      {
+        "עמוד נחיתה": "(not set)",
+        "sessions": "4",
+        "activeUsers": "2"
+      },
+      {
+        "עמוד נחיתה": "/locations/tl-pachr/",
+        "sessions": "3",
+        "activeUsers": "3"
+      },
+      {
+        "עמוד נחיתה": "/videos/",
+        "sessions": "2",
+        "activeUsers": "2"
+      },
+      {
+        "עמוד נחיתה": "",
+        "sessions": "1",
+        "activeUsers": "0"
+      }
+    ],
+    "sources": [
+      {
+        "מקור": "כניסה ישירה",
+        "sessions": "21"
+      },
+      {
+        "מקור": "סושיאל אורגני",
+        "sessions": "9"
+      },
+      {
+        "מקור": "לא מוגדר",
+        "sessions": "9"
+      },
+      {
+        "מקור": "חיפוש אורגני",
+        "sessions": "1"
+      },
+      {
+        "מקור": "הפניות",
+        "sessions": "1"
+      }
+    ],
+    "campaigns": [
+      {
+        "source": "(direct)",
+        "medium": "(none)",
+        "campaign": "(direct)",
+        "sessions": "21",
+        "activeUsers": "14"
+      },
+      {
+        "source": "(not set)",
+        "medium": "(not set)",
+        "campaign": "(not set)",
+        "sessions": "3",
+        "activeUsers": "2"
+      },
+      {
+        "source": "lightbox",
+        "medium": "(not set)",
+        "campaign": "(not set)",
+        "sessions": "3",
+        "activeUsers": "1"
+      },
+      {
+        "source": "m.facebook.com",
+        "medium": "referral",
+        "campaign": "(referral)",
+        "sessions": "3",
+        "activeUsers": "3"
+      },
+      {
+        "source": "threads",
+        "medium": "organic_social",
+        "campaign": "photo_posts",
+        "sessions": "3",
+        "activeUsers": "3"
+      },
+      {
+        "source": "facebook",
+        "medium": "organic_social",
+        "campaign": "camera_education",
+        "sessions": "2",
+        "activeUsers": "2"
+      },
+      {
+        "source": "instagram",
+        "medium": "organic_social",
+        "campaign": "photo_posts",
+        "sessions": "2",
+        "activeUsers": "2"
+      },
+      {
+        "source": "facebook.com",
+        "medium": "referral",
+        "campaign": "(referral)",
+        "sessions": "1",
+        "activeUsers": "1"
+      },
+      {
+        "source": "google",
+        "medium": "organic",
+        "campaign": "(organic)",
+        "sessions": "1",
+        "activeUsers": "1"
+      },
+      {
+        "source": "instagram",
+        "medium": "organic_social",
+        "campaign": "202610_freeguide_photo_tips",
+        "sessions": "1",
+        "activeUsers": "1"
+      },
+      {
+        "source": "l.threads.com",
+        "medium": "referral",
+        "campaign": "(referral)",
+        "sessions": "1",
+        "activeUsers": "1"
+      }
+    ],
+    "experiment_campaigns": [
+      {
+        "campaign": "202610_freeguide_photo_tips",
+        "sessions": "1",
+        "activeUsers": "1"
+      }
+    ],
+    "devices": [
+      {
+        "מכשיר": "desktop",
+        "sessions": "26"
+      },
+      {
+        "מכשיר": "mobile",
+        "sessions": "14"
+      }
+    ],
+    "countries": [
+      {
+        "ארץ": "Israel",
+        "sessions": "11"
+      },
+      {
+        "ארץ": "United States",
+        "sessions": "10"
+      },
+      {
+        "ארץ": "Singapore",
+        "sessions": "8"
+      },
+      {
+        "ארץ": "China",
+        "sessions": "5"
+      },
+      {
+        "ארץ": "Ireland",
+        "sessions": "3"
+      }
+    ],
+    "funnel_events": {
+      "photo_view": "10",
+      "scroll_25": "3",
+      "scroll_50": "2",
+      "scroll_75": "1",
+      "scroll_90": "1"
+    },
+    "experience_scorecard": {
+      "paths": [
+        {
+          "key": "quiet",
+          "label": "רגעים של שקט",
+          "clicks": 0,
+          "photo_views": 0,
+          "wall_opens": 0,
+          "contact_clicks": 0
+        },
+        {
+          "key": "wonder",
+          "label": "רגעים של התרגשות",
+          "clicks": 0,
+          "photo_views": 0,
+          "wall_opens": 0,
+          "contact_clicks": 0
+        },
+        {
+          "key": "details",
+          "label": "הקסם שבפרטים",
+          "clicks": 0,
+          "photo_views": 0,
+          "wall_opens": 0,
+          "contact_clicks": 0
+        },
+        {
+          "key": "places",
+          "label": "מקומות להתגעגע אליהם",
+          "clicks": 0,
+          "photo_views": 0,
+          "wall_opens": 0,
+          "contact_clicks": 0
+        }
+      ],
+      "all_path_clicks": 0,
+      "all_experience_photo_views": 0,
+      "all_wall_previews": 0,
+      "all_experience_contact_clicks": 0,
+      "measurement_note": "Counts are events, not unique visitors, leads, or guaranteed conversions."
+    },
+    "ux_by_page": [
+      {
+        "event": "photo_view",
+        "עמוד": "/",
+        "count": "6"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1Ffexxvo1czmrcT9t9Mvb9boYOghCInq3",
+        "count": "2"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1CPCFPvgrjD0Iy5la2_Ce4O6iq0wsfC8n",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/e7df209f-d6c9-4e6c-9177-387632c2a1ff",
+        "count": "1"
+      },
+      {
+        "event": "scroll_25",
+        "עמוד": "/",
+        "count": "1"
+      },
+      {
+        "event": "scroll_25",
+        "עמוד": "/locations/tl-pachr/",
+        "count": "1"
+      },
+      {
+        "event": "scroll_25",
+        "עמוד": "/videos/",
+        "count": "1"
+      },
+      {
+        "event": "scroll_50",
+        "עמוד": "/locations/tl-pachr/",
+        "count": "1"
+      },
+      {
+        "event": "scroll_50",
+        "עמוד": "/videos/",
+        "count": "1"
+      },
+      {
+        "event": "scroll_75",
+        "עמוד": "/videos/",
+        "count": "1"
+      },
+      {
+        "event": "scroll_90",
+        "עמוד": "/videos/",
+        "count": "1"
+      }
+    ],
+    "subscriber_summary": {
+      "period_days": 7,
+      "period_new_by_source": [],
+      "period_marketing_opt_ins_by_source": [],
+      "current_marketing_by_source": [],
+      "totals": {
+        "total_subscribers": 11,
+        "marketing_subscribers": 0,
+        "non_marketing_subscribers": 2,
+        "unknown_marketing_consent": 9
+      }
+    },
+    "business_review": {
+      "sample": {
+        "sessions": 40,
+        "new_subscribers": 0,
+        "directional_only": true,
+        "note": "Directional only — fewer than 20 new subscribers in the measured period."
+      },
+      "kpis": {
+        "direct_share_pct": 52.5,
+        "lead_rate_pct": 0.0,
+        "guide_request_rate_pct": 0.0,
+        "new_subscriber_marketing_opt_in_pct": null,
+        "period_marketing_opt_ins": 0,
+        "digital_intent_pct": 0.0,
+        "digital_selection_pct": null,
+        "print_intent_pct": 0.0
+      },
+      "next_action": "Keep measurement stable for another week and focus on increasing qualified traffic rather than adding a new commerce feature.",
+      "reason": "Current conversion counts are still too small for a reliable channel decision."
+    },
+    "acquisition_experiment": {
+      "experiment": "Acquisition Experiment 01",
+      "window_status": "measuring",
+      "campaign_metrics_source": "campaign_totals",
+      "paths": [
+        {
+          "campaign": "202610_freeguide_photo_tips",
+          "label": "Free Guide",
+          "sessions": 1,
+          "active_users": 1,
+          "primary_event": "guide_request_success",
+          "primary_count": 0,
+          "primary_rate_pct": 0.0,
+          "secondary_event": "generate_lead",
+          "secondary_count": 0,
+          "status": "measuring"
+        },
+        {
+          "campaign": "202610_licensing_personal",
+          "label": "Personal Licensing",
+          "sessions": 0,
+          "active_users": 0,
+          "primary_event": "licensing_personal_interest",
+          "primary_count": 0,
+          "primary_rate_pct": null,
+          "secondary_event": "purchase_intent",
+          "secondary_count": 0,
+          "status": "not_started"
+        },
+        {
+          "campaign": "202610_b2b_outreach",
+          "label": "B2B Wall Art",
+          "sessions": 0,
+          "active_users": 0,
+          "primary_event": "b2b_contact_start",
+          "primary_count": 0,
+          "primary_rate_pct": null,
+          "secondary_event": "contact_form_success",
+          "secondary_count": 0,
+          "status": "not_started"
+        }
+      ]
+    },
+    "experiment_events": [],
+    "qualified_by_source": [],
+    "qualified_source_status": "available",
+    "revenue": {
+      "period_days": 7,
+      "payments_enabled": false,
+      "digital": {
+        "count": 0,
+        "revenue_ils": 0
+      },
+      "print": {
+        "by_status": [],
+        "total_count": 0,
+        "total_revenue_ils": 0
+      }
+    },
+    "photo_analytics": {
+      "window_days": 30,
+      "views": [
+        {
+          "photo_id": "88674fc6-1801-4ce4-8f1d-483e496c9a4a",
+          "photo_title": "דבורה מוכסת אבקה על חמניה",
+          "category": "מאקרו-צילומי תקריב",
+          "count": 22
+        },
+        {
+          "photo_id": "56108123-0116-4fa6-920f-567d80caff86",
+          "photo_title": "מקרוב של תוכי צבעוני",
+          "category": "בעלי חיים",
+          "count": 3
+        },
+        {
+          "photo_id": "ba7677aa-989c-419e-8086-9eeef32a9650",
+          "photo_title": "כלנית סגולה",
+          "category": "מאקרו-צילומי תקריב",
+          "count": 2
+        },
+        {
+          "photo_id": "41e19dcc-7e43-4bbe-af16-266216c2bbfe",
+          "photo_title": "נשר קרח אמריקאי מלכותי",
+          "category": "בעלי חיים",
+          "count": 2
+        },
+        {
+          "photo_id": "1sUDeJCTvrNroZZk6PPpVLzxfoMILQvYI",
+          "photo_title": "נשר א秃אמריקאי",
+          "category": "בעלי חיים",
+          "count": 2
+        },
+        {
+          "photo_id": "0985a050-eeff-440e-8e51-1a26ab463258",
+          "photo_title": "ציפור בשקיעה",
+          "category": "בעלי חיים",
+          "count": 2
+        },
+        {
+          "photo_id": "fae48290-6e54-4ccb-a2f2-b8d4e6afc7da",
+          "photo_title": "איל בעמק איטלקי",
+          "category": "איטליה",
+          "count": 1
+        },
+        {
+          "photo_id": "f7e18780-1f2d-4d85-bbcb-d584c4216812",
+          "photo_title": "טווס בתהילה",
+          "category": "בעלי חיים",
+          "count": 1
+        },
+        {
+          "photo_id": "e3b0de67-e717-49e8-8490-7fdf194a038a",
+          "photo_title": "חתול ביוון העתיקה",
+          "category": "יוון",
+          "count": 1
+        },
+        {
+          "photo_id": "de40231d-c838-4a1d-a456-72c9e3ee4bb4",
+          "photo_title": "דנדליון בהתפרקות",
+          "category": "צילום מופשט",
+          "count": 1
+        },
+        {
+          "photo_id": "aa552f60-80de-4f7d-9563-e9b2bc387083",
+          "photo_title": "פרח השמש הזהוב",
+          "category": "צילום מופשט",
+          "count": 1
+        },
+        {
+          "photo_id": "75f727af-0864-4568-8565-d6c06e2b4f22",
+          "photo_title": "פסגות הדולומיטים המושלגות",
+          "category": "איטליה",
+          "count": 1
+        },
+        {
+          "photo_id": "67e2759f-8a5c-407f-b4d0-15fd524f4d3d",
+          "photo_title": "פנס רחוב עתיק",
+          "category": "אומנות רחוב",
+          "count": 1
+        },
+        {
+          "photo_id": "4cf149dc-4e7c-4698-897b-97dfc2475366",
+          "photo_title": "תבנית גיאומטרית בעיצוב ברזל",
+          "category": "ישראל",
+          "count": 1
+        },
+        {
+          "photo_id": "375c173d-5e2d-456b-8f30-8c231bf72882",
+          "photo_title": "סלילי טל ירוקים",
+          "category": "צילום מופשט",
+          "count": 1
+        },
+        {
+          "photo_id": "1uX4P3eV-ioPjc3RTwJ0pL5qBTxbu3ioV",
+          "photo_title": "טווס בתהילה",
+          "category": "בעלי חיים",
+          "count": 1
+        },
+        {
+          "photo_id": "1m0mBaYYxWMKHEwBkz_vM4-hxterYj2Fd",
+          "photo_title": "עץ בודד במדבר",
+          "category": "ישראל",
+          "count": 1
+        },
+        {
+          "photo_id": "1f6e5d86-3017-4cb9-9c48-155444d52828",
+          "photo_title": "טווס בתצוגת הוד",
+          "category": "בעלי חיים",
+          "count": 1
+        },
+        {
+          "photo_id": "1eAY-e_8t2KA_a4g0nrIus6aRFa4jIr4j",
+          "photo_title": "סלילי טל ירוקים",
+          "category": "צילום מופשט",
+          "count": 1
+        },
+        {
+          "photo_id": "1bCPZFc40QtK4loEsDEtNqvZ4-UtS7XMs",
+          "photo_title": "צבעים בתנועה",
+          "category": "צילום מופשט",
+          "count": 1
+        }
+      ],
+      "intents": [],
+      "purchases": []
+    },
+    "analysis": "## מה קרה השבוע\n\nשבוע שקט עם תנועה נמוכה (40 סשנים, רובה ישירה) אבל סקרנות אמיתית — זמן ממוצע של 34 דקות בסשן ו-10 צפיות בתמונות מעידים שמי שהגיע באמת התעניין, פשוט אין מספיק אנשים שמגיעים. התשלומים כבויים במכוון, ולכן אפס רכישות זה מצב מתוכנן ולא כשל — אבל גם אותות הביקוש הרכים (פנייה מתמונה, רישוי, B2B, בקשת מדריך) יושבים על אפס, וזה הדבר שחשוב לעורר עכשיו.\n\n## המלצות לשבוע הבא\n\n1. **מנף את עמוד `/locations/tl-pachr/`** — זה העמוד השני הכי נצפה והגולשים גוללים בו עמוק (25%→50%). הוסף בתוכו קריאה רכה לפעולה שעובדת גם כשהתשלומים כבויים: \"אהבת את המקום? דברו איתי על הדפסה\" שמפעילה `photo_contact_click`. זה המקום הטבעי להפוך עניין לפנייה.\n\n2. **תן ל-Free Guide תנועה אמיתית.** הקמפיין `202610_freeguide_photo_tips` הביא סשן אחד בלבד. פרסם השבוע 2-3 פוסטים ב-Threads/Instagram שמובילים ישירות לעמוד המדריך, עם הבטחת ערך ברורה. `guide_request_success` הוא אחד מאותות הביקוש שאתה כן יכול למדוד עכשיו — שווה להשקיע בו.\n\n3. **נצל את התנועה הבינלאומית לכיוון B2B/רישוי.** 10 סשנים מארה\"ב ו-8 מסינגפור — קהל שמתאים לרישוי אישי ולאמנות קיר למשרדים. הוסף בבית ובעמודי התמונות משפט דיסקרטי באנגלית: \"Licensing & commercial prints — get in touch\" שמפעיל `licensing_personal_interest` / `b2b_contact_start`.\n\n4. **תייג תנועת פייסבוק עם UTM במקום fbclid.** אתה מאבד ייחוס — יש סשנים שנופלים ל-`(not set)` ול-fbclid גולמי. הוסף פרמטרי UTM מסודרים לכל לינק שאתה מפרסם, כדי שתדע איזה פוסט באמת מביא אנשים.\n\n5. **כתוב פוסט אחד שמוביל לתמונה ספציפית** מתוך השתיים שקיבלו צפיות חוזרות (`1Ffexxvo...`), עם סיפור קצר מאחורי הצילום. תמונה שכבר משכה עניין היא נכס — דחוף אליה עוד תנועה ומדוד אם מגיעה פנייה מתוכה.\n\n## אזהרה אחת\n\n**Bounce של 70% עם תנועה כה דלה אומר שהבעיה היא כמות, לא איכות.** 31 משתמשים בשבוע זה בסיס קטן מכדי להסיק ממנו מסקנות סטטיסטיות — אל תשנה דברים גדולים באתר על סמך השבוע הזה. הפוקוס צריך להיות בהגדלת כמות התנועה הרלוונטית (סושיאל + מדריך חינמי), ורק כשיהיו מספרים גדולים יותר אפשר יהיה לקרוא את ההתנהגות ברצינות.\n\n*(לתשומת לבך: רכישות=0 תקין לגמרי כי התשלומים כבויים במכוון — אין פה מה \"לתקן\" במשפך או ב-CTA של קנייה.)*"
   }
 ]
