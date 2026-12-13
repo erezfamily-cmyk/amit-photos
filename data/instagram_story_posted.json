@@ -1,5 +1,5 @@
 {
-  "current_category_index": 9,
+  "current_category_index": 10,
   "used_ids_by_category": {
     "אבו דאבי": [
       "6c9e818c-bdd3-402f-b6f5-ee2e668507c9",
@@ -382,30 +382,14 @@
       "1gVGqkTqQcFPOmXHORMa5QjLfrbNekB_Q"
     ],
     "הונגריה": [
-      "c4cb71aa-cd08-4592-924e-f1ae9bef78d5",
-      "0884d265-c0b4-4a43-98ad-8c35c8bc0635",
-      "c9510424-9140-4038-b354-9145a4191d4e",
-      "3ede5e16-caf7-49b8-8ad2-7404d5acf3c0",
-      "8bd0f2d6-476d-4535-b9aa-1c9b5288d5f6",
-      "7b2dc14a-c675-405b-b98a-d095e694fb83",
-      "7bc2e110-b90d-404b-961c-3a7395fb9eb0",
-      "822c34cf-3cce-4a77-acf0-bd81f88bc74f",
-      "72b29ee8-bcb7-49bb-9c74-30593c7d1e64",
-      "1LTEyur5AFNCGIm5868OnDZD3ez6geVeb",
-      "1kCvwBdJDzEVz5zf9LtqyatcJxDJdkIWb",
-      "1dbZkZ_cSIBq0Iz_XbWMxxet50wSmZQWm",
       "6bd6be8a-9f39-48cc-abc6-35471a18ee96",
-      "1uSC1Qf057AWeQ7TFrnie680L5hbPdJUF",
-      "dc9bc2fc-3ff4-4884-ac7e-dca6ab45305e",
       "1pHMHqoiNRQgBcVpxBlURNB5I7sMQLd7J",
-      "1NCZo6CO63ZvkuFXhfBBHfMzNnXUYlju8",
       "1ibr-t2rNjEf-q2R3yIWh-MhoX8v4ubde",
-      "1wXO2iIYLn0cLnnivVVgYDQ44W_Yyj5KN",
-      "1YUcuTZQOjS6jtW0Qh4Kpt-3jcAwj9biK",
-      "5451521a-dc0c-44ac-a35d-211d20714003",
-      "1Ib3W6OzG5wh9hagJkzlE734rSDpbeNTz",
-      "1NS4wbRyc7U1gV2pYyOG1GO3fQOTBoY7g",
-      "1AG6bcsoKB6Qwkn4VJRhYiEp3CyFdjxyh"
+      "7bc2e110-b90d-404b-961c-3a7395fb9eb0",
+      "1AG6bcsoKB6Qwkn4VJRhYiEp3CyFdjxyh",
+      "1LTEyur5AFNCGIm5868OnDZD3ez6geVeb",
+      "3ede5e16-caf7-49b8-8ad2-7404d5acf3c0",
+      "8bd0f2d6-476d-4535-b9aa-1c9b5288d5f6"
     ],
     "וינה": [
       "11ooCLRKwfOnN-5tgkdwuzepvvXgKizFm",
@@ -1128,5 +1112,5 @@
       "1bgs_BpRFP3XInqzg5PX8PChqB-8Hy87V"
     ]
   },
-  "gear_tool_index": 1
+  "gear_tool_index": 0
 }
