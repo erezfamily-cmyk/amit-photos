@@ -1,5 +1,5 @@
 {
-  "last_index": 36,
+  "last_index": 37,
   "posted_slugs": [
     "gnym-bhay-chyph",
     "chvp-rashvn-ltzyvn",
@@ -32,7 +32,8 @@
     "shmvrt-htba-hchvlh",
     "sirmione-lago-di-garda",
     "spary-tnznyh",
-    "tl-pachr"
+    "tl-pachr",
+    "tvsh-dh-mar"
   ],
   "campaigns": {
     "sirmione-lago-di-garda": {
@@ -51,6 +52,12 @@
       "captions": {
         "threads": "הגעתי לתל פאחר לפני הזריחה, והאור הראשון שנחת על הטנקים הישנים עם הכנרת מרחוק נתן לי צמרמורת — פה היסטוריה ונוף מתערבבים לתוך פריים אחד. שווה לקום מוקדם בשביל הצללים הארוכים והאור החם הזה.\nhttps://amitphotos.com/locations/spot/?slug=tl-pachr&utm_source=threads&utm_medium=organic_social&utm_campaign=photography_locations&utm_content=tl-pachr\n#צילום #ישראל",
         "pinterest": "Tel Faher is one of those places where history and landscape collide in the most powerful way — the preserved tanks and military equipment against the vast backdrop of the Golan Heights, the Sea of Galilee, and even the mountains of Syria create images with real emotional weight."
+      }
+    },
+    "tvsh-dh-mar": {
+      "captions": {
+        "threads": "הגעתי לנמל הדייגים של טוסה דה מאר שעה לפני הזריחה, והמים היו כל כך שקטים שהסירות הצבעוניות נראו מרחפות על השתקפות מושלמת. רגע לפני שהדייגים שברו את השקט — זה בדיוק החלון שאתה רוצה לתפוס.\n\nhttps://amitphotos.com/locations/spot/?slug=tvsh-dh-mar&utm_source=threads&utm_medium=organic_social&utm_campaign=photography_locations&utm_content=tvsh-dh-mar\n#צילום #ישראל",
+        "pinterest": "Tossa de Mar stole my heart with its weathered wooden fishing boats, pastel houses, and old stone streets that glow in the soft Mediterranean light. I always arrive at the harbor an hour before sunrise to catch the colorful boats during blue hour, when the water lies perfectly still and reflects everything before the fishermen begin their day. This charming Catalan town delivers magic in any season, especially during golden hour at dawn and the quiet blue hour at dusk. Full guide at amitphotos."
       }
     }
   },
@@ -83,6 +90,16 @@
       "pinterest": {
         "post_id": "512636370109928665",
         "published_at": "2026-12-05T23:00:52.654625+00:00"
+      }
+    },
+    "tvsh-dh-mar": {
+      "pinterest": {
+        "post_id": "512636370109978061",
+        "published_at": "2026-12-13T06:48:55.221579+00:00"
+      },
+      "threads": {
+        "post_id": "18140822155634184",
+        "published_at": "2026-12-13T06:49:16.515499+00:00"
       }
     }
   }
