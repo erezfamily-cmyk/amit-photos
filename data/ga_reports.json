@@ -1,227 +1,5 @@
 [
   {
-    "date": "28.09.2026",
-    "period": "2026-09-21 → 2026-09-28",
-    "summary": {
-      "sessions": "51",
-      "activeUsers": "27",
-      "pageViews": "134",
-      "bounceRate": "39.2%",
-      "avgSessionSec": "1980",
-      "newUsers": "22",
-      "engagementRate": "60.8%",
-      "engagedSessions": "31",
-      "delta_sessions": "↑240%",
-      "delta_users": "↑170%",
-      "delta_views": "↑738%"
-    },
-    "top_pages": [
-      {
-        "עמוד": "/",
-        "צפיות": "78",
-        "sessions": "43"
-      },
-      {
-        "עמוד": "/index.html",
-        "צפיות": "15",
-        "sessions": "3"
-      },
-      {
-        "עמוד": "/free-guide/",
-        "צפיות": "10",
-        "sessions": "4"
-      },
-      {
-        "עמוד": "/category/בעלי חיים",
-        "צפיות": "7",
-        "sessions": "1"
-      },
-      {
-        "עמוד": "/learn/",
-        "צפיות": "6",
-        "sessions": "4"
-      }
-    ],
-    "landing_pages": [
-      {
-        "עמוד נחיתה": "/",
-        "sessions": "37",
-        "activeUsers": "20"
-      },
-      {
-        "עמוד נחיתה": "",
-        "sessions": "3",
-        "activeUsers": "3"
-      },
-      {
-        "עמוד נחיתה": "/index.html",
-        "sessions": "3",
-        "activeUsers": "1"
-      },
-      {
-        "עמוד נחיתה": "(not set)",
-        "sessions": "2",
-        "activeUsers": "1"
-      },
-      {
-        "עמוד נחיתה": "/?audit=293f969",
-        "sessions": "1",
-        "activeUsers": "1"
-      }
-    ],
-    "sources": [
-      {
-        "מקור": "כניסה ישירה",
-        "sessions": "46"
-      },
-      {
-        "מקור": "סושיאל אורגני",
-        "sessions": "3"
-      },
-      {
-        "מקור": "לא מוגדר",
-        "sessions": "3"
-      }
-    ],
-    "devices": [
-      {
-        "מכשיר": "desktop",
-        "sessions": "30"
-      },
-      {
-        "מכשיר": "mobile",
-        "sessions": "22"
-      }
-    ],
-    "countries": [
-      {
-        "ארץ": "Israel",
-        "sessions": "45"
-      },
-      {
-        "ארץ": "(not set)",
-        "sessions": "2"
-      },
-      {
-        "ארץ": "Sweden",
-        "sessions": "2"
-      },
-      {
-        "ארץ": "Argentina",
-        "sessions": "1"
-      },
-      {
-        "ארץ": "United States",
-        "sessions": "1"
-      }
-    ],
-    "funnel_events": {
-      "photo_view": "53",
-      "scroll_25": "8",
-      "gallery_filter": "6",
-      "scroll_50": "5",
-      "purchase_intent": "4",
-      "hero_gallery_click": "3",
-      "photo_contact_click": "2",
-      "scroll_75": "2",
-      "add_size": "1",
-      "nav_click": "1",
-      "print_intent": "1",
-      "scroll_90": "1"
-    },
-    "ux_by_page": [
-      {
-        "event": "photo_view",
-        "עמוד": "/",
-        "count": "47"
-      },
-      {
-        "event": "scroll_25",
-        "עמוד": "/",
-        "count": "8"
-      },
-      {
-        "event": "gallery_filter",
-        "עמוד": "/",
-        "count": "6"
-      },
-      {
-        "event": "photo_view",
-        "עמוד": "/index.html",
-        "count": "5"
-      },
-      {
-        "event": "scroll_50",
-        "עמוד": "/",
-        "count": "5"
-      },
-      {
-        "event": "hero_gallery_click",
-        "עמוד": "/",
-        "count": "3"
-      },
-      {
-        "event": "purchase_intent",
-        "עמוד": "/",
-        "count": "3"
-      },
-      {
-        "event": "photo_contact_click",
-        "עמוד": "/",
-        "count": "2"
-      },
-      {
-        "event": "scroll_75",
-        "עמוד": "/",
-        "count": "2"
-      },
-      {
-        "event": "add_size",
-        "עמוד": "/",
-        "count": "1"
-      },
-      {
-        "event": "nav_click",
-        "עמוד": "/",
-        "count": "1"
-      },
-      {
-        "event": "photo_view",
-        "עמוד": "/photo/4cf149dc-4e7c-4698-897b-97dfc2475366",
-        "count": "1"
-      },
-      {
-        "event": "print_intent",
-        "עמוד": "/",
-        "count": "1"
-      },
-      {
-        "event": "purchase_intent",
-        "עמוד": "/index.html",
-        "count": "1"
-      },
-      {
-        "event": "scroll_90",
-        "עמוד": "/",
-        "count": "1"
-      }
-    ],
-    "revenue": {
-      "period_days": 7,
-      "payments_enabled": false,
-      "digital": {
-        "count": 0,
-        "revenue_ils": 0
-      },
-      "print": {
-        "by_status": [],
-        "total_count": 0,
-        "total_revenue_ils": 0
-      }
-    },
-    "analysis": "## מה קרה השבוע\n\nהיה שבוע של קפיצה משמעותית בתנועה — 51 סשנים (עלייה של 240%) עם 22 משתמשים חדשים, כמעט כולם מישראל ורובם דרך כניסה ישירה. המעורבות טובה (60.8% engagement, bounce נמוך), אבל המשפך מתכווץ בחדות: מ-53 צפיות בתמונה ל-4 פתיחות מודל קנייה ולבחירת גודל אחת בלבד.\n\n## המלצות לשבוע הבא\n\n**1. תקן את הפער בין photo_view לבין purchase_intent.**\n53 צפיות בתמונה מול 4 פתיחות מודל — זה שיעור המרה של ~7.5%. הצעד הראשון במסע (מצפייה לרצון לקנות) הוא הבעיה. הוסף קריאה לפעולה ברורה יותר על התמונה עצמה (\"קנה הדפסה\" / \"הורדה דיגיטלית\") שבולטת ויזואלית, ובדוק שהיא נראית גם במובייל.\n\n**2. נצל את הכניסה הישירה החזקה עם מקור תנועה יזום.**\n46 מתוך 51 סשנים הם direct — כלומר אתה תלוי לגמרי במי שכבר מכיר אותך. סושיאל אורגני נתן רק 3 סשנים. השבוע פרסם 2-3 פוסטים ממוקדים (למשל מקטגוריית \"בעלי חיים\" שכבר מושכת) עם קישור ישיר לתמונה ספציפית, כדי לגוון את מקורות התנועה.\n\n**3. חזק את הזרימה לגלריה מה-Hero.**\nCTA הגלריה נלחץ 3 פעמים, ה-CTA למדריך 0 פעמים. אם המדריך החינמי הוא כלי לבניית רשימת תפוצה — הפוך אותו לבולט יותר, כי /free-guide/ כבר במקום 3 בעמודים הפופולריים אבל אף אחד לא מגיע אליו דרך ה-Hero.\n\n**4. תפוס את הלידים שאתה מפספס.**\nהיו 2 לחיצות \"פנייה מתוך תמונה\" ו-0 טפסים שנשלחו. משהו שובר את שרשרת הפנייה — בדוק שהטופס עובד, קצר וטעון מהר. גם ליד אחד שנתפס שווה כאן.\n\n**5. השקע בגלילה העמוקה.**\nמ-8 שהגיעו ל-25% רק אחד הגיע ל-90%. שקול להעלות תמונות חזקות יותר לחלק העליון של העמוד, או לקצר את העמוד הראשי כדי שהתוכן המניב יופיע מוקדם יותר.\n\n## אזהרה אחת\n\n**מצב התשלומים כבוי (PAYMENTS_ENABLED=false) — זו לא בעיה, זו מדיניות.** 0 רכישות זה תוצאה מכוונת ולא כשל שיווקי. אבל שים לב: כל עוד התשלומים כבויים, אתה מבזבז תנועה איכותית — 22 משתמשים חדשים שנחשפו לתמונות ולא יכולים לקנות. אם המתג עדיין כבוי בכוונה, לפחות ודא שמסלול איסוף הלידים והרשמה לניוזלטר עובד חלק, כדי לא לאבד את האנשים האלה לגמרי. ברגע שתדליק תשלומים — עקוב אחרי הפער בין events ב-GA לבין המספרים המאומתים ב-D1."
-  },
-  {
     "date": "05.10.2026",
     "period": "2026-09-28 → 2026-10-05",
     "summary": {
@@ -7360,5 +7138,740 @@
       "purchases": []
     },
     "analysis": "## מה קרה השבוע\n\nשבוע שקט עם תנועה נמוכה (40 סשנים, רובה ישירה) אבל סקרנות אמיתית — זמן ממוצע של 34 דקות בסשן ו-10 צפיות בתמונות מעידים שמי שהגיע באמת התעניין, פשוט אין מספיק אנשים שמגיעים. התשלומים כבויים במכוון, ולכן אפס רכישות זה מצב מתוכנן ולא כשל — אבל גם אותות הביקוש הרכים (פנייה מתמונה, רישוי, B2B, בקשת מדריך) יושבים על אפס, וזה הדבר שחשוב לעורר עכשיו.\n\n## המלצות לשבוע הבא\n\n1. **מנף את עמוד `/locations/tl-pachr/`** — זה העמוד השני הכי נצפה והגולשים גוללים בו עמוק (25%→50%). הוסף בתוכו קריאה רכה לפעולה שעובדת גם כשהתשלומים כבויים: \"אהבת את המקום? דברו איתי על הדפסה\" שמפעילה `photo_contact_click`. זה המקום הטבעי להפוך עניין לפנייה.\n\n2. **תן ל-Free Guide תנועה אמיתית.** הקמפיין `202610_freeguide_photo_tips` הביא סשן אחד בלבד. פרסם השבוע 2-3 פוסטים ב-Threads/Instagram שמובילים ישירות לעמוד המדריך, עם הבטחת ערך ברורה. `guide_request_success` הוא אחד מאותות הביקוש שאתה כן יכול למדוד עכשיו — שווה להשקיע בו.\n\n3. **נצל את התנועה הבינלאומית לכיוון B2B/רישוי.** 10 סשנים מארה\"ב ו-8 מסינגפור — קהל שמתאים לרישוי אישי ולאמנות קיר למשרדים. הוסף בבית ובעמודי התמונות משפט דיסקרטי באנגלית: \"Licensing & commercial prints — get in touch\" שמפעיל `licensing_personal_interest` / `b2b_contact_start`.\n\n4. **תייג תנועת פייסבוק עם UTM במקום fbclid.** אתה מאבד ייחוס — יש סשנים שנופלים ל-`(not set)` ול-fbclid גולמי. הוסף פרמטרי UTM מסודרים לכל לינק שאתה מפרסם, כדי שתדע איזה פוסט באמת מביא אנשים.\n\n5. **כתוב פוסט אחד שמוביל לתמונה ספציפית** מתוך השתיים שקיבלו צפיות חוזרות (`1Ffexxvo...`), עם סיפור קצר מאחורי הצילום. תמונה שכבר משכה עניין היא נכס — דחוף אליה עוד תנועה ומדוד אם מגיעה פנייה מתוכה.\n\n## אזהרה אחת\n\n**Bounce של 70% עם תנועה כה דלה אומר שהבעיה היא כמות, לא איכות.** 31 משתמשים בשבוע זה בסיס קטן מכדי להסיק ממנו מסקנות סטטיסטיות — אל תשנה דברים גדולים באתר על סמך השבוע הזה. הפוקוס צריך להיות בהגדלת כמות התנועה הרלוונטית (סושיאל + מדריך חינמי), ורק כשיהיו מספרים גדולים יותר אפשר יהיה לקרוא את ההתנהגות ברצינות.\n\n*(לתשומת לבך: רכישות=0 תקין לגמרי כי התשלומים כבויים במכוון — אין פה מה \"לתקן\" במשפך או ב-CTA של קנייה.)*"
+  },
+  {
+    "date": "15.12.2026",
+    "period": "2026-12-08 → 2026-12-15",
+    "summary": {
+      "sessions": "181",
+      "activeUsers": "171",
+      "pageViews": "185",
+      "bounceRate": "91.2%",
+      "avgSessionSec": "27",
+      "newUsers": "170",
+      "engagementRate": "8.8%",
+      "engagedSessions": "16",
+      "delta_sessions": "↑403%",
+      "delta_users": "↑490%",
+      "delta_views": "↑478%"
+    },
+    "top_pages": [
+      {
+        "עמוד": "/",
+        "צפיות": "18",
+        "sessions": "18"
+      },
+      {
+        "עמוד": "/camera/exposure/",
+        "צפיות": "6",
+        "sessions": "6"
+      },
+      {
+        "עמוד": "/camera/",
+        "צפיות": "4",
+        "sessions": "1"
+      },
+      {
+        "עמוד": "/photo/1Jzuw2FBVWWwzi8UQhEkJ5VcsNJUgwQDH",
+        "צפיות": "4",
+        "sessions": "5"
+      },
+      {
+        "עמוד": "/photo/1uZ1FVNzmXFYIY8ecqN3ImtQvtPUnl6Ll",
+        "צפיות": "4",
+        "sessions": "4"
+      }
+    ],
+    "landing_pages": [
+      {
+        "עמוד נחיתה": "/",
+        "sessions": "15",
+        "activeUsers": "9"
+      },
+      {
+        "עמוד נחיתה": "(not set)",
+        "sessions": "4",
+        "activeUsers": "1"
+      },
+      {
+        "עמוד נחיתה": "/camera/exposure/",
+        "sessions": "2",
+        "activeUsers": "2"
+      },
+      {
+        "עמוד נחיתה": "",
+        "sessions": "1",
+        "activeUsers": "1"
+      },
+      {
+        "עמוד נחיתה": "/?photo=c6417322-c9a2-4ba7-8e20-3c1d95eb6a08",
+        "sessions": "1",
+        "activeUsers": "1"
+      }
+    ],
+    "sources": [
+      {
+        "מקור": "כניסה ישירה",
+        "sessions": "156"
+      },
+      {
+        "מקור": "לא מוגדר",
+        "sessions": "15"
+      },
+      {
+        "מקור": "סושיאל אורגני",
+        "sessions": "6"
+      },
+      {
+        "מקור": "AI Assistant",
+        "sessions": "2"
+      },
+      {
+        "מקור": "חיפוש אורגני",
+        "sessions": "2"
+      }
+    ],
+    "campaigns": [
+      {
+        "source": "(direct)",
+        "medium": "(none)",
+        "campaign": "(direct)",
+        "sessions": "156",
+        "activeUsers": "150"
+      },
+      {
+        "source": "threads",
+        "medium": "organic_social",
+        "campaign": "photo_posts",
+        "sessions": "8",
+        "activeUsers": "8"
+      },
+      {
+        "source": "(not set)",
+        "medium": "(not set)",
+        "campaign": "(not set)",
+        "sessions": "3",
+        "activeUsers": "1"
+      },
+      {
+        "source": "facebook",
+        "medium": "organic_social",
+        "campaign": "camera_education",
+        "sessions": "3",
+        "activeUsers": "3"
+      },
+      {
+        "source": "chatgpt.com",
+        "medium": "ai-assistant",
+        "campaign": "(ai-assistant)",
+        "sessions": "2",
+        "activeUsers": "1"
+      },
+      {
+        "source": "google",
+        "medium": "organic",
+        "campaign": "(organic)",
+        "sessions": "2",
+        "activeUsers": "2"
+      },
+      {
+        "source": "lightbox",
+        "medium": "(not set)",
+        "campaign": "(not set)",
+        "sessions": "2",
+        "activeUsers": "1"
+      },
+      {
+        "source": "threads",
+        "medium": "organic_social",
+        "campaign": "camera_education",
+        "sessions": "2",
+        "activeUsers": "2"
+      },
+      {
+        "source": "instagram",
+        "medium": "organic_social",
+        "campaign": "photo_posts",
+        "sessions": "1",
+        "activeUsers": "1"
+      },
+      {
+        "source": "lm.facebook.com",
+        "medium": "referral",
+        "campaign": "(referral)",
+        "sessions": "1",
+        "activeUsers": "1"
+      },
+      {
+        "source": "m.facebook.com",
+        "medium": "referral",
+        "campaign": "(referral)",
+        "sessions": "1",
+        "activeUsers": "1"
+      },
+      {
+        "source": "ui.awin.com",
+        "medium": "referral",
+        "campaign": "(referral)",
+        "sessions": "1",
+        "activeUsers": "1"
+      }
+    ],
+    "experiment_campaigns": [],
+    "devices": [
+      {
+        "מכשיר": "desktop",
+        "sessions": "170"
+      },
+      {
+        "מכשיר": "mobile",
+        "sessions": "11"
+      }
+    ],
+    "countries": [
+      {
+        "ארץ": "Singapore",
+        "sessions": "141"
+      },
+      {
+        "ארץ": "Israel",
+        "sessions": "16"
+      },
+      {
+        "ארץ": "United States",
+        "sessions": "11"
+      },
+      {
+        "ארץ": "China",
+        "sessions": "6"
+      },
+      {
+        "ארץ": "Ireland",
+        "sessions": "5"
+      }
+    ],
+    "funnel_events": {
+      "photo_view": "102",
+      "scroll_25": "7",
+      "scroll_50": "7",
+      "scroll_75": "7",
+      "scroll_90": "7",
+      "contact_intent": "3",
+      "content_link_click": "3",
+      "nav_camera_click": "1",
+      "nav_click": "1"
+    },
+    "experience_scorecard": {
+      "paths": [
+        {
+          "key": "quiet",
+          "label": "רגעים של שקט",
+          "clicks": 0,
+          "photo_views": 0,
+          "wall_opens": 0,
+          "contact_clicks": 0
+        },
+        {
+          "key": "wonder",
+          "label": "רגעים של התרגשות",
+          "clicks": 0,
+          "photo_views": 0,
+          "wall_opens": 0,
+          "contact_clicks": 0
+        },
+        {
+          "key": "details",
+          "label": "הקסם שבפרטים",
+          "clicks": 0,
+          "photo_views": 0,
+          "wall_opens": 0,
+          "contact_clicks": 0
+        },
+        {
+          "key": "places",
+          "label": "מקומות להתגעגע אליהם",
+          "clicks": 0,
+          "photo_views": 0,
+          "wall_opens": 0,
+          "contact_clicks": 0
+        }
+      ],
+      "all_path_clicks": 0,
+      "all_experience_photo_views": 0,
+      "all_wall_previews": 0,
+      "all_experience_contact_clicks": 0,
+      "measurement_note": "Counts are events, not unique visitors, leads, or guaranteed conversions."
+    },
+    "ux_by_page": [
+      {
+        "event": "photo_view",
+        "עמוד": "/",
+        "count": "5"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1Jzuw2FBVWWwzi8UQhEkJ5VcsNJUgwQDH",
+        "count": "5"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1uZ1FVNzmXFYIY8ecqN3ImtQvtPUnl6Ll",
+        "count": "4"
+      },
+      {
+        "event": "contact_intent",
+        "עמוד": "/",
+        "count": "3"
+      },
+      {
+        "event": "content_link_click",
+        "עמוד": "/camera/",
+        "count": "3"
+      },
+      {
+        "event": "scroll_25",
+        "עמוד": "/",
+        "count": "2"
+      },
+      {
+        "event": "scroll_50",
+        "עמוד": "/",
+        "count": "2"
+      },
+      {
+        "event": "scroll_75",
+        "עמוד": "/",
+        "count": "2"
+      },
+      {
+        "event": "scroll_90",
+        "עמוד": "/",
+        "count": "2"
+      },
+      {
+        "event": "nav_camera_click",
+        "עמוד": "/camera/",
+        "count": "1"
+      },
+      {
+        "event": "nav_click",
+        "עמוד": "/camera/",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1-J_jZHUAdtYpOgU4L3SHrBzqVoKLEmvE",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1-O8xKJckK0tsdtaSZ3gBqlaE9FD6ZO5B",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1-YTdelBgyCaKynpa0axlZjbCAnVoSHP1",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1-kNRZNquhPNn3X4zs-ku9u0avEH284gN",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1-qGgHf_SkQJhUHNsF50LGzBX4Yw-iiPl",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/11-eVJ9SFNXAAAekp6uhfJT1f9NMzEyW3",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/11pw7OQeDjWDGPyMQKoKgJyUktadKjZER",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/12eyfynKrz_S0MYb7iib3kPJIWiyJq9h4",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/14yxDZQBQUjokuFXx7EE6PoM9XkiNVIj8",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/15-LlM7Wdk7HZKDfFC1fk9SckKBOLQK5Q",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1591bTz52SLlEedb8VD4_5jIfyqTxp4Vw",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/169n6UlmL7JA_aX_1lcxIEe_QaUZWZjeo",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/16hgLt1zybiC_dad-Y7YtPXm4H7Hi34J0",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/16j_rX_naRMuSfKdFW8bKZSyxwDE3UauF",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/18GfSaINP0TTglFYF3vxO8C_k8QK0TGCC",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/19kSDvvz4hO3RSRTDK359pPiOho1PwYxU",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1Bd0e6E2FzecmyfxpED9yBhC_06JaVn7x",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1DxW6tvUyqpNfWR2ss_fL_amXTuL82xvA",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1EFK_vOqWEN6QIWhZelZTzeaJ0yxfzufd",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1F9vXbaWSF_XkpGXGMH7EnwaL5AJhtmAC",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1FeRJrtQR6h804KAPSv5hLAcAt_eE8kAi",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1GzDMTGpGF_kShIoB0fPLaVuLT41JP06b",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1H1XNPcnpmQmlyM8aaqFG8cK5DFZFNVlt",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1IF2eTH0IbcFn9hCXlx_KcW7at-d6k4r6",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1Id8CTq2fyJd4L6kz2yxwKtHt_QSajzBf",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1Jh3v_dTiAgrXXCShOznHVUbt2C1JV4bb",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1Kf6WIK62Xn9sc9lcnGu0vm2bUBLOsgUk",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1LDJDivmCJtNCpb1NhGpV5OQeyfjeh1f2",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1LLJ3g6rQlEhnQ_nTZhcyWrWifVa3XKgt",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1LWQEQeDk_Y1VrKsGwn8dw9nhXlTDCh9h",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1NmCLTIcIAIf7CEsak3J21NxRLMI28QIP",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1PFhxpOrMmfGGRhiP782B3ziuM5yCjXqx",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1PTQ7groQ9MUH75RwdJuEMZqbtjq3AYXD",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1QJLpgSQb3KyodrBYvMzz5HYIClrPzl6S",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1QMvQROI6zxmYjlv7Zl2GJwgRkcS_aGnJ",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1QgXEWI5t2dZEdAmHNpH0jnF1VpV755aD",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1QjVUEg6tqbQuipiSfVmFOhhGn8pqLRRz",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1QpjJ79Ewvjs12KgN0QuApaFx8mbuEYEA",
+        "count": "1"
+      },
+      {
+        "event": "photo_view",
+        "עמוד": "/photo/1RApFAQJRu46H0YtGJc6Mh5YMOZ_7q2dO",
+        "count": "1"
+      }
+    ],
+    "subscriber_summary": {
+      "period_days": 7,
+      "period_new_by_source": [],
+      "period_marketing_opt_ins_by_source": [],
+      "current_marketing_by_source": [],
+      "totals": {
+        "total_subscribers": 11,
+        "marketing_subscribers": 0,
+        "non_marketing_subscribers": 2,
+        "unknown_marketing_consent": 9
+      }
+    },
+    "business_review": {
+      "sample": {
+        "sessions": 181,
+        "new_subscribers": 0,
+        "directional_only": true,
+        "note": "Directional only — fewer than 20 new subscribers in the measured period."
+      },
+      "kpis": {
+        "direct_share_pct": 86.2,
+        "lead_rate_pct": 0.0,
+        "guide_request_rate_pct": 0.0,
+        "new_subscriber_marketing_opt_in_pct": null,
+        "period_marketing_opt_ins": 0,
+        "digital_intent_pct": 0.0,
+        "digital_selection_pct": null,
+        "print_intent_pct": 0.0
+      },
+      "next_action": "Run one attribution experiment this week: every new social/newsletter share should use a deep link to a specific photo, collection or free guide with UTM tags; avoid homepage links by default.",
+      "reason": "Direct traffic is 86.2% of sessions, so acquisition attribution is still the largest measurement constraint before choosing a monetization channel."
+    },
+    "acquisition_experiment": {
+      "experiment": "Acquisition Experiment 01",
+      "window_status": "not_started",
+      "campaign_metrics_source": "campaign_totals",
+      "paths": [
+        {
+          "campaign": "202610_freeguide_photo_tips",
+          "label": "Free Guide",
+          "sessions": 0,
+          "active_users": 0,
+          "primary_event": "guide_request_success",
+          "primary_count": 0,
+          "primary_rate_pct": null,
+          "secondary_event": "generate_lead",
+          "secondary_count": 0,
+          "status": "not_started"
+        },
+        {
+          "campaign": "202610_licensing_personal",
+          "label": "Personal Licensing",
+          "sessions": 0,
+          "active_users": 0,
+          "primary_event": "licensing_personal_interest",
+          "primary_count": 0,
+          "primary_rate_pct": null,
+          "secondary_event": "purchase_intent",
+          "secondary_count": 0,
+          "status": "not_started"
+        },
+        {
+          "campaign": "202610_b2b_outreach",
+          "label": "B2B Wall Art",
+          "sessions": 0,
+          "active_users": 0,
+          "primary_event": "b2b_contact_start",
+          "primary_count": 0,
+          "primary_rate_pct": null,
+          "secondary_event": "contact_form_success",
+          "secondary_count": 0,
+          "status": "not_started"
+        }
+      ]
+    },
+    "experiment_events": [],
+    "qualified_by_source": [],
+    "qualified_source_status": "available",
+    "revenue": {
+      "period_days": 7,
+      "payments_enabled": false,
+      "digital": {
+        "count": 0,
+        "revenue_ils": 0
+      },
+      "print": {
+        "by_status": [],
+        "total_count": 0,
+        "total_revenue_ils": 0
+      }
+    },
+    "photo_analytics": {
+      "window_days": 30,
+      "views": [
+        {
+          "photo_id": "88674fc6-1801-4ce4-8f1d-483e496c9a4a",
+          "photo_title": "דבורה מוכסת אבקה על חמניה",
+          "category": "מאקרו-צילומי תקריב",
+          "count": 22
+        },
+        {
+          "photo_id": "c6417322-c9a2-4ba7-8e20-3c1d95eb6a08",
+          "photo_title": "ישראל",
+          "category": "ישראל",
+          "count": 2
+        },
+        {
+          "photo_id": "ba7677aa-989c-419e-8086-9eeef32a9650",
+          "photo_title": "כלנית סגולה",
+          "category": "מאקרו-צילומי תקריב",
+          "count": 2
+        },
+        {
+          "photo_id": "41e19dcc-7e43-4bbe-af16-266216c2bbfe",
+          "photo_title": "נשר קרח אמריקאי מלכותי",
+          "category": "בעלי חיים",
+          "count": 2
+        },
+        {
+          "photo_id": "3cf1ec1d-6255-426a-b829-5ddcbb1bedff",
+          "photo_title": "ישראל",
+          "category": "ישראל",
+          "count": 2
+        },
+        {
+          "photo_id": "1sUDeJCTvrNroZZk6PPpVLzxfoMILQvYI",
+          "photo_title": "נשר א秃אמריקאי",
+          "category": "בעלי חיים",
+          "count": 2
+        },
+        {
+          "photo_id": "ffe73561-7972-4003-81bd-556980039f11",
+          "photo_title": "ישראל",
+          "category": "ישראל",
+          "count": 1
+        },
+        {
+          "photo_id": "ff4449a9-b126-4e50-9851-e1f0ae133d20",
+          "photo_title": "בעלי חיים",
+          "category": "בעלי חיים",
+          "count": 1
+        },
+        {
+          "photo_id": "fee1274a-1afb-4c0a-8cf4-40a5da943741",
+          "photo_title": "ישראל",
+          "category": "ישראל",
+          "count": 1
+        },
+        {
+          "photo_id": "fea2bab4-93bc-455a-8d70-220fccf156b0",
+          "photo_title": "ישראל",
+          "category": "ישראל",
+          "count": 1
+        },
+        {
+          "photo_id": "fe83eea6-bb35-4840-8c5b-660c497a729a",
+          "photo_title": "מדרגות אבן עתיקות",
+          "category": "שחור-לבן",
+          "count": 1
+        },
+        {
+          "photo_id": "fd85d1e6-f595-456d-971a-da2c1cb3eded",
+          "photo_title": "ישראל",
+          "category": "ישראל",
+          "count": 1
+        },
+        {
+          "photo_id": "fd4c3ed8-d4e4-42a1-9b9b-6b3ad733ec8e",
+          "photo_title": "ישראל",
+          "category": "ישראל",
+          "count": 1
+        },
+        {
+          "photo_id": "fcb5adf0-8079-460a-bb77-9950c511977c",
+          "photo_title": "דלת ירוקה עם צלב",
+          "category": "ישראל",
+          "count": 1
+        },
+        {
+          "photo_id": "fc33574b-529b-4651-a0a3-9c97312c026c",
+          "photo_title": "טבע דומם",
+          "category": "טבע דומם",
+          "count": 1
+        },
+        {
+          "photo_id": "fae48290-6e54-4ccb-a2f2-b8d4e6afc7da",
+          "photo_title": "איל בעמק איטלקי",
+          "category": "איטליה",
+          "count": 1
+        },
+        {
+          "photo_id": "f9a1f7a9-7bff-4c26-b075-f6c418a3ffe4",
+          "photo_title": "ישראל",
+          "category": "ישראל",
+          "count": 1
+        },
+        {
+          "photo_id": "f7e18780-1f2d-4d85-bbcb-d584c4216812",
+          "photo_title": "טווס בתהילה",
+          "category": "בעלי חיים",
+          "count": 1
+        },
+        {
+          "photo_id": "f6ccfd22-febe-4f1b-9010-90e56444da57",
+          "photo_title": "ישראל",
+          "category": "ישראל",
+          "count": 1
+        },
+        {
+          "photo_id": "f6a2bceb-9805-4ebb-8b72-68ccd05903b3",
+          "photo_title": "ישראל",
+          "category": "ישראל",
+          "count": 1
+        }
+      ],
+      "intents": [],
+      "purchases": []
+    },
+    "analysis": "## מה קרה השבוע\n\nהתנועה זינקה פי כמעט 5 (181 סשנים) אבל כמעט כולה מ-Singapore בכניסה ישירה (156 סשנים) — זה דפוס קלאסי של בוטים או תנועה לא-אנושית, לא קהל אמיתי. הסיגנל האיכותי האמיתי הוא קטן אבל קיים: 102 צפיות תמונה, 3 אירועי כוונת יצירת קשר, ו-8 סשנים מ-Threads/photo_posts שהם הקהל שבאמת מתעניין.\n\n## המלצות לשבוע הבא\n\n1. **סנן את תנועת Singapore מהדוחות.** צור ב-GA4 segment שמסנן את Singapore + direct, ותסתכל על הנתונים ה\"נקיים\". אחרת כל החלטה שתקבל מבוססת על רעש. בלי הסינון אתה לא רואה את התמונה האמיתית — שהיא בעצם ~25-30 סשנים אנושיים.\n\n2. **הכפל את מה שעובד ב-Threads.** 8 סשנים מ-photo_posts ועוד 2 מ-camera_education — Threads הוא ערוץ ההפצה שמביא בני אדם אמיתיים השבוע. תפרסם עוד 2-3 פוסטים מבוססי תמונות בודדות עם קישור ישיר לעמוד ה-/photo/ הרלוונטי.\n\n3. **נצל את 3 אירועי contact_intent בעמוד הבית.** יש כאן אות ביקוש אמיתי — אנשים ניסו ליצור קשר. ודא שנתיב יצירת הקשר חלק וזמין (טופס/מייל גלוי), כי בזמן שהתשלומים כבויים, זו נקודת ההמרה החשובה ביותר שלך. photo_contact_click ו-licensing interest הם מה שמודד ביקוש עכשיו.\n\n4. **דחוף את שתי התמונות הבולטות.** /photo/1Jzuw2... ו-/photo/1uZ1FV... קיבלו הכי הרבה photo_view (5 ו-4). אלה היצירות שמושכות — תן להן קדמת-במה: פוסט ייעודי, הצבה גבוהה בגלריה, ותיאור רגשי שמזמין פנייה.\n\n5. **הפעל את Acquisition Experiment 01.** הוא במצב not_started עם 0 בכל המדדים. אם הכוונה שלך היא לבדוק Free Guide / Personal Licensing / B2B — זה בדיוק הזמן, כי אלה בדיוק האותות שרלוונטיים כשהתשלומים כבויים.\n\n## אזהרה אחת\n\n**תנועת Singapore (141 סשנים, 78% מהתנועה) בכניסה ישירה עם bounce 91% היא כמעט בוודאות בוטים.** אל תיקח את ה\"↑403%\" כהצלחה שיווקית — זו אשליה סטטיסטית שתעוות כל ניתוח עתידי. בדוק אם זה מגיע מסורק/שירות hosting, והוסף פילטר. \n\nולגבי המשפכים: purchase_intent ו-print_intent הם 0 כי **התשלומים כבויים במכוון (PAYMENTS_ENABLED=false)** והכפתורים מוסתרים — זו מדיניות, לא באג ולא בעיית CTA. אין מה \"לתקן\" שם."
   }
 ]
