@@ -13,7 +13,7 @@ const ctx = { waitUntil() {}, passThroughOnException() {} };
 function setup() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(`
-    CREATE TABLE photos (id TEXT PRIMARY KEY, title TEXT, thumbnail TEXT, url TEXT, r2_key TEXT, description TEXT, published INTEGER DEFAULT 1, width INTEGER DEFAULT 1500);
+    CREATE TABLE photos (id TEXT PRIMARY KEY, title TEXT, thumbnail TEXT, url TEXT, r2_key TEXT, description TEXT, published INTEGER DEFAULT 1, width INTEGER DEFAULT 1500, height INTEGER DEFAULT 1000, filename TEXT DEFAULT '');
     CREATE TABLE photo_analyses (photo_id TEXT PRIMARY KEY, composition_rule TEXT, annotations_json TEXT, camera_json TEXT, composition_html TEXT, tags_json TEXT, title TEXT, published_at TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, title_en TEXT, composition_html_en TEXT, camera_json_en TEXT, tags_json_en TEXT DEFAULT '[]');
     CREATE TABLE sessions (token TEXT, expires_at TEXT);
   `);
@@ -417,6 +417,35 @@ test('candidates: count and pool are bounded', async () => {
     const body = await (await call(env, '/api/analyses/candidates', { count: 99, pool: 99 })).json();
     assert.ok(body.candidates.length <= 5);
     assert.ok(net.seen.length <= 12);
+  } finally { net.restore(); }
+});
+
+test('candidates: copies of analysed photos, photos offered in recent weeks and second records of one title are never proposed; wide photos are', async () => {
+  const { sqlite, env } = setup();   // PHOTO "חלון כחול" (x.jpg) is analysed below
+  sqlite.prepare("UPDATE photos SET filename = 'DSC_9710.jpg', width = 1506, height = 1000 WHERE id = ?").run(PHOTO);
+  sqlite.prepare("INSERT INTO photo_analyses (photo_id, composition_rule, title) VALUES (?, 'symmetry', 't')").run(PHOTO);
+  const add = sqlite.prepare("INSERT INTO photos (id, title, thumbnail, url, r2_key, filename, width, height) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+  add.run('c5679ff7-a7d2-4079-8832-48c6e1600adb', 'חלון כחול', '/photos/thumb/u1.webp', '/photos/u1.webp', 'u1.webp', 'IMG_1.jpg', 900, 600);      // same title as the analysed photo
+  add.run('SameFileCopy_123456', 'כותרת אחרת', '/photos/thumb/u2.webp', '/photos/u2.webp', 'u2.webp', 'dsc_9710.JPG', 1506, 1000);            // same file and size
+  add.run('OfferedLastWeek_1234', 'שקיעה במסגד', '/photos/thumb/u3.webp', '/photos/u3.webp', 'u3.webp', 'A.jpg', 1333, 900);                // offered by id
+  add.run('OfferedCopy_123456', 'כיפה זהובה', '/photos/thumb/u4.webp', '/photos/u4.webp', 'u4.webp', 'B.jpg', 1506, 1000);                  // offered by title
+  add.run('WidePhoto_123456', 'גשר רחב', '/photos/thumb/w.webp', '/photos/w.webp', 'w.webp', 'C.jpg', 8256, 5504);                           // wide: in the pool
+  add.run('Twin1_123456', 'צהוב בשלג', '/photos/thumb/t1.webp', '/photos/t1.webp', 't1.webp', 'D.jpg', 1506, 1000);
+  add.run('Twin2_123456', 'צהוב בשלג', '/photos/thumb/t2.webp', '/photos/t2.webp', 't2.webp', 'D.jpg', 1506, 1000);                        // second record of one title
+  const keys = [];
+  const photos = env.PHOTOS;
+  env.PHOTOS = { async get(key) { keys.push(key); return photos.get(key); } };
+  const net = fakeScreen(Array.from({ length: 12 }, () => ({ rule: 'framing', clarity: 0.9, reason: 'r' })));
+  try {
+    const body = await (await call(env, '/api/analyses/candidates', {
+      count: 5, pool: 12, exclude_ids: ['OfferedLastWeek_1234', 'bad id!'], exclude_titles: ['כיפה זהובה', 42],
+    })).json();
+    const ids = body.candidates.map(c => c.photo_id).sort();
+    assert.equal(ids.length, 2, JSON.stringify(ids));
+    assert.ok(ids.includes('WidePhoto_123456'));
+    assert.equal(ids.filter(id => id.startsWith('Twin')).length, 1, 'one record of the twin title');
+    assert.equal(body.screened, 2);
+    assert.ok(keys.every(k => k.startsWith('thumb/')), 'screening reads the thumbnail: ' + keys.join(','));
   } finally { net.restore(); }
 });
 

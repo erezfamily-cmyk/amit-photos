@@ -445,7 +445,7 @@ class WeeklyPickTests(unittest.TestCase):
         response.json.return_value = {"candidates": []}
         with mock.patch("requests.post", return_value=response), mock.patch.object(gate, "github_api") as api, mock.patch.object(gate, "send_email") as mail:
             gate.propose()
-        api.assert_not_called()
+        self.assertEqual([c.args[0] for c in api.call_args_list], ["GET"], "only the history is read; no issue is opened")
         self.assertIn("לא נמצאה", mail.call_args.args[0])
 
     def test_propose_opens_the_issue_and_mails_its_link(self):
@@ -459,12 +459,42 @@ class WeeklyPickTests(unittest.TestCase):
                 mock.patch.object(gate, "send_email") as mail:
             gate.propose()
         self.assertTrue(post.call_args.args[0].endswith("/api/analyses/candidates"))
-        paths = [c.args[1] for c in github.call_args_list]
-        self.assertEqual(paths, ["/labels", "/issues"])
-        self.assertEqual(github.call_args_list[1].args[2]["labels"], ["learn-pick"])
+        posts = [c for c in github.call_args_list if c.args[0] == "POST"]
+        self.assertEqual([c.args[1] for c in posts], ["/labels", "/issues"])
+        self.assertEqual(posts[1].args[2]["labels"], ["learn-pick"])
         subject, html = mail.call_args.args
         self.assertIn("בחר תמונה", subject)
         self.assertIn("https://github.com/o/r/issues/9", html)
+
+    def history(self, *weeks):
+        issues = [{"body": gate.build_pick_issue(week)[1]} for week in weeks]
+        return mock.Mock(ok=True, status_code=200, json=mock.Mock(return_value=issues))
+
+    def test_photos_offered_in_recent_weeks_are_collected_by_id_and_title(self):
+        copy = dict(self.candidates[0], photo_id="OtherCopy_123456")
+        with mock.patch.object(gate, "github_api", return_value=self.history(self.candidates, [copy, self.candidates[1]])) as api:
+            ids, titles = gate.recently_offered()
+        self.assertEqual(api.call_args.args[0], "GET")
+        self.assertIn("labels=learn-pick", api.call_args.args[1])
+        self.assertEqual(ids, ["PhotoA_123456", "PhotoB_123456", "PhotoC_123456", "OtherCopy_123456"])
+        self.assertEqual(titles, ["גשר", "מסילה", "אגם"], "a copy under another id adds no second title")
+
+    def test_a_failed_history_read_never_stops_the_proposal(self):
+        for failure in (mock.Mock(ok=False, status_code=500), RuntimeError("network")):
+            with mock.patch.object(gate, "github_api", side_effect=[failure] if isinstance(failure, Exception) else None,
+                                   return_value=failure):
+                self.assertEqual(gate.recently_offered(), ([], []))
+
+    def test_propose_asks_the_site_to_skip_the_recently_offered_photos(self):
+        response = mock.Mock(ok=True, status_code=200)
+        response.json.return_value = {"candidates": []}
+        with mock.patch("requests.post", return_value=response) as post, \
+                mock.patch.object(gate, "github_api", return_value=self.history(self.candidates)), mock.patch.object(gate, "send_email"):
+            gate.propose()
+        payload = post.call_args.kwargs["json"]
+        self.assertEqual(payload["exclude_ids"], ["PhotoA_123456", "PhotoB_123456", "PhotoC_123456"])
+        self.assertEqual(payload["exclude_titles"], ["גשר", "מסילה", "אגם"])
+        self.assertEqual((payload["count"], payload["pool"]), (3, 8))
 
     def test_a_rule_after_the_number_overrides_the_screened_rule(self):
         for text, expected in (("2 שליש", (2, "rule_of_thirds")), ("2 חוק השליש", (2, "rule_of_thirds")), ("#1 - סימטריה", (1, "symmetry")),

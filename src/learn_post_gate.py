@@ -771,11 +771,38 @@ def github_api(method, path, payload=None):
     return response
 
 
+RECENT_PICK_WEEKS = 8
+
+
+def recently_offered(weeks=RECENT_PICK_WEEKS):
+    """Photo ids and titles proposed in the last few weekly pick issues, so the same photos are not offered again.
+
+    Titles are kept too because the same photo is often stored twice under two ids. A failure here never stops the
+    weekly proposal: it only means nothing extra is excluded this week.
+    """
+    try:
+        response = github_api("GET", f"/issues?labels={PICK_LABEL}&state=all&per_page={max(int(weeks), 1)}&sort=created&direction=desc")
+        issues = response.json() if response.ok else []
+    except Exception:  # noqa: BLE001 - the proposal still runs without the history
+        return [], []
+    ids, titles = [], []
+    for issue in issues if isinstance(issues, list) else []:
+        for candidate in parse_candidates(issue.get("body", "")):
+            if candidate["photo_id"] not in ids:
+                ids.append(candidate["photo_id"])
+            title = (candidate.get("title") or "").strip()
+            if title and title not in titles:
+                titles.append(title)
+    return ids, titles
+
+
 def propose():
     import requests
 
     token = os.environ.get("ADMIN_TOKEN", "")
-    response = requests.post(f"{SITE_URL}/api/analyses/candidates", headers={"X-Admin-Password": token}, json={"count": 3, "pool": 8}, timeout=300)
+    exclude_ids, exclude_titles = recently_offered()
+    payload = {"count": 3, "pool": 8, "exclude_ids": exclude_ids, "exclude_titles": exclude_titles}
+    response = requests.post(f"{SITE_URL}/api/analyses/candidates", headers={"X-Admin-Password": token}, json=payload, timeout=300)
     if not response.ok:
         print(f"❌ screening failed: HTTP {response.status_code} {server_error_text(response)}")
         sys.exit(1)

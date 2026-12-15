@@ -4530,7 +4530,7 @@ async function handleAnalysesGenerate(request, env) {
 
   for (const candidate of candidates) {
     const obj = candidate.r2_key ? await env.PHOTOS.get(candidate.r2_key) : null;
-    if (obj && obj.size <= 4.5 * 1024 * 1024) {
+    if (obj && obj.size <= VISION_IMAGE_MAX_BYTES) {
       chosen = candidate;
       const mime = obj.httpMetadata?.contentType || 'image/jpeg';
       imgSource = { type: 'base64', media_type: mime, data: toB64(await obj.arrayBuffer()) };
@@ -4544,7 +4544,7 @@ async function handleAnalysesGenerate(request, env) {
         const thumbKey = imgUrl.slice('/photos/'.length);
         if (thumbKey && thumbKey !== candidate.r2_key) {
           const thumbObj = await env.PHOTOS.get(thumbKey);
-          if (thumbObj && thumbObj.size <= 10 * 1024 * 1024) {
+          if (thumbObj && thumbObj.size <= VISION_IMAGE_MAX_BYTES) {
             chosen = candidate;
             const mime = thumbObj.httpMetadata?.contentType || 'image/jpeg';
             imgSource = { type: 'base64', media_type: mime, data: toB64(await thumbObj.arrayBuffer()) };
@@ -4557,7 +4557,7 @@ async function handleAnalysesGenerate(request, env) {
           const resp = await fetch(`${origin}${imgUrl}`);
           if (resp.ok) {
             const buf = await resp.arrayBuffer();
-            if (buf.byteLength <= 10 * 1024 * 1024) {
+            if (buf.byteLength <= VISION_IMAGE_MAX_BYTES) {
               chosen = candidate;
               const mime = resp.headers.get('content-type') || 'image/jpeg';
               imgSource = { type: 'base64', media_type: mime, data: toB64(buf) };
@@ -4571,7 +4571,7 @@ async function handleAnalysesGenerate(request, env) {
           const resp = await fetch(imgUrl);
           if (resp.ok) {
             const buf = await resp.arrayBuffer();
-            if (buf.byteLength <= 10 * 1024 * 1024) {
+            if (buf.byteLength <= VISION_IMAGE_MAX_BYTES) {
               chosen = candidate;
               const mime = resp.headers.get('content-type') || 'image/jpeg';
               imgSource = { type: 'base64', media_type: mime, data: toB64(buf) };
@@ -4873,6 +4873,9 @@ async function handleAnalysesSave(request, env) {
 // ----- second check: a separate, sceptical pass that tests every visual claim against the picture (admin only) -----
 // Nothing is saved. Used by the approval gate before the owner is asked, and usable for a corrected analysis too.
 const CLAIM_VERDICTS = new Set(['supported', 'contradicted', 'uncertain']);
+// Claude accepts images up to 5 MB once base64-encoded (4/3 of the file size), so a larger file falls back to its thumbnail.
+const VISION_IMAGE_MAX_BYTES = Math.floor(3.7 * 1024 * 1024);
+
 async function loadPhotoImageSource(env, request, photo) {
   const toB64 = (buf) => {
     const bytes = new Uint8Array(buf);
@@ -4883,12 +4886,12 @@ async function loadPhotoImageSource(env, request, photo) {
   const fromObject = async (obj, limit) => (obj && obj.size <= limit)
     ? { type: 'base64', media_type: obj.httpMetadata?.contentType || 'image/jpeg', data: toB64(await obj.arrayBuffer()) } : null;
   if (photo.r2_key && env.PHOTOS) {
-    const source = await fromObject(await env.PHOTOS.get(photo.r2_key), 4.5 * 1024 * 1024);
+    const source = await fromObject(await env.PHOTOS.get(photo.r2_key), VISION_IMAGE_MAX_BYTES);
     if (source) return source;
   }
   const imgUrl = photo.thumbnail || photo.url;
   if (imgUrl && imgUrl.startsWith('/photos/') && env.PHOTOS) {
-    const source = await fromObject(await env.PHOTOS.get(imgUrl.slice('/photos/'.length)), 4.5 * 1024 * 1024);
+    const source = await fromObject(await env.PHOTOS.get(imgUrl.slice('/photos/'.length)), VISION_IMAGE_MAX_BYTES);
     if (source) return source;
   }
   if (imgUrl) {
@@ -4896,7 +4899,7 @@ async function loadPhotoImageSource(env, request, photo) {
       const resp = await fetch(imgUrl.startsWith('/') ? new URL(request.url).origin + imgUrl : imgUrl);
       if (resp.ok) {
         const buf = await resp.arrayBuffer();
-        if (buf.byteLength <= 4.5 * 1024 * 1024) return { type: 'base64', media_type: resp.headers.get('content-type') || 'image/jpeg', data: toB64(buf) };
+        if (buf.byteLength <= VISION_IMAGE_MAX_BYTES) return { type: 'base64', media_type: resp.headers.get('content-type') || 'image/jpeg', data: toB64(buf) };
       }
     } catch (_) { /* reported below */ }
   }
@@ -5032,6 +5035,24 @@ async function handleAnalysesRevise(request, env) {
 
 // ----- weekly pick: screen a few unanalysed photos and propose the ones that CLEARLY demonstrate a rule (admin only) -----
 // Nothing is saved. The owner picks one of the proposals; the analysis is then written for that photo and that rule.
+// A photo is never proposed when it, or a copy of it (same r2_key, same title, or same file name and size under another
+// id), already has an analysis on /learn. The caller can also pass the photos offered in recent weeks (exclude_ids /
+// exclude_titles) so the same few are not proposed week after week. Screening reads the small thumbnail, so wide photos
+// are in the pool too.
+const PICK_EXCLUDE_MAX = 200;
+function pickExcludeList(value, pattern, maxLength) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  for (const item of value) {
+    if (typeof item !== 'string') continue;
+    const text = item.replace(/\s+/g, ' ').trim();
+    if (!text || text.length > maxLength || (pattern && !pattern.test(text))) continue;
+    seen.add(text);
+    if (seen.size >= PICK_EXCLUDE_MAX) break;
+  }
+  return [...seen];
+}
+
 async function handleAnalysesCandidates(request, env) {
   if (!await checkAuth(request, env)) return unauth(request);
   if (request.method !== 'POST') return jsonRes({ error: 'POST only' }, 405, request);
@@ -5040,22 +5061,44 @@ async function handleAnalysesCandidates(request, env) {
   const count = Math.min(Math.max(parseInt(body?.count, 10) || 3, 1), 5);
   const pool = Math.min(Math.max(parseInt(body?.pool, 10) || 8, count), 12);
   const minClarity = Number.isFinite(Number(body?.min_clarity)) ? Math.min(Math.max(Number(body.min_clarity), 0), 1) : 0.7;
-  const { results } = await env.DB.prepare(`
+  const excludeIds = pickExcludeList(body?.exclude_ids, /^[A-Za-z0-9_-]{6,80}$/, 80);
+  const excludeTitles = pickExcludeList(body?.exclude_titles, null, 200);
+  const { results: drawn } = await env.DB.prepare(`
     SELECT p.id, p.title, p.thumbnail, p.url, p.r2_key
     FROM photos p
     LEFT JOIN photo_analyses a ON a.photo_id = p.id
-    WHERE a.photo_id IS NULL AND p.published = 1 AND p.r2_key IS NOT NULL AND p.r2_key != '' AND p.width > 0 AND p.width <= 2000
+    WHERE a.photo_id IS NULL AND p.published = 1 AND p.r2_key IS NOT NULL AND p.r2_key != '' AND p.width > 0
       AND p.r2_key NOT IN (SELECT p2.r2_key FROM photos p2 INNER JOIN photo_analyses a2 ON a2.photo_id = p2.id WHERE p2.r2_key IS NOT NULL AND p2.r2_key != '')
+      AND TRIM(COALESCE(p.title, '')) NOT IN (SELECT TRIM(p3.title) FROM photos p3 INNER JOIN photo_analyses a3 ON a3.photo_id = p3.id WHERE TRIM(COALESCE(p3.title, '')) != '')
+      AND NOT EXISTS (
+        SELECT 1 FROM photos p4 INNER JOIN photo_analyses a4 ON a4.photo_id = p4.id
+        WHERE TRIM(COALESCE(p4.filename, '')) != '' AND LOWER(TRIM(p4.filename)) = LOWER(TRIM(COALESCE(p.filename, '')))
+          AND p4.width = p.width AND p4.height = p.height
+      )
+      AND p.id NOT IN (SELECT value FROM json_each(?))
+      AND TRIM(COALESCE(p.title, '')) NOT IN (SELECT value FROM json_each(?))
     ORDER BY RANDOM()
     LIMIT ?
-  `).bind(pool).all();
+  `).bind(JSON.stringify(excludeIds), JSON.stringify(excludeTitles), pool * 3).all();
+  // One record per title: the same photo is often stored twice (a Drive copy and an admin upload).
+  const titlesSeen = new Set();
+  const results = [];
+  for (const photo of drawn || []) {
+    const title = String(photo.title || '').trim();
+    if (title && titlesSeen.has(title)) continue;
+    if (title) titlesSeen.add(title);
+    results.push(photo);
+    if (results.length >= pool) break;
+  }
   const prompt = 'אתה עורך צילום מחמיר. האם התמונה הזו מדגימה בצורה ברורה ומובהקת אחד מחוקי הקומפוזיציה האלה: rule_of_thirds, symmetry, leading_lines, golden_ratio, framing, negative_space? '
     + 'אם אף חוק לא מודגם בבירור (למשל הנושא קרוב למרכז בלי סימטריה אמיתית), החזר rule null. clarity בין 0 ל-1: 0.9 ומעלה רק כשתלמיד מתחיל יזהה את החוק מיד. '
     + 'reason: משפט אחד בעברית שמתאר מה בדיוק בתמונה מדגים את החוק (מיקום, קווים, מסגרת). '
     + 'החזר JSON בלבד: {"rule":"..."|null,"clarity":0.0,"reason":"..."}';
   const screened = [];
-  for (const photo of results || []) {
-    const image = await loadPhotoImageSource(env, request, photo);
+  for (const photo of results) {
+    // The thumbnail is enough to judge the composition, and it keeps wide photos under the image size limit.
+    const image = (photo.thumbnail && await loadPhotoImageSource(env, request, { thumbnail: photo.thumbnail }))
+      || await loadPhotoImageSource(env, request, photo);
     if (!image) continue;
     try {
       const res = await anthropicFetch('https://api.anthropic.com/v1/messages', {
@@ -5079,7 +5122,7 @@ async function handleAnalysesCandidates(request, env) {
     } catch (_) { /* a photo the model could not judge is simply not proposed */ }
   }
   screened.sort((a, b) => b.clarity - a.clarity);
-  return jsonRes({ ok: true, screened: (results || []).length, candidates: screened.slice(0, count) }, 200, request);
+  return jsonRes({ ok: true, screened: results.length, candidates: screened.slice(0, count) }, 200, request);
 }
 
 // ===== LEARN INDEX =====
