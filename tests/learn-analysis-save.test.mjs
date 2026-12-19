@@ -588,12 +588,34 @@ test('tool answers whose array fields come back as JSON strings are parsed back 
     assert.equal(body.annotations.length, 1);
   } finally { net.restore(); }
   env = setup().env;
-  net = fakeToolClaude([{ claims: [], rule_fits: true, rule_reason: 'x' }]);
+  net = fakeToolClaude([{ claims: [], rule_fits: true, rule_reason: 'x' }, { claims: [], rule_fits: true, rule_reason: 'x' }]);
   try {
     const res = await call(env, '/api/analyses/verify', verifyBody());
     assert.equal(res.status, 502);
-    assert.deepEqual(await res.json(), { error: 'VERIFY_EMPTY', detail: 'claims was an empty array' });
+    assert.deepEqual(await res.json(), { error: 'VERIFY_EMPTY', detail: 'claude-sonnet-4-6: claims was an empty array' });
+    assert.equal(net.seen.length, 2, 'the empty answer was retried once on the fallback model');
   } finally { net.restore(); }
+});
+
+test('verify: an empty answer from the learn model is retried once on the fallback model', async () => {
+  const { env } = setup();
+  const net = fakeToolClaude([
+    { claims: [], rule_fits: true, rule_reason: 'x' },
+    { claims: [{ claim: 'הדמויות במרכז', verdict: 'supported', reason: 'כ-50%' }], rule_fits: true, rule_reason: 'ok' },
+  ]);
+  try {
+    const res = await call(env, '/api/analyses/verify', verifyBody());
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).claims.length, 1);
+    assert.deepEqual(net.seen.map(b => b.model), ['claude-opus-4-8', 'claude-sonnet-4-6']);
+    assert.ok(net.seen.every(b => b.tool_choice.name === 'claim_check'));
+  } finally { net.restore(); }
+  const one = setup();
+  const ok = fakeToolClaude([{ claims: [{ claim: 'x', verdict: 'supported', reason: 'r' }], rule_fits: true, rule_reason: 'r' }]);
+  try {
+    assert.equal((await call(one.env, '/api/analyses/verify', verifyBody())).status, 200);
+    assert.equal(ok.seen.length, 1, 'a good first answer is not retried');
+  } finally { ok.restore(); }
 });
 
 test('revise with lock_rule keeps the owner rule even if the model answers another one, and says so in the prompt', async () => {

@@ -4813,6 +4813,8 @@ const CLAIM_VERDICTS = new Set(['supported', 'contradicted', 'uncertain']);
 // One model for the weekly /learn flow (screen, write, check, repair): reading where things sit in a photo is the
 // hard part, and the weekly volume is a handful of calls. It keeps the forced tool_choice that anthropicFetch sends.
 const LEARN_MODEL = 'claude-opus-4-8';
+// The second check ran on this model before LEARN_MODEL; it is the retry when LEARN_MODEL returns no claims.
+const VERIFY_FALLBACK_MODEL = 'claude-sonnet-4-6';
 
 // Claude rejects an image over 8000px on a side or over 5 MB; base64 adds a third, so 3.75 MB of file is the most that fits.
 const CLAUDE_IMAGE_MAX_BYTES = 3.75 * 1024 * 1024;
@@ -4885,27 +4887,33 @@ async function handleAnalysesVerify(request, env) {
     + 'החזר JSON בלבד, בלי markdown:\n'
     + '{"claims":[{"claim":"הטענה בקצרה","verdict":"supported|contradicted|uncertain","reason":"נימוק קצר לפי מה שרואים"}],'
     + '"rule_fits":true,"rule_reason":"נימוק קצר","suggested_rule":"rule_of_thirds|symmetry|leading_lines|golden_ratio|framing|negative_space"}';
-  const res = await anthropicFetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: LEARN_MODEL, max_tokens: 3000, messages: [{ role: 'user', content: [{ type: 'image', source: image }, { type: 'text', text: prompt }] }] }),
-  }, TOOL_VERIFY);
-  if (!res.ok) return jsonRes({ error: 'CLAUDE_VERIFY_FAILED', status: res.status }, 502, request);
-  let parsed;
-  try {
-    const raw = ((await res.json()).content?.[0]?.text || '').trim();
-    const json = raw.replace(/```json\n?|\n?```/g, '');
-    parsed = JSON.parse(json.match(/\{[\s\S]*\}/)?.[0] || json);
-  } catch (_) {
-    return jsonRes({ error: 'VERIFY_PARSE_FAILED' }, 502, request);
-  }
   const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
-  const claims = (Array.isArray(parsed.claims) ? parsed.claims : []).slice(0, 15).map(c => ({
-    claim: clip(c?.claim, 200),
-    verdict: CLAIM_VERDICTS.has(c?.verdict) ? c.verdict : 'uncertain',
-    reason: clip(c?.reason, 240),
-  })).filter(c => c.claim);
-  if (!claims.length) return jsonRes({ error: 'VERIFY_EMPTY', detail: 'claims was ' + (Array.isArray(parsed.claims) ? 'an empty array' : typeof parsed.claims) }, 502, request);
+  // An empty or unreadable answer is retried once on the model this check used before LEARN_MODEL.
+  let parsed, claims = [], failure = null;
+  for (const model of [LEARN_MODEL, VERIFY_FALLBACK_MODEL]) {
+    const res = await anthropicFetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model, max_tokens: 3000, messages: [{ role: 'user', content: [{ type: 'image', source: image }, { type: 'text', text: prompt }] }] }),
+    }, TOOL_VERIFY);
+    if (!res.ok) return jsonRes({ error: 'CLAUDE_VERIFY_FAILED', status: res.status }, 502, request);
+    try {
+      const raw = ((await res.json()).content?.[0]?.text || '').trim();
+      const json = raw.replace(/```json\n?|\n?```/g, '');
+      parsed = JSON.parse(json.match(/\{[\s\S]*\}/)?.[0] || json);
+    } catch (_) {
+      failure = { error: 'VERIFY_PARSE_FAILED', detail: model };
+      continue;
+    }
+    claims = (Array.isArray(parsed.claims) ? parsed.claims : []).slice(0, 15).map(c => ({
+      claim: clip(c?.claim, 200),
+      verdict: CLAIM_VERDICTS.has(c?.verdict) ? c.verdict : 'uncertain',
+      reason: clip(c?.reason, 240),
+    })).filter(c => c.claim);
+    if (claims.length) break;
+    failure = { error: 'VERIFY_EMPTY', detail: model + ': claims was ' + (Array.isArray(parsed.claims) ? 'an empty array' : typeof parsed.claims) };
+  }
+  if (!claims.length) return jsonRes(failure, 502, request);
   const ruleFits = parsed.rule_fits === true;
   return jsonRes({
     ok: true,
