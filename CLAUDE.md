@@ -12,11 +12,11 @@ URL: `https://amitphotos.com`
 הגלריה (`assets/js/gallery.js`) קוראת משני מקורות **במקביל**:
 
 ```js
-fetch('data/photos.json')   // סטטי, ~1,226 רשומות (מתעדכן יומית מ-Drive)
-fetch('/api/photos')        // D1 דרך Worker, ~1,225 רשומות published
+fetch('data/photos.json')   // סטטי, מתעדכן יומית מ-Drive
+fetch('/api/photos')        // D1 דרך Worker, רשומות published
 ```
 
-(המספרים נכונים ל-3.7.2026 — נעים עם הזמן, הפער ביניהם הוא תמונות Drive חדשות שטרם נכנסו ל-D1)
+(פער בין שני המקורות = תמונות Drive חדשות שטרם נכנסו ל-D1)
 
 ### כלל מיזוג (חשוב!)
 
@@ -81,7 +81,7 @@ async function checkAuth(request, env) {
 | `assets/js/gallery.js` | גלריה, פילטרים, לייטבוקס, מיזוג D1+JSON |
 | `assets/js/i18n.js` | תרגום HE/EN, שפה ב-`_lang` (לא `currentLang`) |
 | `assets/js/nav.js` | ניווט משותף לכל תת-עמוד |
-| `data/photos.json` | ~1,226 תמונות (מגיע מDrive, מתעדכן יומי) |
+| `data/photos.json` | תמונות ה-Portfolio מ-Drive (מתעדכן יומית) |
 | `wrangler.toml` | Cloudflare config — D1, R2, routes |
 
 ---
@@ -110,8 +110,6 @@ async function checkAuth(request, env) {
 2. `auto_import_new_photos.py` — כל תמונה חדשה ב-photos.json (Drive ID שלא ב-D1) מומרת ל-WebP, מועלית ל-R2 ומוכנסת ל-D1 (מייצא exit code שגיאה אם ייבוא כלשהו נכשל)
 3. `generate_sitemap.py`, `bump_versions.py`
 4. commit + push, deploy ל-Cloudflare, cache purge
-
-**הערה:** תיעוד קודם כאן תיאר את שלב 2 כ-TODO פתוח — זה כבר לא נכון, השלב רץ בפועל מזה זמן.
 
 ---
 
@@ -146,6 +144,6 @@ async function checkAuth(request, env) {
 
 24 מדריכים אינטראקטיביים תחת `/camera/`, כל אחד קובץ HTML עצמאי (ללא תלויות חיצוניות מעבר לפונטים/nav.js/share.js), בדוגמת `camera/exposure/index.html`.
 
-**חדש:** `/camera/night/` — צילום לילה (מסלולי אור, ירח, Star Trails, Light Painting). סימולטור canvas עם סליידר משך חשיפה (1-30s) שמצייר מסלולי אור מכוניות + קשתות star-trail — סצנה וקטורית procedural (seeded RNG, ללא תמונות).
+`/camera/night/` — צילום לילה (מסלולי אור, ירח, Star Trails, Light Painting). סימולטור canvas עם סליידר משך חשיפה (1-30s) שמצייר מסלולי אור מכוניות + קשתות star-trail — סצנה וקטורית procedural (seeded RNG, ללא תמונות).
 
 **כשמוסיפים מדריך /camera/ חדש** — ראה סקיל `add-camera-guide` (3 מקומות רישום + TODO ידוע).

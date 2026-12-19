@@ -445,8 +445,30 @@ class WeeklyPickTests(unittest.TestCase):
         response.json.return_value = {"candidates": []}
         with mock.patch("requests.post", return_value=response), mock.patch.object(gate, "github_api") as api, mock.patch.object(gate, "send_email") as mail:
             gate.propose()
-        api.assert_not_called()
+        self.assertEqual([c.args[0] for c in api.call_args_list], ["GET"], "only the recent picks are read: no label, no issue")
         self.assertIn("לא נמצאה", mail.call_args.args[0])
+
+    def test_propose_excludes_the_photos_offered_in_recent_weeks(self):
+        old_issue = {"body": gate.build_pick_issue(self.candidates)[1]}
+        listing = mock.Mock(ok=True, status_code=200)
+        listing.json.return_value = [old_issue, {"body": "no marker"}, old_issue]
+        response = mock.Mock(ok=True, status_code=200)
+        response.json.return_value = {"candidates": []}
+        with mock.patch("requests.post", return_value=response) as post, mock.patch.object(gate, "github_api", return_value=listing) as api, \
+                mock.patch.object(gate, "send_email"):
+            gate.propose()
+        self.assertIn("labels=learn-pick", api.call_args_list[0].args[1])
+        self.assertIn("state=all", api.call_args_list[0].args[1])
+        self.assertEqual(post.call_args.kwargs["json"]["exclude"], [c["photo_id"] for c in self.candidates], "each id once, in order")
+
+    def test_propose_still_runs_when_the_recent_picks_cannot_be_read(self):
+        response = mock.Mock(ok=True, status_code=200)
+        response.json.return_value = {"candidates": []}
+        with mock.patch("requests.post", return_value=response) as post, mock.patch.object(gate, "github_api", side_effect=RuntimeError("down")), \
+                mock.patch.object(gate, "send_email") as mail:
+            gate.propose()
+        self.assertEqual(post.call_args.kwargs["json"]["exclude"], [])
+        mail.assert_called_once()
 
     def test_propose_opens_the_issue_and_mails_its_link(self):
         response = mock.Mock(ok=True, status_code=200)
@@ -454,14 +476,18 @@ class WeeklyPickTests(unittest.TestCase):
         created = mock.Mock(ok=True, status_code=201)
         created.json.return_value = {"html_url": "https://github.com/o/r/issues/9"}
         def api(method, path, payload=None):
+            if method == "GET":
+                listing = mock.Mock(ok=True, status_code=200)
+                listing.json.return_value = []
+                return listing
             return created if path == "/issues" else mock.Mock(ok=True, status_code=201)
         with mock.patch("requests.post", return_value=response) as post, mock.patch.object(gate, "github_api", side_effect=api) as github, \
                 mock.patch.object(gate, "send_email") as mail:
             gate.propose()
         self.assertTrue(post.call_args.args[0].endswith("/api/analyses/candidates"))
-        paths = [c.args[1] for c in github.call_args_list]
-        self.assertEqual(paths, ["/labels", "/issues"])
-        self.assertEqual(github.call_args_list[1].args[2]["labels"], ["learn-pick"])
+        writes = [c for c in github.call_args_list if c.args[0] != "GET"]
+        self.assertEqual([c.args[1] for c in writes], ["/labels", "/issues"])
+        self.assertEqual(writes[1].args[2]["labels"], ["learn-pick"])
         subject, html = mail.call_args.args
         self.assertIn("בחר תמונה", subject)
         self.assertIn("https://github.com/o/r/issues/9", html)

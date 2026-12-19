@@ -771,11 +771,30 @@ def github_api(method, path, payload=None):
     return response
 
 
+def recently_proposed(weeks=6):
+    """Photo ids offered in the last weeks' pick issues, so the same photos are not offered week after week.
+
+    A failure to read the issues only means nothing is excluded this week: the weekly proposal still goes out.
+    """
+    try:
+        response = github_api("GET", f"/issues?labels={PICK_LABEL}&state=all&per_page={weeks}")
+        issues = response.json() if response.ok else []
+    except Exception:
+        return []
+    ids = []
+    for issue in issues if isinstance(issues, list) else []:
+        for candidate in parse_candidates((issue or {}).get("body") or ""):
+            if candidate["photo_id"] not in ids:
+                ids.append(candidate["photo_id"])
+    return ids
+
+
 def propose():
     import requests
 
     token = os.environ.get("ADMIN_TOKEN", "")
-    response = requests.post(f"{SITE_URL}/api/analyses/candidates", headers={"X-Admin-Password": token}, json={"count": 3, "pool": 8}, timeout=300)
+    body = {"count": 3, "pool": 8, "exclude": recently_proposed()}
+    response = requests.post(f"{SITE_URL}/api/analyses/candidates", headers={"X-Admin-Password": token}, json=body, timeout=300)
     if not response.ok:
         print(f"❌ screening failed: HTTP {response.status_code} {server_error_text(response)}")
         sys.exit(1)
