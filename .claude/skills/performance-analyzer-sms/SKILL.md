@@ -1,6 +1,6 @@
 ---
 name: performance-analyzer-sms
-description: "When the user wants to analyze how their social media posts are performing. Also use when the user mentions 'analytics,' 'performance,' 'how did my posts do,' 'engagement,' 'impressions,' 'what's working,' 'post metrics,' 'my best posts,' or 'why isn't this post performing.' Uses BlackTwist analytics when available, works from user-provided data otherwise. For audience growth specifically, see audience-growth-tracker-sms. For pattern detection, see content-pattern-analyzer-sms. For actionable next steps, see optimization-advisor-sms."
+description: "When the user wants to analyze how their social media posts are performing. Also use when the user mentions 'analytics,' 'performance,' 'how did my posts do,' 'engagement,' 'impressions,' 'what's working,' 'post metrics,' 'my best posts,' or 'why isn't this post performing.' Uses BlackTwist analytics when available, works from user-provided data otherwise. For pattern detection, see content-pattern-analyzer-sms. For actionable next steps, see optimization-advisor-sms."
 metadata:
   version: 1.0.0
 ---
@@ -216,7 +216,7 @@ Keep the report scannable. Use bold for key terms. Avoid tables with more than 5
 
 ## Boundaries
 
-- Does not track follower growth or audience demographics — see **audience-growth-tracker-sms** for growth analysis
+- Does not track follower growth or audience demographics
 - Does not detect cross-post content patterns — see **content-pattern-analyzer-sms** for pattern detection across many posts
 - Does not generate a prioritized action plan — see **optimization-advisor-sms** for concrete next steps
 - Does not write or draft content — see **post-writer-sms** for content creation

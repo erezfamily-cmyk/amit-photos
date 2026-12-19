@@ -1,6 +1,6 @@
 ---
 name: caption-writer-sms
-description: "When the user wants to write a caption for a visual-first social media post on Facebook, Instagram, TikTok, Pinterest, or YouTube. Also use when the user mentions 'caption,' 'Instagram caption,' 'IG caption,' 'Reels caption,' 'TikTok caption,' 'Pinterest description,' 'Pinterest pin caption,' 'Facebook caption,' 'YouTube description,' 'YouTube title,' 'Shorts caption,' 'photo caption,' 'video caption,' 'description for my pin,' or shares an image/video and asks for words to go with it. For text-first standalone posts on LinkedIn, Twitter/X, Threads, or Bluesky, see post-writer-sms. For multi-slide carousels, see carousel-writer-sms. For opening lines, see hook-writer-sms."
+description: "When the user wants to write a caption for a visual-first social media post on Facebook, Instagram, TikTok, Pinterest, or YouTube. Also use when the user mentions 'caption,' 'Instagram caption,' 'IG caption,' 'Reels caption,' 'TikTok caption,' 'Pinterest description,' 'Pinterest pin caption,' 'Facebook caption,' 'YouTube description,' 'YouTube title,' 'Shorts caption,' 'photo caption,' 'video caption,' 'description for my pin,' or shares an image/video and asks for words to go with it. For text-first standalone posts on LinkedIn, Twitter/X, Threads, or Bluesky, see post-writer-sms."
 metadata:
   version: 1.1.0
 ---
@@ -278,7 +278,7 @@ full breakdown on the channel — link in bio
 
 1. **Identify the visual's role** — is the image/video the hook, the proof, or the punchline? The caption fills whichever role the visual doesn't.
 
-2. **Write the hook line** — match it to platform truncation: 1-line punch for Instagram/Facebook, keyword-rich opener for Pinterest, on-brand reinforcement for TikTok. Use patterns from **hook-writer-sms** (curiosity gap, contrarian, story opener, statistic, list preview, confession, before/after).
+2. **Write the hook line** — match it to platform truncation: 1-line punch for Instagram/Facebook, keyword-rich opener for Pinterest, on-brand reinforcement for TikTok. Useful patterns: curiosity gap, contrarian, story opener, statistic, list preview, confession, before/after.
 
 3. **Draft the body** — match the user's voice from the context file. Reward the viewer for tapping "more" with a real payoff, not filler.
 
@@ -380,17 +380,13 @@ Before delivering the final caption, verify:
 ## Boundaries
 
 - Does not write text-first standalone posts for LinkedIn, Twitter/X, Threads, or Bluesky — see **post-writer-sms**
-- Does not write multi-post threads — see **thread-writer-sms**
-- Does not write slide-by-slide carousel scripts — see **carousel-writer-sms**
+- Does not write multi-post threads
+- Does not write slide-by-slide carousel scripts
 - Does not produce visual design, image edits, video edits, or thumbnails — output is text copy only
 - Does not analyze caption performance — see **performance-analyzer-sms** for analytics
-- Does not define what to post or when — see **content-strategy-sms** and **content-calendar-sms**
+- Does not define what to post or when
 
 ## Related Skills
 
 - **social-media-context-sms** — capture voice, audience, and platform context before writing
-- **hook-writer-sms** — generate and stress-test the first line independently
 - **post-writer-sms** — for text-first platforms where the words are the content
-- **carousel-writer-sms** — for slide-by-slide visual content where each slide carries copy
-- **content-repurposer-sms** — adapt a caption across visual platforms with the right rules per channel
-- **platform-strategy-sms** — decide which visual platform to prioritize before producing the asset

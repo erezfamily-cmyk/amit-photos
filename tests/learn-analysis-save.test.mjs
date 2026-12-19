@@ -13,7 +13,7 @@ const ctx = { waitUntil() {}, passThroughOnException() {} };
 function setup() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(`
-    CREATE TABLE photos (id TEXT PRIMARY KEY, title TEXT, thumbnail TEXT, url TEXT, r2_key TEXT, description TEXT, published INTEGER DEFAULT 1, width INTEGER DEFAULT 1500);
+    CREATE TABLE photos (id TEXT PRIMARY KEY, title TEXT, thumbnail TEXT, url TEXT, r2_key TEXT, description TEXT, published INTEGER DEFAULT 1, width INTEGER DEFAULT 1500, height INTEGER DEFAULT 1000);
     CREATE TABLE photo_analyses (photo_id TEXT PRIMARY KEY, composition_rule TEXT, annotations_json TEXT, camera_json TEXT, composition_html TEXT, tags_json TEXT, title TEXT, published_at TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP, title_en TEXT, composition_html_en TEXT, camera_json_en TEXT, tags_json_en TEXT DEFAULT '[]');
     CREATE TABLE sessions (token TEXT, expires_at TEXT);
   `);
@@ -384,7 +384,7 @@ function addPhotos(sqlite, n) {
   for (let i = 1; i <= n; i++) sqlite.prepare("INSERT INTO photos (id, title, thumbnail, url, r2_key) VALUES (?, ?, ?, ?, ?)").run('Cand' + i + '_photo_id', 'תמונה ' + i, '/photos/thumb/c' + i + '.webp', '/photos/c' + i + '.webp', 'c' + i + '.jpg');
 }
 
-test('candidates: admin only; screens unanalysed photos with the cheap model and returns only clear cases, best first', async () => {
+test('candidates: admin only; screens unanalysed photos and returns only clear cases, best first', async () => {
   const { sqlite, env } = setup();
   sqlite.prepare("INSERT INTO photo_analyses (photo_id, composition_rule, title) VALUES (?, 'symmetry', 't')").run(PHOTO);   // already analysed: never proposed
   addPhotos(sqlite, 5);
@@ -403,9 +403,63 @@ test('candidates: admin only; screens unanalysed photos with the cheap model and
     assert.equal(body.screened, 5);
     assert.deepEqual(body.candidates.map(c => [c.rule, c.clarity]), [['leading_lines', 0.95], ['framing', 0.82]], 'below 0.7, null rule and unparsable answers are dropped; sorted by clarity');
     assert.ok(body.candidates.every(c => c.photo_id.startsWith('Cand') && c.title && c.thumbnail && c.reason));
-    assert.ok(net.seen.every(b => b.model.startsWith('claude-haiku')), 'screening uses the cheap model');
+    assert.ok(net.seen.every(b => b.model === 'claude-opus-4-8'), 'screening uses the same model as the analysis');
     assert.equal(net.seen.length, 5);
     assert.deepEqual(rows(sqlite).map(r => r.photo_id), [PHOTO], 'nothing is saved');
+  } finally { net.restore(); }
+});
+
+test('candidates: another copy of an analysed photo (same title, different id and key) is never proposed', async () => {
+  const { sqlite, env } = setup();
+  sqlite.prepare("INSERT INTO photos (id, title, thumbnail, url, r2_key) VALUES ('Orig_uuid_photo', 'כיפת האור', '/photos/thumb/o.webp', '/photos/o.webp', 'o.webp')").run();
+  sqlite.prepare("INSERT INTO photo_analyses (photo_id, composition_rule, title) VALUES ('Orig_uuid_photo', 'symmetry', 'כיפת האור')").run();
+  sqlite.prepare("INSERT INTO photos (id, title, thumbnail, url, r2_key) VALUES ('Copy_drive_photo', ' כיפת האור ', '/photos/thumb/d.webp', '/photos/d.webp', 'd.webp')").run();
+  sqlite.prepare("INSERT INTO photos (id, title, thumbnail, url, r2_key) VALUES ('Renamed_photo_1', 'עדינות של טבע', '/photos/thumb/r.webp', '/photos/r.webp', 'r.webp')").run();
+  sqlite.prepare("INSERT INTO photo_analyses (photo_id, composition_rule, title) VALUES ('Analysed_elsewhere', 'symmetry', 'עדינות של טבע')").run();
+  sqlite.prepare("INSERT INTO photos (id, title, thumbnail, url, r2_key) VALUES ('Untitled_photo_1', NULL, '/photos/thumb/u.webp', '/photos/u.webp', 'u.webp')").run();
+  const net = fakeScreen(Array.from({ length: 10 }, () => ({ rule: 'framing', clarity: 0.9, reason: 'r' })));
+  try {
+    const body = await (await call(env, '/api/analyses/candidates', { count: 5, pool: 12 })).json();
+    const ids = body.candidates.map(c => c.photo_id).sort();
+    assert.deepEqual(ids, [PHOTO, 'Untitled_photo_1'].sort(), 'the copy (title trimmed) and the photo whose analysis title matches are left out');
+  } finally { net.restore(); }
+});
+
+test('candidates: photos sent in exclude (offered in recent weeks) are not proposed again; bad ids are ignored', async () => {
+  const { sqlite, env } = setup();
+  addPhotos(sqlite, 3);
+  const net = fakeScreen(Array.from({ length: 10 }, () => ({ rule: 'framing', clarity: 0.9, reason: 'r' })));
+  try {
+    const body = await (await call(env, '/api/analyses/candidates', { count: 5, pool: 12, exclude: ['Cand1_photo_id', PHOTO, "x' OR 1=1 --", 42] })).json();
+    assert.deepEqual(body.candidates.map(c => c.photo_id).sort(), ['Cand2_photo_id', 'Cand3_photo_id']);
+  } finally { net.restore(); }
+});
+
+test('candidates: wide photos are eligible; a photo over 8000px goes to Claude through its thumbnail, not the original', async () => {
+  const { sqlite, env } = setup();
+  sqlite.prepare('DELETE FROM photos').run();
+  sqlite.prepare("INSERT INTO photos (id, title, thumbnail, url, r2_key, width, height) VALUES ('Wide_photo_01', 'רחבה', '/photos/thumb/w.webp', '/photos/w.webp', 'w.webp', 6000, 4000)").run();
+  sqlite.prepare("INSERT INTO photos (id, title, thumbnail, url, r2_key, width, height) VALUES ('Huge_photo_01', 'ענקית', '/photos/thumb/h.webp', '/photos/h.webp', 'h.webp', 10892, 7000)").run();
+  const asked = [];
+  env.PHOTOS = { async get(key) { asked.push(key); return { size: 10, httpMetadata: { contentType: 'image/webp' }, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }; } };
+  const net = fakeScreen(Array.from({ length: 4 }, () => ({ rule: 'framing', clarity: 0.9, reason: 'r' })));
+  try {
+    const body = await (await call(env, '/api/analyses/candidates', { count: 5, pool: 12 })).json();
+    assert.equal(body.candidates.length, 2, 'width over 2000 no longer rules a photo out');
+    assert.ok(asked.includes('w.webp'), 'the 6000px original is sent');
+    assert.ok(!asked.includes('h.webp') && asked.includes('thumb/h.webp'), 'the 10892px original is not sent; its thumbnail is');
+  } finally { net.restore(); }
+});
+
+test('candidates: an original over 3.75 MB falls back to the thumbnail', async () => {
+  const { sqlite, env } = setup();
+  const asked = [];
+  env.PHOTOS = { async get(key) { asked.push(key); return { size: key.startsWith('thumb/') ? 10 : 4 * 1024 * 1024, httpMetadata: { contentType: 'image/webp' }, arrayBuffer: async () => new Uint8Array([1]).buffer }; } };
+  const net = fakeScreen([{ rule: 'framing', clarity: 0.9, reason: 'r' }]);
+  try {
+    const body = await (await call(env, '/api/analyses/candidates', { count: 1, pool: 1 })).json();
+    assert.equal(body.candidates.length, 1);
+    assert.deepEqual(asked, ['x.jpg', 'thumb/x.webp']);
   } finally { net.restore(); }
 });
 

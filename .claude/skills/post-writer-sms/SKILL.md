@@ -1,6 +1,6 @@
 ---
 name: post-writer-sms
-description: "When the user wants to write a social media post for LinkedIn, Twitter/X, Threads, Bluesky, Facebook, Instagram, TikTok, Pinterest, or YouTube. Also use when the user mentions 'write a post,' 'draft a post,' 'LinkedIn post,' 'tweet,' 'Threads post,' 'Bluesky post,' 'Facebook post,' 'Instagram post,' 'TikTok post,' 'Pinterest pin,' 'YouTube Community post,' 'social media post,' 'help me write,' or shares a topic and wants it turned into a post. For deeper visual-platform caption writing, see caption-writer-sms. For multi-part content, see thread-writer-sms. For carousels, see carousel-writer-sms. For opening lines, see hook-writer-sms."
+description: "When the user wants to write a social media post for LinkedIn, Twitter/X, Threads, Bluesky, Facebook, Instagram, TikTok, Pinterest, or YouTube. Also use when the user mentions 'write a post,' 'draft a post,' 'LinkedIn post,' 'tweet,' 'Threads post,' 'Bluesky post,' 'Facebook post,' 'Instagram post,' 'TikTok post,' 'Pinterest pin,' 'YouTube Community post,' 'social media post,' 'help me write,' or shares a topic and wants it turned into a post. For deeper visual-platform caption writing, see caption-writer-sms."
 metadata:
   version: 1.2.0
 ---
@@ -104,7 +104,7 @@ What's one thing you learned the hard way about visibility?
 **Format:**
 - Hook → Core message → CTA — all in one tight unit
 - Under 280 characters for single tweets
-- Thread format if the idea needs more space (see thread-writer-sms)
+- Thread format if the idea needs more space
 
 **Specs:**
 - 0-2 hashtags maximum — hashtag stuffing kills reach on X
@@ -249,7 +249,7 @@ YouTube has three distinct post surfaces — long-form video, Shorts, and Commun
 
 ## Writing Process
 
-1. **Select or generate a hook** — use patterns from hook-writer-sms (contrarian, question, story opener, statistic, list preview, bold claim, empathy, before/after, confession). Match the hook pattern to the platform and content type.
+1. **Select or generate a hook** — contrarian, question, story opener, statistic, list preview, bold claim, empathy, before/after, confession. Match the hook pattern to the platform and content type.
 
 2. **Draft the post body** — use the user's voice from the context file. Mirror their vocabulary, sentence rhythm, and punctuation habits. Do not impose a generic "expert" voice.
 
@@ -335,10 +335,10 @@ Before delivering the final post, verify:
 
 ## Boundaries
 
-- Does not write multi-part threads — see **thread-writer-sms** for threaded content
-- Does not write carousels or slide decks — see **carousel-writer-sms** for slide-by-slide content
+- Does not write multi-part threads
+- Does not write carousels or slide decks
 - Does not analyze post performance or metrics — see **performance-analyzer-sms** for analytics
-- Does not define content strategy or decide what to post — see **content-strategy-sms** for planning
+- Does not define content strategy or decide what to post
 - Does not execute code or access external APIs unless BlackTwist MCP is connected
 - Does not produce visual design or images — output is text copy only, ready to paste
 
@@ -346,6 +346,3 @@ Before delivering the final post, verify:
 
 - **social-media-context-sms** — capture voice, pillars, and platform preferences before writing
 - **caption-writer-sms** — deeper guidance for visual-first captions (Facebook, Instagram, TikTok, Pinterest, YouTube)
-- **hook-writer-sms** — generate and test opening lines independently
-- **platform-strategy-sms** — decide which platform to prioritize before writing
-- **content-repurposer-sms** — adapt a finished post across multiple platforms
