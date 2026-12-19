@@ -4482,7 +4482,7 @@ async function handleAnalysesGenerate(request, env) {
   if (requestedPhotoId) {
     // Specific photo requested — fetch it directly (re-analysis allowed)
     const { results } = await env.DB.prepare(`
-      SELECT id, title, thumbnail, url, r2_key, description
+      SELECT id, title, thumbnail, url, r2_key, description, width, height
       FROM photos
       WHERE id = ?
     `).bind(requestedPhotoId).all();
@@ -4491,23 +4491,10 @@ async function handleAnalysesGenerate(request, env) {
       return jsonRes({ error: 'תמונה לא נמצאה' }, 404, request);
     }
   } else {
-    // 1. Pick 5 candidates (unanalyzed, published, unique r2_key)
-    // Exclude photos whose r2_key is already covered by an existing analysis (different photo_id, same image)
+    // 1. Pick 5 candidates: unanalysed, published, and not another copy of an analysed photo
     const { results } = await env.DB.prepare(`
-      SELECT p.id, p.title, p.thumbnail, p.url, p.r2_key, p.description
-      FROM photos p
-      LEFT JOIN photo_analyses a ON a.photo_id = p.id
-      WHERE a.photo_id IS NULL
-        AND p.published = 1
-        AND p.r2_key IS NOT NULL
-        AND p.r2_key != ''
-        AND p.width > 0
-        AND p.width <= 2000
-        AND p.r2_key NOT IN (
-          SELECT p2.r2_key FROM photos p2
-          INNER JOIN photo_analyses a2 ON a2.photo_id = p2.id
-          WHERE p2.r2_key IS NOT NULL AND p2.r2_key != ''
-        )
+      SELECT p.id, p.title, p.thumbnail, p.url, p.r2_key, p.description, p.width, p.height
+      ${UNANALYSED_PHOTO_SQL}
       ORDER BY RANDOM()
       LIMIT 5
     `).all();
@@ -4517,70 +4504,12 @@ async function handleAnalysesGenerate(request, env) {
     }
   }
 
-  // 2. Pick candidate — prefer R2 under 4.5MB, fall back to URL source (Claude fetches directly)
-  const toB64 = (buf) => {
-    const bytes = new Uint8Array(buf);
-    let binary = '';
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-    return btoa(binary);
-  };
-
+  // 2. The first candidate whose image Claude accepts: the original when it fits, else its thumbnail
   let chosen = null;
-  let imgSource = null; // { type:'base64', media_type, data } or { type:'url', url }
-
+  let imgSource = null;
   for (const candidate of candidates) {
-    const obj = candidate.r2_key ? await env.PHOTOS.get(candidate.r2_key) : null;
-    if (obj && obj.size <= 4.5 * 1024 * 1024) {
-      chosen = candidate;
-      const mime = obj.httpMetadata?.contentType || 'image/jpeg';
-      imgSource = { type: 'base64', media_type: mime, data: toB64(await obj.arrayBuffer()) };
-      break;
-    }
-    // R2 too large — try thumbnail directly from R2, then URL source
-    const imgUrl = candidate.thumbnail || candidate.url;
-    if (imgUrl) {
-      // For relative /photos/ URLs: extract key and fetch thumbnail from R2 directly
-      if (imgUrl.startsWith('/photos/')) {
-        const thumbKey = imgUrl.slice('/photos/'.length);
-        if (thumbKey && thumbKey !== candidate.r2_key) {
-          const thumbObj = await env.PHOTOS.get(thumbKey);
-          if (thumbObj && thumbObj.size <= 10 * 1024 * 1024) {
-            chosen = candidate;
-            const mime = thumbObj.httpMetadata?.contentType || 'image/jpeg';
-            imgSource = { type: 'base64', media_type: mime, data: toB64(await thumbObj.arrayBuffer()) };
-            break;
-          }
-        }
-        // No separate thumbnail — subrequest to self with absolute URL
-        try {
-          const origin = new URL(request.url).origin;
-          const resp = await fetch(`${origin}${imgUrl}`);
-          if (resp.ok) {
-            const buf = await resp.arrayBuffer();
-            if (buf.byteLength <= 10 * 1024 * 1024) {
-              chosen = candidate;
-              const mime = resp.headers.get('content-type') || 'image/jpeg';
-              imgSource = { type: 'base64', media_type: mime, data: toB64(buf) };
-              break;
-            }
-          }
-        } catch (_) { /* try next */ }
-      } else {
-        // HTTPS or other URL — fetch in Worker to avoid robots.txt restrictions
-        try {
-          const resp = await fetch(imgUrl);
-          if (resp.ok) {
-            const buf = await resp.arrayBuffer();
-            if (buf.byteLength <= 10 * 1024 * 1024) {
-              chosen = candidate;
-              const mime = resp.headers.get('content-type') || 'image/jpeg';
-              imgSource = { type: 'base64', media_type: mime, data: toB64(buf) };
-              break;
-            }
-          }
-        } catch (_) { /* try next */ }
-      }
-    }
+    imgSource = await loadPhotoImageSource(env, request, candidate);
+    if (imgSource) { chosen = candidate; break; }
   }
   if (!chosen || !imgSource) {
     const dbg = candidates.map(c => ({ id: c.id, r2: c.r2_key || null, thumb: c.thumbnail || null, url: c.url || null }));
@@ -4604,7 +4533,7 @@ ${EXIF_KEYS.map(k => `- ${EXIF_LABELS_HE[k]}: ${exif[k] || UNKNOWN_EXIF_VALUE}`)
       'content-type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'claude-sonnet-4-6',
+      model: LEARN_MODEL,
       max_tokens: 4096,
       messages: [{
         role: 'user',
@@ -4639,7 +4568,7 @@ ${exifInstruction}
 }
 
 חוקים:
-- annotations: 3-5 נקודות שמדגימות את חוק הצילום. ב-leading_lines: זהה את נקודת המגוז — הנקודה שאליה מתכנסים כל קווי הפרספקטיבה בתמונה (קו גג, קו מדרכה, קו תחתית בניינים). בצילום רחוב היא תמיד בגובה העיניים — y_pct בין 40-60%, לא בחלק העליון או התחתון. הוסף אותה כנקודה עם label "נקודת מגוז", והשאר 2-3 נקודות על אלמנטים חשובים. הקוד יצייר את קווי הפרספקטיבה אוטומטית. בחוקים אחרים: נקודות על אלמנטים רלוונטיים
+- annotations: 3-5 נקודות שמדגימות את חוק הצילום. ב-leading_lines: זהה את נקודת המגוז — הנקודה שאליה מתכנסים קווי הפרספקטיבה בתמונה הזו (קו גג, קו מדרכה, קו תחתית בניינים). קבע את מיקומה לפי המקום שבו הקווים נפגשים בפועל, לא לפי הנחה מראש. אם הקווים לא מתכנסים לנקודה בתוך הפריים, אל תוסיף נקודת מגוז. אם יש נקודה כזו, הוסף אותה עם label "נקודת מגוז", והשאר 2-3 נקודות על אלמנטים חשובים. הקוד יצייר את קווי הפרספקטיבה אוטומטית. בחוקים אחרים: נקודות על אלמנטים רלוונטיים
 - composition_html: בדיוק 3 פסקאות עם <strong> בתחילת כל אחת — פסקה 1: מה חוק הקומפוזיציה ואיך הוא מופיע בתמונה הזו ספציפית; פסקה 2: מה עוד מעניין בתמונה מבחינה ויזואלית; פסקה 3: מה הצלמן המתחיל יכול ללמוד מזה
 - tags: 4-6 מילים קצרות בעברית
 - הכל בעברית` }
@@ -4873,6 +4802,25 @@ async function handleAnalysesSave(request, env) {
 // ----- second check: a separate, sceptical pass that tests every visual claim against the picture (admin only) -----
 // Nothing is saved. Used by the approval gate before the owner is asked, and usable for a corrected analysis too.
 const CLAIM_VERDICTS = new Set(['supported', 'contradicted', 'uncertain']);
+// One model for the weekly /learn flow (screen, write, check, repair): reading where things sit in a photo is the
+// hard part, and the weekly volume is a handful of calls. It keeps the forced tool_choice that anthropicFetch sends.
+const LEARN_MODEL = 'claude-opus-4-8';
+
+// Claude rejects an image over 8000px on a side or over 5 MB; base64 adds a third, so 3.75 MB of file is the most that fits.
+const CLAUDE_IMAGE_MAX_BYTES = 3.75 * 1024 * 1024;
+const CLAUDE_IMAGE_MAX_SIDE = 8000;
+
+// Photos that have no analysis and are not another copy of an analysed photo. The same picture is often in D1 twice
+// (an admin upload under a UUID and the Drive import under the Drive id): different id and r2_key, same title.
+const UNANALYSED_PHOTO_SQL = `
+  FROM photos p
+  LEFT JOIN photo_analyses a ON a.photo_id = p.id
+  WHERE a.photo_id IS NULL AND p.published = 1 AND p.r2_key IS NOT NULL AND p.r2_key != '' AND p.width > 0
+    AND p.r2_key NOT IN (SELECT p2.r2_key FROM photos p2 INNER JOIN photo_analyses a2 ON a2.photo_id = p2.id WHERE p2.r2_key IS NOT NULL AND p2.r2_key != '')
+    AND COALESCE(TRIM(p.title), '') NOT IN (
+      SELECT TRIM(p3.title) FROM photos p3 INNER JOIN photo_analyses a3 ON a3.photo_id = p3.id WHERE TRIM(COALESCE(p3.title, '')) != ''
+      UNION SELECT TRIM(a4.title) FROM photo_analyses a4 WHERE TRIM(COALESCE(a4.title, '')) != '')`;
+
 async function loadPhotoImageSource(env, request, photo) {
   const toB64 = (buf) => {
     const bytes = new Uint8Array(buf);
@@ -4882,13 +4830,15 @@ async function loadPhotoImageSource(env, request, photo) {
   };
   const fromObject = async (obj, limit) => (obj && obj.size <= limit)
     ? { type: 'base64', media_type: obj.httpMetadata?.contentType || 'image/jpeg', data: toB64(await obj.arrayBuffer()) } : null;
-  if (photo.r2_key && env.PHOTOS) {
-    const source = await fromObject(await env.PHOTOS.get(photo.r2_key), 4.5 * 1024 * 1024);
+  // The original only when Claude accepts its size in pixels; a larger one goes through its thumbnail.
+  const fullFits = !(Number(photo.width) >= CLAUDE_IMAGE_MAX_SIDE || Number(photo.height) >= CLAUDE_IMAGE_MAX_SIDE);
+  if (photo.r2_key && env.PHOTOS && fullFits) {
+    const source = await fromObject(await env.PHOTOS.get(photo.r2_key), CLAUDE_IMAGE_MAX_BYTES);
     if (source) return source;
   }
   const imgUrl = photo.thumbnail || photo.url;
   if (imgUrl && imgUrl.startsWith('/photos/') && env.PHOTOS) {
-    const source = await fromObject(await env.PHOTOS.get(imgUrl.slice('/photos/'.length)), 4.5 * 1024 * 1024);
+    const source = await fromObject(await env.PHOTOS.get(imgUrl.slice('/photos/'.length)), CLAUDE_IMAGE_MAX_BYTES);
     if (source) return source;
   }
   if (imgUrl) {
@@ -4896,7 +4846,7 @@ async function loadPhotoImageSource(env, request, photo) {
       const resp = await fetch(imgUrl.startsWith('/') ? new URL(request.url).origin + imgUrl : imgUrl);
       if (resp.ok) {
         const buf = await resp.arrayBuffer();
-        if (buf.byteLength <= 4.5 * 1024 * 1024) return { type: 'base64', media_type: resp.headers.get('content-type') || 'image/jpeg', data: toB64(buf) };
+        if (buf.byteLength <= CLAUDE_IMAGE_MAX_BYTES) return { type: 'base64', media_type: resp.headers.get('content-type') || 'image/jpeg', data: toB64(buf) };
       }
     } catch (_) { /* reported below */ }
   }
@@ -4911,7 +4861,7 @@ async function handleAnalysesVerify(request, env) {
   if (!body || typeof body.photo_id !== 'string' || !/^[A-Za-z0-9_-]{6,80}$/.test(body.photo_id)) return jsonRes({ error: 'PHOTO_ID_INVALID' }, 400, request);
   if (!ANALYSIS_RULES.has(body.composition_rule)) return jsonRes({ error: 'RULE_INVALID' }, 400, request);
   if (typeof body.composition_html !== 'string' || body.composition_html.length < 20 || body.composition_html.length > 6000) return jsonRes({ error: 'HTML_LENGTH' }, 400, request);
-  const photo = await env.DB.prepare('SELECT id, title, r2_key, thumbnail, url FROM photos WHERE id = ?').bind(body.photo_id).first();
+  const photo = await env.DB.prepare('SELECT id, title, r2_key, thumbnail, url, width, height FROM photos WHERE id = ?').bind(body.photo_id).first();
   if (!photo) return jsonRes({ error: 'PHOTO_NOT_FOUND' }, 404, request);
   const image = await loadPhotoImageSource(env, request, photo);
   if (!image) return jsonRes({ error: 'IMAGE_NOT_AVAILABLE' }, 502, request);
@@ -4930,7 +4880,7 @@ async function handleAnalysesVerify(request, env) {
   const res = await anthropicFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 3000, messages: [{ role: 'user', content: [{ type: 'image', source: image }, { type: 'text', text: prompt }] }] }),
+    body: JSON.stringify({ model: LEARN_MODEL, max_tokens: 3000, messages: [{ role: 'user', content: [{ type: 'image', source: image }, { type: 'text', text: prompt }] }] }),
   }, TOOL_VERIFY);
   if (!res.ok) return jsonRes({ error: 'CLAUDE_VERIFY_FAILED', status: res.status }, 502, request);
   let parsed;
@@ -4978,7 +4928,7 @@ async function handleAnalysesRevise(request, env) {
   const lockRule = body.lock_rule === true;
   const ruleProblem = body.rule_fits === false && !lockRule;
   if (!problems.length && !ruleProblem) return jsonRes({ error: 'NOTHING_TO_REVISE' }, 400, request);
-  const photo = await env.DB.prepare('SELECT id, title, r2_key, thumbnail, url FROM photos WHERE id = ?').bind(body.photo_id).first();
+  const photo = await env.DB.prepare('SELECT id, title, r2_key, thumbnail, url, width, height FROM photos WHERE id = ?').bind(body.photo_id).first();
   if (!photo) return jsonRes({ error: 'PHOTO_NOT_FOUND' }, 404, request);
   const image = await loadPhotoImageSource(env, request, photo);
   if (!image) return jsonRes({ error: 'IMAGE_NOT_AVAILABLE' }, 502, request);
@@ -4999,7 +4949,7 @@ async function handleAnalysesRevise(request, env) {
   const res = await anthropicFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 4096, messages: [{ role: 'user', content: [{ type: 'image', source: image }, { type: 'text', text: prompt }] }] }),
+    body: JSON.stringify({ model: LEARN_MODEL, max_tokens: 4096, messages: [{ role: 'user', content: [{ type: 'image', source: image }, { type: 'text', text: prompt }] }] }),
   }, TOOL_REVISE);
   if (!res.ok) return jsonRes({ error: 'CLAUDE_REVISE_FAILED', status: res.status }, 502, request);
   let revised;
@@ -5039,16 +4989,16 @@ async function handleAnalysesCandidates(request, env) {
   const body = await request.json().catch(() => ({}));
   const count = Math.min(Math.max(parseInt(body?.count, 10) || 3, 1), 5);
   const pool = Math.min(Math.max(parseInt(body?.pool, 10) || 8, count), 12);
+  // Photos proposed in recent weeks (sent by the weekly job) are not proposed again.
+  const exclude = (Array.isArray(body?.exclude) ? body.exclude : []).filter(id => typeof id === 'string' && /^[A-Za-z0-9_-]{6,80}$/.test(id)).slice(0, 100);
   const minClarity = Number.isFinite(Number(body?.min_clarity)) ? Math.min(Math.max(Number(body.min_clarity), 0), 1) : 0.7;
   const { results } = await env.DB.prepare(`
-    SELECT p.id, p.title, p.thumbnail, p.url, p.r2_key
-    FROM photos p
-    LEFT JOIN photo_analyses a ON a.photo_id = p.id
-    WHERE a.photo_id IS NULL AND p.published = 1 AND p.r2_key IS NOT NULL AND p.r2_key != '' AND p.width > 0 AND p.width <= 2000
-      AND p.r2_key NOT IN (SELECT p2.r2_key FROM photos p2 INNER JOIN photo_analyses a2 ON a2.photo_id = p2.id WHERE p2.r2_key IS NOT NULL AND p2.r2_key != '')
+    SELECT p.id, p.title, p.thumbnail, p.url, p.r2_key, p.width, p.height
+    ${UNANALYSED_PHOTO_SQL}
+      AND p.id NOT IN (SELECT value FROM json_each(?))
     ORDER BY RANDOM()
     LIMIT ?
-  `).bind(pool).all();
+  `).bind(JSON.stringify(exclude), pool).all();
   const prompt = 'אתה עורך צילום מחמיר. האם התמונה הזו מדגימה בצורה ברורה ומובהקת אחד מחוקי הקומפוזיציה האלה: rule_of_thirds, symmetry, leading_lines, golden_ratio, framing, negative_space? '
     + 'אם אף חוק לא מודגם בבירור (למשל הנושא קרוב למרכז בלי סימטריה אמיתית), החזר rule null. clarity בין 0 ל-1: 0.9 ומעלה רק כשתלמיד מתחיל יזהה את החוק מיד. '
     + 'reason: משפט אחד בעברית שמתאר מה בדיוק בתמונה מדגים את החוק (מיקום, קווים, מסגרת). '
@@ -5061,7 +5011,7 @@ async function handleAnalysesCandidates(request, env) {
       const res = await anthropicFetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-        body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 600, messages: [{ role: 'user', content: [{ type: 'image', source: image }, { type: 'text', text: prompt }] }] }),
+        body: JSON.stringify({ model: LEARN_MODEL, max_tokens: 600, messages: [{ role: 'user', content: [{ type: 'image', source: image }, { type: 'text', text: prompt }] }] }),
       }, TOOL_SCREEN);
       if (!res.ok) continue;
       const raw = ((await res.json()).content?.[0]?.text || '').trim();
@@ -5394,22 +5344,17 @@ function buildRuleOverlay(rule, annotations) {
   if (rule === 'leading_lines') {
     // If explicit line/arrow annotations already exist, skip the auto overlay
     if (annotations.some(a => a.type === 'line' || a.type === 'arrow')) return '';
-    const vp = annotations.find(a => !a.type && a.label && (a.label.includes('מגוז') || a.label.includes('התכנסות'))) || annotations.find(a => !a.type);
-    if (vp) {
-      const vx = parseFloat(vp.x_pct) ?? 80;
-      const vy = parseFloat(vp.y_pct) ?? 50;
-      const fromLeft = vx >= 50;
-      const sx = fromLeft ? 0 : 100;
-      const lines = [-35, -12, 12, 35].map(off => {
-        const sy = Math.max(2, Math.min(98, vy + off));
-        return `<line x1="${sx}%" y1="${sy}%" x2="${vx}%" y2="${vy}%" stroke="${red}" stroke-width="0.6" opacity="0.85" stroke-linecap="round"/>`;
-      }).join('');
-      return `<g>${lines}</g>`;
-    }
-    return `<g stroke="${red}" fill="${red}" opacity="0.85">
-      <line x1="5%" y1="95%" x2="60%" y2="30%" stroke-width="0.6"/>
-      <polygon points="60%,25% 57%,35% 63%,35%"/>
-    </g>`;
+    // Lines only toward a vanishing point the analysis actually marked; with none, no lines are invented.
+    const vp = annotations.find(a => !a.type && a.label && (a.label.includes('מגוז') || a.label.includes('התכנסות')));
+    if (!vp) return '';
+    const vx = parseFloat(vp.x_pct) ?? 80;
+    const vy = parseFloat(vp.y_pct) ?? 50;
+    const sx = vx >= 50 ? 0 : 100;
+    const lines = [-35, -12, 12, 35].map(off => {
+      const sy = Math.max(2, Math.min(98, vy + off));
+      return `<line x1="${sx}%" y1="${sy}%" x2="${vx}%" y2="${vy}%" stroke="${red}" stroke-width="0.6" opacity="0.85" stroke-linecap="round"/>`;
+    }).join('');
+    return `<g>${lines}</g>`;
   }
   if (rule === 'framing') return `
     <rect x="10%" y="10%" width="80%" height="80%" fill="none" stroke="${red}" stroke-width="0.6" stroke-dasharray="${dash}" opacity="0.85"/>`;
