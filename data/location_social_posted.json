@@ -1,5 +1,5 @@
 {
-  "last_index": 37,
+  "last_index": 38,
   "posted_slugs": [
     "gnym-bhay-chyph",
     "chvp-rashvn-ltzyvn",
@@ -33,7 +33,8 @@
     "sirmione-lago-di-garda",
     "spary-tnznyh",
     "tl-pachr",
-    "tvsh-dh-mar"
+    "tvsh-dh-mar",
+    "ym-hmlch"
   ],
   "campaigns": {
     "sirmione-lago-di-garda": {
@@ -58,6 +59,12 @@
       "captions": {
         "threads": "הגעתי לנמל הדייגים של טוסה דה מאר שעה לפני הזריחה, והמים היו כל כך שקטים שהסירות הצבעוניות נראו מרחפות על השתקפות מושלמת. רגע לפני שהדייגים שברו את השקט — זה בדיוק החלון שאתה רוצה לתפוס.\n\nhttps://amitphotos.com/locations/spot/?slug=tvsh-dh-mar&utm_source=threads&utm_medium=organic_social&utm_campaign=photography_locations&utm_content=tvsh-dh-mar\n#צילום #ישראל",
         "pinterest": "Tossa de Mar stole my heart with its weathered wooden fishing boats, pastel houses, and old stone streets that glow in the soft Mediterranean light. I always arrive at the harbor an hour before sunrise to catch the colorful boats during blue hour, when the water lies perfectly still and reflects everything before the fishermen begin their day. This charming Catalan town delivers magic in any season, especially during golden hour at dawn and the quiet blue hour at dusk. Full guide at amitphotos."
+      }
+    },
+    "ym-hmlch": {
+      "captions": {
+        "threads": "הגעתי 40 דקות לפני הזריחה והתמקמתי ליד גבישי המלח בחוף — האור הראשון צבע אותם בוורוד-כתום, וההשתקפויות במים השקטים יצרו תמונה סימטרית מושלמת. זה הרגע שבו הבנתי למה שווה לקום לפני כולם.\nhttps://amitphotos.com/locations/spot/?slug=ym-hmlch&utm_source=threads&utm_medium=organic_social&utm_campaign=photography_locations&utm_content=ym-hmlch\n#צילום #ישראל",
+        "pinterest": "Standing at the lowest point on Earth, I've watched the first light of dawn paint the salt crystals along the Dead Sea's shore in unforgettable pinks and oranges. The turquoise waters framed by the Judean and Moab mountains create a color contrast that's impossible to replicate, and the still morning surface delivers those perfect symmetrical reflections I keep coming back for. My tip: arrive about 40 minutes before sunrise and position yourself near the salt crystals on the beach for the magic."
       }
     }
   },
@@ -100,6 +107,16 @@
       "threads": {
         "post_id": "18140822155634184",
         "published_at": "2026-12-13T06:49:16.515499+00:00"
+      }
+    },
+    "ym-hmlch": {
+      "pinterest": {
+        "post_id": "512636370110020333",
+        "published_at": "2026-12-19T20:09:32.389074+00:00"
+      },
+      "threads": {
+        "post_id": "17916672342667781",
+        "published_at": "2026-12-19T20:09:48.379147+00:00"
       }
     }
   }
