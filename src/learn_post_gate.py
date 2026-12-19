@@ -519,6 +519,8 @@ def server_error_text(response):
     text = str(body.get("error", ""))
     if body.get("status"):
         text += f" (Claude HTTP {body['status']})"
+    if body.get("detail"):
+        text += f": {body['detail']}"
     return re.sub(r"\s+", " ", text)[:200]
 
 
