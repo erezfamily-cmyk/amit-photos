@@ -1,5 +1,5 @@
 {
-  "current_category_index": 16,
+  "current_category_index": 17,
   "used_ids_by_category": {
     "אבו דאבי": [
       "6c9e818c-bdd3-402f-b6f5-ee2e668507c9",
@@ -699,7 +699,15 @@
       "e565ee9d-3497-46ce-bf6a-84eac1d3af8e",
       "1FleBc74zF7KqAQXs_Imv4pW-ZpHgRgnw",
       "18QyNaG4FB0PI4D2Vcrwb1mEfi4oRlMEU",
-      "11182rCWyZAT_IFNNhE7l2nrg7wJ1J5GY"
+      "11182rCWyZAT_IFNNhE7l2nrg7wJ1J5GY",
+      "1-QdedjPvx0mSSFlH10h3x8-XdJ5_K0Zx",
+      "8a168e55-f58e-4f8f-b373-9fbbfba13538",
+      "72f3a173-7780-42d6-889b-6383992a16b9",
+      "1L-4-iziL6Crvbf4IpR7tvVu2IpXw_hSp",
+      "4d45d6b6-c1ec-4ce4-9c34-9460a05cdbee",
+      "1cZAEVIRmfezR3uZmFPD_GDYDa8Jxc2gB",
+      "1F83TrJE58tuYvpjoTEppO4sLlR_B9h6I",
+      "b27c140a-fb70-4ff5-87dc-0b19566ef758"
     ],
     "סלובקיה": [
       "749ce210-a5a6-45c3-8c7f-e45a13b925b6",
@@ -1160,5 +1168,5 @@
       "1bgs_BpRFP3XInqzg5PX8PChqB-8Hy87V"
     ]
   },
-  "gear_tool_index": 0
+  "gear_tool_index": 1
 }
