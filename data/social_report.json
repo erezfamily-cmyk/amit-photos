@@ -1,147 +1,187 @@
 {
-  "generated_at": "2026-12-13T20:45:45.722662+00:00",
-  "week_ending": "13/12/2026",
+  "generated_at": "2026-12-20T11:29:25.632994+00:00",
+  "week_ending": "20/12/2026",
   "data_quality": {
     "status": "complete",
     "failed_sources": {},
     "media_insights": {
-      "posts_available": 4,
-      "posts_requested": 4,
+      "posts_available": 6,
+      "posts_requested": 6,
       "coverage": 1.0,
-      "saved_posts_available": 4,
-      "shared_posts_available": 4,
+      "saved_posts_available": 6,
+      "shared_posts_available": 6,
       "unavailable_post_ids": []
     }
   },
   "ig": {
-    "followers": 818,
-    "media_count": 1446,
-    "posts_this_week": 4,
+    "followers": 803,
+    "media_count": 1452,
+    "posts_this_week": 6,
     "total_likes": 7,
     "total_comments": 0,
-    "avg_likes_per_post": 1.8,
-    "total_reach": 203,
-    "total_saved": 1,
+    "avg_likes_per_post": 1.2,
+    "total_reach": 209,
+    "total_saved": 0,
     "total_shares": 0,
-    "engagement_rate_by_reach": 0.0394,
-    "follower_engagement_rate": 0.0021,
-    "engagement_rate": 0.0021,
+    "engagement_rate_by_reach": 0.0335,
+    "follower_engagement_rate": 0.0015,
+    "engagement_rate": 0.0015,
     "editorial_performance": {
       "guide": {
-        "posts": 2,
-        "likes": 6,
+        "posts": 1,
+        "likes": 2,
         "comments": 0,
-        "reach": 130,
-        "saved": 1,
+        "reach": 50,
+        "saved": 0,
         "shares": 0,
-        "posts_with_reach": 2,
-        "full_interactions": 7,
-        "posts_with_full_metrics": 2,
-        "avg_interactions": 3.0,
-        "engagement_rate_by_reach": 0.0538
+        "posts_with_reach": 1,
+        "full_interactions": 2,
+        "posts_with_full_metrics": 1,
+        "avg_interactions": 2.0,
+        "engagement_rate_by_reach": 0.04
+      },
+      "technique": {
+        "posts": 1,
+        "likes": 0,
+        "comments": 0,
+        "reach": 43,
+        "saved": 0,
+        "shares": 0,
+        "posts_with_reach": 1,
+        "full_interactions": 0,
+        "posts_with_full_metrics": 1,
+        "avg_interactions": 0.0,
+        "engagement_rate_by_reach": 0.0
       }
     },
     "top_posts": [
       {
-        "post_id": "18138393265671370",
-        "photo_id": "1i0fQtKvSFzsy5CutRKsOu-tKy1BSxCtj",
-        "caption": "שימו לב לצל האלכסוני שחוצה את הדגל כאן. פעם הייתי מחכה שהוא ייעלם, רץ אחרי אור \"נקי\" ואחיד. היום אני",
-        "likes": 3,
+        "post_id": "18426934393156304",
+        "photo_id": "",
+        "caption": "",
+        "likes": 2,
         "comments": 0,
-        "reach": 81,
-        "saved": 1,
-        "shares": 0,
-        "date": "2026-12-10"
-      },
-      {
-        "post_id": "17970425229238690",
-        "photo_id": "1V0sgKklojM4bdTRGzg0vLK9LgC1y99wk",
-        "caption": "עמדתי מול טחנות הרוח בקינדרדייק, והדבר הכי יפה בפריים היה דווקא עציץ הפטוניות הוורוד שתלוי על עמוד ל",
-        "likes": 3,
-        "comments": 0,
-        "reach": 49,
+        "reach": 15,
         "saved": 0,
         "shares": 0,
-        "date": "2026-12-06"
+        "date": "2026-12-20"
       },
       {
-        "post_id": "18083598116395548",
+        "post_id": "18153474901575861",
+        "photo_id": "442ca84f-8b42-45fb-b4c4-d2cc63cae899",
+        "caption": "הרכב הקטן הזה, לבד בתוך מנהרת העצים — מה שהופך את התמונה לעבודת עדשה טלפוטו שדוחסת את העומק ומושכת א",
+        "likes": 2,
+        "comments": 0,
+        "reach": 50,
+        "saved": 0,
+        "shares": 0,
+        "date": "2026-12-16"
+      },
+      {
+        "post_id": "18138176269706334",
         "photo_id": "",
-        "caption": "I photographed these rows of crystal glasses and waited patiently for the light to hit them just rig",
+        "caption": "I photographed these glasses in blue and gold, waiting for the exact moment when the light slipped t",
+        "likes": 2,
+        "comments": 0,
+        "reach": 44,
+        "saved": 0,
+        "shares": 0,
+        "date": "2026-12-16"
+      },
+      {
+        "post_id": "17931948726442051",
+        "photo_id": "",
+        "caption": "I waited for the perfect breeze, letting the greens and yellows blur into a natural flow of color ac",
         "likes": 1,
         "comments": 0,
-        "reach": 35,
+        "reach": 31,
         "saved": 0,
         "shares": 0,
-        "date": "2026-12-08"
+        "date": "2026-12-18"
       },
       {
-        "post_id": "18119064557599509",
+        "post_id": "18661680316038957",
         "photo_id": "",
-        "caption": "I photographed this geometric tunnel the moment every converging line pulled my eye toward that sing",
+        "caption": "📸 ריקוד אור בלילה  החוק מתקיים בצורה בולטת. רוב הפריים — במיוחד החלק העליון והשוליים — הוא שחור מוחל",
         "likes": 0,
         "comments": 0,
-        "reach": 38,
+        "reach": 26,
         "saved": 0,
         "shares": 0,
-        "date": "2026-12-12"
+        "date": "2026-12-19"
       }
     ],
     "photo_performance": [
       {
-        "post_id": "18138393265671370",
-        "photo_id": "1i0fQtKvSFzsy5CutRKsOu-tKy1BSxCtj",
-        "likes": 3,
+        "post_id": "18153474901575861",
+        "photo_id": "442ca84f-8b42-45fb-b4c4-d2cc63cae899",
+        "likes": 2,
         "comments": 0,
-        "date": "2026-12-10"
+        "date": "2026-12-16"
       },
       {
-        "post_id": "17970425229238690",
-        "photo_id": "1V0sgKklojM4bdTRGzg0vLK9LgC1y99wk",
-        "likes": 3,
+        "post_id": "18034073873928165",
+        "photo_id": "9828f386-20ac-458e-8831-df4f27c57af9",
+        "likes": 0,
         "comments": 0,
-        "date": "2026-12-06"
+        "date": "2026-12-14"
       }
     ],
     "best_post": {
-      "post_id": "18138393265671370",
-      "photo_id": "1i0fQtKvSFzsy5CutRKsOu-tKy1BSxCtj",
-      "caption": "שימו לב לצל האלכסוני שחוצה את הדגל כאן. פעם הייתי מחכה שהוא ייעלם, רץ אחרי אור \"נקי\" ואחיד. היום אני יודע שהצל הזה הוא ב",
-      "likes": 3,
-      "date": "2026-12-10"
+      "post_id": "18426934393156304",
+      "photo_id": "",
+      "caption": "",
+      "likes": 2,
+      "date": "2026-12-20"
     }
   },
   "fb": {
     "fans": 282,
-    "posts_this_week": 2,
-    "total_likes": 0,
+    "posts_this_week": 4,
+    "total_likes": 1,
     "total_comments": 0,
-    "avg_likes_per_post": 0.0,
-    "engagement_rate": 0.0,
+    "avg_likes_per_post": 0.2,
+    "engagement_rate": 0.0009,
     "top_posts": [
       {
-        "post_id": "339707206917_1480557217563782",
+        "post_id": "339707206917_1483897793896391",
         "photo_id": "",
-        "message": "I photographed this geometric tunnel the moment every converging line pulled my eye toward that sing",
-        "likes": 0,
+        "message": "תראו את חמשת האטבים האלה על החוט — כולם באותו גודל פיזי, אבל שימו לב איך רק אחד או שניים באמת חדים, ",
+        "likes": 1,
         "comments": 0,
-        "date": "2026-12-12"
+        "date": "2026-12-15"
       },
       {
-        "post_id": "339707206917_1476037224682448",
+        "post_id": "339707206917_1488602333425937",
         "photo_id": "",
-        "message": "צילמתי את החלון הלבן הזה על קיר כחול, והמצלמה עשתה משהו שאני רואה כל הזמן אצל מתחילים — היא \"ניחשה\" ",
+        "message": "📸 ריקוד אור בלילה  החוק מתקיים בצורה בולטת. רוב הפריים — במיוחד החלק העליון והשוליים — הוא שחור מוחל",
         "likes": 0,
         "comments": 0,
-        "date": "2026-12-07"
+        "date": "2026-12-19"
+      },
+      {
+        "post_id": "339707206917_1487448993541271",
+        "photo_id": "",
+        "message": "I waited for the perfect breeze, letting the greens and yellows blur into a natural flow of color ac",
+        "likes": 0,
+        "comments": 0,
+        "date": "2026-12-18"
+      },
+      {
+        "post_id": "339707206917_1484897327129771",
+        "photo_id": "",
+        "message": "I photographed these glasses in blue and gold, waiting for the exact moment when the light slipped t",
+        "likes": 0,
+        "comments": 0,
+        "date": "2026-12-16"
       }
     ],
     "best_post": {
-      "post_id": "339707206917_1480557217563782",
+      "post_id": "339707206917_1483897793896391",
       "photo_id": "",
-      "message": "I photographed this geometric tunnel the moment every converging line pulled my eye toward that single point of light at",
-      "likes": 0,
-      "date": "2026-12-12"
+      "message": "תראו את חמשת האטבים האלה על החוט — כולם באותו גודל פיזי, אבל שימו לב איך רק אחד או שניים באמת חדים, והשאר נמסים לרקע מטו",
+      "likes": 1,
+      "date": "2026-12-15"
     }
   },
   "fb_pages": [
@@ -150,108 +190,148 @@
       "name": "amit erez photos",
       "page_id": "339707206917",
       "fans": 282,
-      "posts_this_week": 2,
+      "posts_this_week": 4,
       "suspected_duplicates": [],
-      "total_likes": 0,
+      "total_likes": 1,
       "total_comments": 0,
-      "avg_likes_per_post": 0.0,
-      "engagement_rate": 0.0,
+      "avg_likes_per_post": 0.2,
+      "engagement_rate": 0.0009,
       "top_posts": [
         {
-          "post_id": "339707206917_1480557217563782",
+          "post_id": "339707206917_1483897793896391",
           "photo_id": "",
-          "message": "I photographed this geometric tunnel the moment every converging line pulled my eye toward that sing",
-          "likes": 0,
+          "message": "תראו את חמשת האטבים האלה על החוט — כולם באותו גודל פיזי, אבל שימו לב איך רק אחד או שניים באמת חדים, ",
+          "likes": 1,
           "comments": 0,
-          "date": "2026-12-12"
+          "date": "2026-12-15"
         },
         {
-          "post_id": "339707206917_1476037224682448",
+          "post_id": "339707206917_1488602333425937",
           "photo_id": "",
-          "message": "צילמתי את החלון הלבן הזה על קיר כחול, והמצלמה עשתה משהו שאני רואה כל הזמן אצל מתחילים — היא \"ניחשה\" ",
+          "message": "📸 ריקוד אור בלילה  החוק מתקיים בצורה בולטת. רוב הפריים — במיוחד החלק העליון והשוליים — הוא שחור מוחל",
           "likes": 0,
           "comments": 0,
-          "date": "2026-12-07"
+          "date": "2026-12-19"
+        },
+        {
+          "post_id": "339707206917_1487448993541271",
+          "photo_id": "",
+          "message": "I waited for the perfect breeze, letting the greens and yellows blur into a natural flow of color ac",
+          "likes": 0,
+          "comments": 0,
+          "date": "2026-12-18"
+        },
+        {
+          "post_id": "339707206917_1484897327129771",
+          "photo_id": "",
+          "message": "I photographed these glasses in blue and gold, waiting for the exact moment when the light slipped t",
+          "likes": 0,
+          "comments": 0,
+          "date": "2026-12-16"
         }
       ],
       "photo_performance": [],
       "best_post": {
-        "post_id": "339707206917_1480557217563782",
+        "post_id": "339707206917_1483897793896391",
         "photo_id": "",
-        "message": "I photographed this geometric tunnel the moment every converging line pulled my eye toward that single point of light at",
-        "likes": 0,
-        "date": "2026-12-12"
+        "message": "תראו את חמשת האטבים האלה על החוט — כולם באותו גודל פיזי, אבל שימו לב איך רק אחד או שניים באמת חדים, והשאר נמסים לרקע מטו",
+        "likes": 1,
+        "date": "2026-12-15"
       },
       "content_quality": {
-        "posts_checked": 2,
-        "readable_captions": 2,
+        "posts_checked": 4,
+        "readable_captions": 4,
         "missing_or_hashtag_only": 0,
         "duplicate_hashtag_posts": 0,
-        "question_posts": 2,
-        "link_posts": 2,
-        "avg_caption_chars": 714
+        "question_posts": 3,
+        "link_posts": 4,
+        "avg_caption_chars": 587
       },
       "editorial_performance": {}
     }
   ],
   "reels": {
-    "reels_this_week": 0,
-    "total_plays": null,
-    "total_reach": null,
-    "total_shares": null,
-    "total_saved": null,
+    "reels_this_week": 1,
+    "total_plays": 22,
+    "total_reach": 15,
+    "total_shares": 0,
+    "total_saved": 0,
     "metric_coverage": {
-      "views": 0,
-      "reach": 0,
-      "shares": 0,
-      "saved": 0
+      "views": 1,
+      "reach": 1,
+      "shares": 1,
+      "saved": 1
     },
-    "avg_watch_time": null,
-    "avg_watch_time_seconds": null,
-    "avg_watch_time_ms": null,
-    "top_reels": [],
+    "avg_watch_time": 2.1,
+    "avg_watch_time_seconds": 2.1,
+    "avg_watch_time_ms": 2104.0,
+    "top_reels": [
+      {
+        "post_id": "18426934393156304",
+        "photo_id": "",
+        "caption": "",
+        "plays": 22,
+        "reach": 15,
+        "shares": 0,
+        "saved": 0,
+        "date": "2026-12-20"
+      }
+    ],
     "best_reel": {
-      "post_id": "",
+      "post_id": "18426934393156304",
       "photo_id": "",
       "caption": "",
-      "plays": null,
-      "date": ""
+      "plays": 22,
+      "date": "2026-12-20"
     }
   },
   "content_quality": {
     "instagram": {
-      "posts_checked": 4,
-      "readable_captions": 4,
-      "missing_or_hashtag_only": 0,
+      "posts_checked": 6,
+      "readable_captions": 5,
+      "missing_or_hashtag_only": 1,
       "duplicate_hashtag_posts": 0,
       "question_posts": 4,
-      "link_posts": 4,
-      "avg_caption_chars": 632
+      "link_posts": 5,
+      "avg_caption_chars": 559
     },
     "facebook_pages": {
       "amit erez photos": {
-        "posts_checked": 2,
-        "readable_captions": 2,
+        "posts_checked": 4,
+        "readable_captions": 4,
         "missing_or_hashtag_only": 0,
         "duplicate_hashtag_posts": 0,
-        "question_posts": 2,
-        "link_posts": 2,
-        "avg_caption_chars": 714
+        "question_posts": 3,
+        "link_posts": 4,
+        "avg_caption_chars": 587
       }
     },
     "instagram_editorial_performance": {
       "guide": {
-        "posts": 2,
-        "likes": 6,
+        "posts": 1,
+        "likes": 2,
         "comments": 0,
-        "reach": 130,
-        "saved": 1,
+        "reach": 50,
+        "saved": 0,
         "shares": 0,
-        "posts_with_reach": 2,
-        "full_interactions": 7,
-        "posts_with_full_metrics": 2,
-        "avg_interactions": 3.0,
-        "engagement_rate_by_reach": 0.0538
+        "posts_with_reach": 1,
+        "full_interactions": 2,
+        "posts_with_full_metrics": 1,
+        "avg_interactions": 2.0,
+        "engagement_rate_by_reach": 0.04
+      },
+      "technique": {
+        "posts": 1,
+        "likes": 0,
+        "comments": 0,
+        "reach": 43,
+        "saved": 0,
+        "shares": 0,
+        "posts_with_reach": 1,
+        "full_interactions": 0,
+        "posts_with_full_metrics": 1,
+        "avg_interactions": 0.0,
+        "engagement_rate_by_reach": 0.0
       }
     },
     "facebook_editorial_performance": {
@@ -259,36 +339,36 @@
     }
   },
   "prev": {
-    "ig_followers": 839,
-    "ig_posts_this_week": 5,
-    "ig_total_likes": 10,
+    "ig_followers": 818,
+    "ig_posts_this_week": 4,
+    "ig_total_likes": 7,
     "fb_fans": 282,
-    "fb_posts_this_week": 4,
-    "fb_total_likes": 1
+    "fb_posts_this_week": 2,
+    "fb_total_likes": 0
   },
   "recommendations": [
-    "הוסיפו Reels לשבוע הבא - הפוסטים הסטטיים מקבלים ממוצע של 1.8 לייקים בעוד שהגיידים שלכם מגיעים ל-130 reach, מה שמעיד שתוכן וידאו יכול להניע יותר עוסקים.",
-    "קחו את הקאפשן הטוב ביותר שלכם (השאלה על הצל - 3 לייקים) והעתיקו את הסגנון הזה לשלוש הפוסטים הבאים: סיפור אישי + שאלה לקהל + משקל גבוה של מילים (החוקים שלכם הם כמעט 630 תווים - זה עובד).",
-    "העבירו את אותו קאפשן מהאינסטגרם לפייסבוק - יש לכם רק 282 עוקבים שם אבל 2 פוסטים עם אותו סגנון מופיע, אז קחו את הפורמט הזה (סיפור + קישור + שאלה) וראו אם הוא חוזר גם בפייסבוק.",
-    "נסו לשתף את הפוסט הטוב ביותר שלכם (3 לייקים על הצל) ל-Stories וכן Reels בגרסה וידיאו של אותו סיפור - Reels עם 1.3 שתפים ו-1.5 saves עלולים להיות הערוץ החדש שלכם כדי להגיע מ-818 לעוקבים יותר."
+    "התמקד בתוכן וידאו: Reels שלך קיבלו 22 צפיות אבל 0 שיתופים ו-0 שמירות - נסה להוסיף Call-to-Action ברור בסוף הרול שמעודד שיתוף או שמירה (למשל \"שמור את התיקייה הזו לעתיד\").",
+    "הגבר את האינטראקציה עם השאלות בכיתוביות: כבר יש לך 4 מתוך 6 פוסטים עם שאלות למעודדים, אבל התגובות אפס - שנה את השאלות להיות ספציפיות יותר לסגנון שלך או לתהליך הצילום שלך כדי להביא למענה.",
+    "פרסם תוכן מסוג \"Guide\" בתדירות גבוהה יותר: ה-Guide שלך קיבל 2 לייקים מ-50 הגעות (engagement rate 4%) - זה הוא הפורמט בעל הביצוע הטוב ביותר שלך - פרסם לפחות Guide אחד נוסף בשבוע הבא.",
+    "בדוק את תדירות ההשתמשות בהאשטאגים כפולים: אחד מ-6 הפוסטים שלך בעל כיתוביות חסרות או מכילות רק האשטאגים - ודא שכל פוסט מכיל לפחות טקסט תיאורי בן 300-400 תווים לפני ההאשטאגים."
   ],
   "business_audit": {
     "version": 1,
     "read_only": true,
-    "facebook_posts_observed": 2,
+    "facebook_posts_observed": 4,
     "facebook_post_source_attribution": "unavailable",
     "source_note": "Observed API feed totals cannot be reliably assigned to a workflow, manual upload or approval from existing data. Story/Reel deliveries are separate.",
     "facebook_duplicate_candidates": [],
     "ga": {
       "status": "measuring",
       "weeks": 3,
-      "sessions": 125,
+      "sessions": 273,
       "checkout_state": "disabled",
       "checkout_events": 0,
-      "checkout_disappeared_after_prior_activity": true,
+      "checkout_disappeared_after_prior_activity": false,
       "checkout_zero_interpretation": "expected_while_disabled",
       "qualified_action_events": 5,
-      "photo_views": 71,
+      "photo_views": 155,
       "qualified_event_counts": {
         "guide_request_success": 0,
         "generate_lead": 0,
@@ -306,8 +386,8 @@
   "decision_support": {
     "method": "own_baseline_v1",
     "sample": {
-      "current_posts": 4,
-      "tracked_posts": 41,
+      "current_posts": 6,
+      "tracked_posts": 39,
       "history_weeks": 8,
       "confidence": "high",
       "metrics_coverage": 1.0,
@@ -315,11 +395,11 @@
     },
     "baseline": {
       "weeks": 8,
-      "posts": 37,
+      "posts": 33,
       "confidence": "high",
       "median_posts_per_week": 4.0,
       "median_likes_per_post": 1.8,
-      "median_follower_engagement_rate": 0.0024
+      "median_follower_engagement_rate": 0.0022
     },
     "primary_decision_id": "check-qualified-business-events",
     "decisions": [
@@ -328,24 +408,42 @@
         "tier": "quick_win",
         "title": "לבדוק אם מבקרים מבצעים פעולות עסקיות באתר",
         "action": "לאמת ב-GA4 ובגלישה מבוקרת אירועי פנייה, רישוי והורדת מדריך; אין להפעיל תשלומים.",
-        "evidence": "נמדדו 40 סשנים אך לא נרשמו אירועי התעניינות או פנייה בדוח האחרון. ייתכן שאין פעולות כאלה, או שהמדידה חסרה.",
+        "evidence": "נמדדו 181 סשנים אך לא נרשמו אירועי התעניינות או פנייה בדוח האחרון. ייתכן שאין פעולות כאלה, או שהמדידה חסרה.",
         "measure": "הצלחה: אירועי המדידה אומתו בדיבאג, ובהמשך נמדד ערך העסקי לפי מקור תנועה.",
         "confidence": "medium"
       },
       {
-        "id": "collect-editorial-angle-sample",
-        "tier": "strategic",
-        "title": "לבנות מדגם להשוואת סוגי התוכן",
-        "action": "לסמן מראש כל פוסט כ'סיפור', 'טכניקה', 'שיחה' או 'מדריך', ולהגיע לפחות ל-3 פוסטים בכל סוג לפני בחירת מנצח.",
-        "evidence": "יש כרגע 2 פוסטים מסומנים, ואין עדיין סוג תוכן עם 3 פוסטים להשוואה.",
-        "measure": "הצלחה: לפחות 3 פוסטים בשני סוגי תוכן, ואז משווים מעורבות לפי חשיפה וביקורי UTM.",
-        "confidence": "low"
+        "id": "fix-caption-hygiene",
+        "tier": "quick_win",
+        "title": "לתקן כיתובים חסרים לפני הפרסום הבא",
+        "action": "להוסיף לכל פוסט פתיח קצר, הקשר לתמונה והזמנה אחת לפעולה.",
+        "evidence": "1 מתוך 6 כיתובים שנבדקו היו ריקים או hashtags בלבד.",
+        "measure": "הצלחה בשבוע הבא: 0 כיתובים ריקים או מבוססי hashtags בלבד.",
+        "confidence": "high"
+      },
+      {
+        "id": "improve-social-attribution",
+        "tier": "quick_win",
+        "title": "למדוד אילו פוסטים מביאים ביקורים לאתר",
+        "action": "להשתמש בכל שיתוף בקישור עמוק לדף הרלוונטי עם UTM שכולל פלטפורמה, סוג תוכן ומזהה פוסט.",
+        "evidence": "86.2% מתוך 181 ביקורים נרשמו כתנועה ישירה, ולכן קשה לשייך תוצאות לפוסט מסוים.",
+        "measure": "הצלחה בתוך שבועיים: לפחות ביקור אחד מקמפיין UTM לכל פוסט עם קישור, וירידה בחלקה של תנועה ישירה.",
+        "confidence": "high"
+      },
+      {
+        "id": "test-lower-volume",
+        "tier": "experiment",
+        "title": "לבדוק אם פחות פרסומים משפרים ביצוע לפוסט",
+        "action": "במשך שבועיים לפרסם 4 פוסטים בשבוע ולשמור על איכות הכיתוב והנושא.",
+        "evidence": "השבוע הממוצע היה 1.2 לייקים לפוסט, 33% מתחת לחציון האישי 1.8, עם 6 פוסטים.",
+        "measure": "הצלחה: ממוצע של לפחות 1.8 לייקים לפוסט בלי ירידה בביקורי UTM. כישלון: פחות מ-1.2.",
+        "confidence": "high"
       }
     ]
   },
   "optimization_policy": {
     "version": 1,
-    "generated_at": "2026-12-13T20:45:45.722662+00:00",
+    "generated_at": "2026-12-20T11:29:25.632994+00:00",
     "mode": "one_experiment_at_a_time",
     "active": {
       "decision_id": "collect-editorial-angle-sample",

@@ -522,5 +522,30 @@
     "reels_saved": null,
     "primary_decision_id": "check-qualified-business-events",
     "optimization_experiment": "collect-editorial-angle-sample"
+  },
+  {
+    "week_ending": "20/12/2026",
+    "generated_at": "2026-12-20T11:29:25.632994+00:00",
+    "ig_followers": 803,
+    "ig_posts": 6,
+    "ig_likes": 7,
+    "ig_comments": 0,
+    "ig_avg_likes": 1.2,
+    "ig_engagement": 0.0015,
+    "ig_follower_engagement": 0.0015,
+    "ig_reach": 209,
+    "ig_reach_engagement": 0.0335,
+    "ig_saved": 0,
+    "ig_shares": 0,
+    "fb_fans": 282,
+    "fb_posts": 4,
+    "fb_likes": 1,
+    "reels_count": 1,
+    "reels_plays": 22,
+    "reels_avg_watch_time": 2.1,
+    "reels_shares": 0,
+    "reels_saved": 0,
+    "primary_decision_id": "check-qualified-business-events",
+    "optimization_experiment": "collect-editorial-angle-sample"
   }
 ]
