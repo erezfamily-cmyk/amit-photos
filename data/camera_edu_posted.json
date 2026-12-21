@@ -1,22 +1,22 @@
 {
   "posted_keys": [
-    "histogram",
     "depth-of-field",
-    "lenses",
     "composition",
-    "night",
-    "visual-language",
+    "macro",
     "types",
-    "dynamic-range",
-    "controls",
-    "software",
     "editing",
-    "exposure",
+    "night",
+    "controls",
     "light",
-    "sports",
-    "filters",
     "white-balance",
-    "macro"
+    "software",
+    "histogram",
+    "visual-language",
+    "dynamic-range",
+    "sports",
+    "exposure",
+    "lenses",
+    "filters"
   ],
   "campaigns": {
     "visual-language": {
@@ -58,6 +58,14 @@
         "pinterest": "In this guide I explain the real difference between Full Frame, APS-C, and smartphone cameras — in plain language, no confusing jargon. I show how sensor size changes your angle of view and how much background blur you get, so you can choose the right camera for your style. Perfect if you're just starting out and wondering why your photos look the way they do. Full guide at amitphotos.com"
       },
       "photo_id": "1FA6axFALdw41wmQJGhI4PnciTeuoK_4F"
+    },
+    "composition": {
+      "captions": {
+        "facebook": "כשצילמתי את הים התיכון הזוהר הזה באילת, לא השקעתי הכי הרבה מחשבה במה שבתמונה — אלא איפה הנחתי כל דבר. שימו לב איך הסלעים בחזית מובילים את העין פנימה, אל הסירה הקטנה, ומשם אל ההרים באופק. זה לא קרה במקרה.\n\nהקומפוזיציה (סידור האלמנטים בתוך הפריים) היא מה שהצופה מרגיש עוד לפני שהוא מבין למה התמונה עובדת. בדף הזה אני מלמד שלושה כלים פשוטים שישנו לכם את התמונות: חוק השליש (חלוקת הפריים לתשיעיות והנחת הנושא על הקווים), קווים מובילים (קווים טבעיים שמושכים את המבט), ומסגור. אחרי שתקראו, תתחילו לראות את העולם אחרת דרך העדשה.\n\nמה מושך לכם קודם את העין בתמונה הזאת — הסלעים או הסירה?\n\n👉 ללמוד עוד: https://amitphotos.com/camera/composition/?utm_source=facebook&utm_medium=organic_social&utm_campaign=camera_education&utm_content=composition\n\n#צילום #photography #ישראל #למודצילום",
+        "threads": "גיליתי שהסלעים בחזית של תמונה הם לא \"רקע\" — הם החבל שמושך את העין של הצופה פנימה. זה ההבדל בין צילום סתמי לקומפוזיציה.\n\nhttps://amitphotos.com/camera/composition/?utm_source=threads&utm_medium=organic_social&utm_campaign=camera_education&utm_content=composition\n\n#צילום #photography #cameratips",
+        "pinterest": "In this guide I teach the three composition tools that changed my photography: the rule of thirds, leading lines, and framing. These are simple techniques any beginner can use to guide the viewer's eye and make photos feel intentional instead of random. Once you learn them, you'll never frame a shot the same way again. Full guide at amitphotos.com"
+      },
+      "photo_id": "2d71ab1b-3b9a-45c5-96e3-dc2118e07a18"
     }
   },
   "deliveries": {
@@ -129,6 +137,20 @@
       "pinterest": {
         "post_id": "512636370109991858",
         "published_at": "2026-12-15T06:14:01.298613+00:00"
+      }
+    },
+    "composition": {
+      "facebook": {
+        "post_id": "1490600926559411",
+        "published_at": "2026-12-21T18:41:05.222818+00:00"
+      },
+      "threads": {
+        "post_id": "18478771459140774",
+        "published_at": "2026-12-21T18:41:21.229535+00:00"
+      },
+      "pinterest": {
+        "post_id": "512636370110033947",
+        "published_at": "2026-12-21T18:41:26.404698+00:00"
       }
     }
   }
