@@ -3241,6 +3241,11 @@ async function servePhotoPage(photoId, env) {
   const rawUrl   = photo?.url || photo?.thumbnail || '';
   const imageUrl = rawUrl.startsWith('/') ? `https://amitphotos.com${rawUrl}` : rawUrl || 'https://amitphotos.com/assets/images/og-default.jpg';
   const pageUrl  = `https://amitphotos.com/photo/${photoId}`;
+  // title/desc/category מגיעים מ-DB (admin/Drive-pipeline) — לא קלט ציבורי ישיר, אבל כמו בכל
+  // דף אחר שמציג שדות תמונה (handleCategoryPage, handleNlIssue) חייבים escXml() לפני הכנסה ל-HTML
+  const safeTitle = escXml(title);
+  const safeDesc = escXml(desc);
+  const safeCategory = escXml(category);
 
   const schema = JSON.stringify({
     "@context": "https://schema.org",
@@ -3255,7 +3260,7 @@ async function servePhotoPage(photoId, env) {
     "copyrightNotice": "© עמית ארז. כל הזכויות שמורות.",
     "creator": { "@type": "Person", "name": "עמית ארז", "url": "https://amitphotos.com" },
     ...(category ? { "about": category } : {}),
-  });
+  }).replace(/</g, '\\u003c'); // מונע פריצה מ-<script> אם title/description מכילים "</script>"
 
   // photo_view לעמוד עצמאי (servePhotoPage אין לו gallery.js/openLightbox בכלל) —
   // בלי זה, כניסה ישירה מחיפוש/סושיאל לעולם לא נספרת במשפך, רק כניסה דרך הגלריה ב-SPA.
@@ -3266,17 +3271,17 @@ async function servePhotoPage(photoId, env) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${title} | Amit Erez Photography</title>
-  <meta name="description" content="${desc}" />
+  <title>${safeTitle} | Amit Erez Photography</title>
+  <meta name="description" content="${safeDesc}" />
   <meta property="og:site_name" content="Amit Erez Photography" />
-  <meta property="og:title" content="${title} | Amit Erez Photography" />
+  <meta property="og:title" content="${safeTitle} | Amit Erez Photography" />
   <meta property="og:description" content="Fine art digital photography print — instant download after purchase. Nature, macro & Israel landscapes by Amit Erez." />
   <meta property="og:type" content="og:product" />
   <meta property="og:url" content="${pageUrl}" />
   <meta property="og:image" content="${imageUrl}" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="${title}" />
+  <meta property="og:image:alt" content="${safeTitle}" />
   <meta property="og:locale" content="en_US" />
   <meta property="product:price:amount" content="5.00" />
   <meta property="product:price:currency" content="USD" />
@@ -3285,10 +3290,10 @@ async function servePhotoPage(photoId, env) {
   <meta property="product:brand" content="Amit Erez Photography" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@amite" />
-  <meta name="twitter:title" content="${title} | Amit Erez Photography" />
-  <meta name="twitter:description" content="${desc}" />
+  <meta name="twitter:title" content="${safeTitle} | Amit Erez Photography" />
+  <meta name="twitter:description" content="${safeDesc}" />
   <meta name="twitter:image" content="${imageUrl}" />
-  <meta name="twitter:image:alt" content="${title}" />
+  <meta name="twitter:image:alt" content="${safeTitle}" />
   <meta name="pinterest-rich-pin" content="true" />
   <link rel="canonical" href="${pageUrl}" />
   <script type="application/ld+json">${schema}</script>
@@ -3338,12 +3343,12 @@ async function servePhotoPage(photoId, env) {
   <a class="back" href="https://amitphotos.com">← חזרה לגלריה</a>
   <main>
   <div class="photo-wrap">
-    <img src="${imageUrl}" alt="${title}" loading="lazy" />
+    <img src="${imageUrl}" alt="${safeTitle}" loading="lazy" />
   </div>
   <div class="info">
-    <h1>${title}</h1>
-    ${category ? `<p class="category"><a href="https://amitphotos.com/category/${encodeURIComponent(category)}" class="cat-link">← כל תמונות ${category}</a></p>` : ''}
-    ${desc ? `<p class="desc">${desc}</p>` : ''}
+    <h1>${safeTitle}</h1>
+    ${category ? `<p class="category"><a href="https://amitphotos.com/category/${encodeURIComponent(category)}" class="cat-link">← כל תמונות ${safeCategory}</a></p>` : ''}
+    ${desc ? `<p class="desc">${safeDesc}</p>` : ''}
     <a class="buy" href="https://amitphotos.com/#photo-${photoId}">לרכישת התמונה</a>
   </div>
   ${(() => {
@@ -3391,11 +3396,11 @@ async function servePhotoPage(photoId, env) {
   })()}
   ${relatedPhotos.length ? `
   <div class="related">
-    <h2>תמונות נוספות מ${category}</h2>
+    <h2>תמונות נוספות מ${safeCategory}</h2>
     <div class="rel-grid">
       ${relatedPhotos.map(r => {
         const rImg = (r.thumbnail||'').startsWith('/') ? `https://amitphotos.com${r.thumbnail}` : r.thumbnail||'';
-        return `<a href="https://amitphotos.com/photo/${r.id}"><img src="${rImg}" alt="${r.title||''}" loading="lazy" /></a>`;
+        return `<a href="https://amitphotos.com/photo/${r.id}"><img src="${escXml(rImg)}" alt="${escXml(r.title||'')}" loading="lazy" /></a>`;
       }).join('')}
     </div>
   </div>` : ''}
@@ -3427,6 +3432,10 @@ async function handleCategoryPage(category, env) {
   const pageTitle = `צילומי ${category} | עמית ארז`;
   const pageDesc = `${photos.length} תמונות צילום מ${category} מאת הצלם עמית ארז. כל התמונות זמינות לרכישה ולהורדה דיגיטלית.`;
   const ogImage = photos[0]?.thumbnail?.startsWith('/') ? `${base}${photos[0].thumbnail}` : photos[0]?.thumbnail || '';
+  // pageTitle/pageDesc/category גולמיים כאן זה בסדר (JSON.stringify עושה escaping ל-JSON בעצמו) —
+  // אבל חייבים escXml() בכל מקום שבו הם מוכנסים ל-HTML למטה (כמו ב-h1, שכבר היה עם escXml)
+  const safePageTitle = escXml(pageTitle);
+  const safePageDesc = escXml(pageDesc);
 
   const schema = JSON.stringify({
     "@context": "https://schema.org",
@@ -3442,7 +3451,7 @@ async function handleCategoryPage(category, env) {
       "url": `${base}/photo/${p.id}`,
       "contentUrl": p.thumbnail?.startsWith('/') ? `${base}${p.thumbnail}` : p.thumbnail,
     })),
-  });
+  }).replace(/</g, '\\u003c'); // מונע פריצה מ-<script> אם title/category מכילים "</script>"
 
   const cards = photos.map(p => {
     const img = p.thumbnail?.startsWith('/') ? `${base}${p.thumbnail}` : p.thumbnail || '';
@@ -3458,18 +3467,18 @@ async function handleCategoryPage(category, env) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${pageTitle}</title>
-  <meta name="description" content="${pageDesc}" />
+  <title>${safePageTitle}</title>
+  <meta name="description" content="${safePageDesc}" />
   <meta property="og:site_name" content="עמית ארז צילום" />
-  <meta property="og:title" content="${pageTitle}" />
-  <meta property="og:description" content="${pageDesc}" />
+  <meta property="og:title" content="${safePageTitle}" />
+  <meta property="og:description" content="${safePageDesc}" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="${pageUrl}" />
   ${ogImage ? `<meta property="og:image" content="${ogImage}" /><meta property="og:image:alt" content="${escXml(category)}" />` : ''}
   <meta property="og:locale" content="he_IL" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="${pageTitle}" />
-  <meta name="twitter:description" content="${pageDesc}" />
+  <meta name="twitter:title" content="${safePageTitle}" />
+  <meta name="twitter:description" content="${safePageDesc}" />
   ${ogImage ? `<meta name="twitter:image" content="${ogImage}" />` : ''}
   <link rel="canonical" href="${pageUrl}" />
   <script type="application/ld+json">${schema}</script>
