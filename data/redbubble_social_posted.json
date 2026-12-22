@@ -14,6 +14,7 @@
     "5f37485e-62a6-42e4-ad68-a4d904582296",
     "aca2de8a-0836-448a-a61d-45bead7fb4ed",
     "b3f57dc5-4031-43ab-98c0-c206978a349d",
+    "ba7677aa-989c-419e-8086-9eeef32a9650",
     "beae84e1-9b0c-4397-b68c-03bb7c6e072c",
     "ddcf485f-f09e-42e4-93db-c508691b952e",
     "e3fe43d4-4b6b-486a-8e82-8c887b2b36e1",
@@ -42,6 +43,10 @@
     "1TnVzi2L8ZLCBh0c_NMRf6MCipgw-oDsG": {
       "product_url": "https://www.redbubble.com/i/framed-print/Crystal-Glass-Rows-Abstract-Light-Reflections-by-erezphoto/182034063/lmvc",
       "caption": "I photographed these glasses in blue and gold, waiting for the exact moment when the light slipped through the glass and scattered into these delicate reflections. I chose this abstract arrangement because it turns something so ordinary into a quiet play of color and shimmer. It's now available as a Framed Print, ready to bring that glow into your space."
+    },
+    "ba7677aa-989c-419e-8086-9eeef32a9650": {
+      "product_url": "https://www.redbubble.com/i/tote-bag/Purple-Anemone-by-erezphoto/181991814/xd4m",
+      "caption": "I waited quietly for this purple anemone to open, until its heart revealed a tiny universe — a mysterious violet circle crowned by dark stamens against soft, pale petals. I chose this macro moment because it holds a kind of stillness I rarely find out in the field. It's now available as a Tote Bag, so you can carry a little piece of that quiet wonder with you every day."
     }
   },
   "deliveries": {
@@ -133,6 +138,24 @@
       "pinterest": {
         "post_id": "512636370109998168",
         "published_at": "2026-12-16T04:43:05.137429+00:00"
+      }
+    },
+    "ba7677aa-989c-419e-8086-9eeef32a9650": {
+      "instagram": {
+        "post_id": "17964003753290688",
+        "published_at": "2026-12-22T17:28:23.082940+00:00"
+      },
+      "facebook": {
+        "post_id": "1491719746447529",
+        "published_at": "2026-12-22T17:28:27.551012+00:00"
+      },
+      "threads": {
+        "post_id": "17947290525396886",
+        "published_at": "2026-12-22T17:28:41.356158+00:00"
+      },
+      "pinterest": {
+        "post_id": "512636370110040287",
+        "published_at": "2026-12-22T17:28:47.083192+00:00"
       }
     }
   }
