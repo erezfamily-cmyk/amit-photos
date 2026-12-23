@@ -63,6 +63,8 @@ export {
   handlePrintOrderComplete,
   handlePrintWebhook,
   handleDownload,
+  handlePrintUploadCrop,
+  servePhoto,
 };
 
 const SEC_HEADERS = {
@@ -2458,7 +2460,15 @@ async function handlePrintOrderComplete(request, env) {
   const photo = await env.DB.prepare('SELECT url FROM photos WHERE id=?').bind(photoId).first();
   if (!photo) return jsonRes({ error: 'תמונה לא נמצאה' }, 404, request);
   const originalUrl = photo.url.startsWith('http') ? photo.url : `${origin}${photo.url}`;
-  const photoUrl = address.cropUrl || originalUrl;
+  // cropUrl מגיע מהלקוח — מקבלים רק חיתוך שהאתר עצמו שמר
+  let cropUrl = null;
+  if (typeof address.cropUrl === 'string') {
+    try {
+      const u = new URL(address.cropUrl);
+      if (u.origin === origin && CROP_URL_RE.test(u.pathname) && !u.search && !u.hash) cropUrl = u.href;
+    } catch (_) {}
+  }
+  const photoUrl = cropUrl || originalUrl;
 
   // Resolve product entry
   const typeEntry = Object.values(PRINT_CATALOG).find(t => t.sizes.some(s => s.sku === sku));
@@ -3634,6 +3644,7 @@ async function servePhoto(key, env, request) {
       'Content-Type': object.httpMetadata?.contentType || 'image/jpeg',
       'Cache-Control': 'public, max-age=31536000, immutable',
       'Access-Control-Allow-Origin': '*',
+      'X-Content-Type-Options': 'nosniff',
     },
   });
 }
@@ -3662,10 +3673,54 @@ async function handleImageProxy(request, env) {
   });
 }
 
+// העלאת חיתוך להדפסה — נקודת קצה ציבורית שכותבת ל-R2 ומחזירה כתובת קבועה באתר.
+// הקורא היחיד הוא תהליך ההזמנה בגלריה, ולכן היא סגורה כשהרכישות כבויות,
+// ומקבלת רק JPEG אמיתי, בגודל סביר, ובכמות מוגבלת לכל IP.
+const CROP_UPLOAD_MAX_BYTES = 25 * 1024 * 1024;
+const CROP_UPLOAD_MAX_PER_HOUR = 10;
+const CROP_URL_RE = /^\/photos\/crop-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/;
+
+function isJpeg(bytes) {
+  return bytes.length >= 4 && bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF;
+}
+
 async function handlePrintUploadCrop(request, env) {
   if (request.method !== 'POST') return jsonRes({ error: 'method not allowed' }, 405, request);
+  if (!paymentsEnabled(env)) return paymentsDisabledResponse(request);
+
+  const declared = parseInt(request.headers.get('Content-Length') || '0', 10);
+  if (declared > CROP_UPLOAD_MAX_BYTES) return jsonRes({ error: 'קובץ גדול מדי' }, 413, request);
+
+  // הגבלת קצב לכל IP — אותו דפוס כמו login_attempts / reset_attempts
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const now = new Date();
+  try {
+    await env.DB.prepare(
+      'CREATE TABLE IF NOT EXISTS crop_upload_attempts (ip TEXT PRIMARY KEY, count INTEGER, first_attempt TEXT)'
+    ).run();
+    const row = await env.DB.prepare('SELECT count, first_attempt FROM crop_upload_attempts WHERE ip=?').bind(ip).first();
+    if (row && (now - new Date(row.first_attempt)) < 3600 * 1000) {
+      if (row.count >= CROP_UPLOAD_MAX_PER_HOUR) {
+        return jsonRes({ error: 'יותר מדי העלאות. נסה שוב מאוחר יותר.' }, 429, request);
+      }
+      await env.DB.prepare('UPDATE crop_upload_attempts SET count=count+1 WHERE ip=?').bind(ip).run();
+    } else {
+      await env.DB.prepare(
+        `INSERT INTO crop_upload_attempts (ip, count, first_attempt) VALUES (?,1,?)
+         ON CONFLICT(ip) DO UPDATE SET count=1, first_attempt=excluded.first_attempt`
+      ).bind(ip, now.toISOString()).run();
+    }
+  } catch (_) {
+    // בלי D1 אין הגבלת קצב — עדיף לסרב מאשר לפתוח
+    return jsonRes({ error: 'שירות לא זמין' }, 503, request);
+  }
+
   const body = await request.arrayBuffer().catch(() => null);
   if (!body || !body.byteLength) return jsonRes({ error: 'גוף ריק' }, 400, request);
+  if (body.byteLength > CROP_UPLOAD_MAX_BYTES) return jsonRes({ error: 'קובץ גדול מדי' }, 413, request);
+  if (!isJpeg(new Uint8Array(body, 0, Math.min(4, body.byteLength)))) {
+    return jsonRes({ error: 'רק JPEG' }, 415, request);
+  }
   const key = `crop-${crypto.randomUUID()}.jpg`;
   await env.PHOTOS.put(key, body, { httpMetadata: { contentType: 'image/jpeg' } });
   const origin = new URL(request.url).origin;
