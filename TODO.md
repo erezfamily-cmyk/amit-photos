@@ -1,3 +1,28 @@
+## CURRENT STATUS — 2026-12-23 (supersedes the older lists below)
+
+Checked against GitHub `main` (`4849eaa`), open PRs and Actions runs. Unticked boxes further down are historical unless repeated here.
+
+### Payments — still blocked
+- [x] `PAYMENTS_ENABLED = "false"` in `wrangler.toml` for production and previews.
+- [x] Daily health check 2026-12-22 (run 51087455034): live `/api/payments-status` is not enabled, 4/4 checks passed.
+- [x] Node unit tests 550/550 (run on PR #262, 2026-12-21), including: create-order fail-closed, legacy PayPal endpoints retired, print orders blocked before Gelato/D1.
+
+### Open
+- [ ] PR #262 — HTML escaping on `/photo/{id}` and `/category/{name}`. Only the `amit-photos-paypal-sandbox` Workers build failed; check its Cloudflare log, then owner approval to merge.
+- [ ] Filter likely bot traffic in GA4: Singapore was 141/181 sessions (report 15.12) and 140/196 (report 21.12).
+- [ ] Decide on the homepage experience paths: 21 path clicks in the 2.11 report, 4 in total in the seven reports since.
+- [ ] Owner review in Admin: 592 photos scored 85 or below (before filtering decisions already made).
+- [ ] Decide whether to freeze or resume the payment drafts #155 (conflicts with `main`), #157, #173, #174. Legal and accounting review is needed before any launch.
+- [ ] Make `node-unit-tests` a required check on `main` (branch protection is off).
+- [ ] Refresh issue #177 and prune old branches (owner approval before deleting).
+- [ ] Owner iPhone check of the guides and the English version, if not done yet.
+
+### Closed since the last update
+- [x] #208 merged; #209 and #210 closed.
+- [x] Unbalanced `<div>` tags in `/camera/editing/` and `/camera/types/`.
+
+---
+
 ## UPDATE 2026-10-27 evening - design unification (see handoff.md top section)
 - [x] Cream-shell redesign merged and live for all 24 /camera/ guides + index (PRs #211-#220, CSS `guide-cream.css?v=9da5a29e`); emoji replaced by SVG; mobile nav auto-hide; pinned photo + controls on one screen for depth-of-field/histogram/white-balance.
 - [ ] Owner: iPhone check of a few guides (private tab) + English toggle; report with screenshot + URL.
