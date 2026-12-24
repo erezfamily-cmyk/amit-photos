@@ -1,0 +1,58 @@
+name: בדיקת כותרות ותיאורים (בלי כתיבה לאתר)
+
+# Haiku 5.5 checks every photo's title and category against the picture; Opus 5.5 proposes
+# Hebrew + English titles and descriptions for the weak ones. The result is a report (job
+# summary + artifact). No admin password or Cloudflare token is given to this job, so it
+# cannot change the site, D1 or the repo.
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit_photo_text.py'
+      - '.github/workflows/photo-text-audit.yml'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'כמה תמונות לבדוק (0 = כולן)'
+        default: '0'
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python setup
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: התקנת חבילות
+        run: pip install requests anthropic
+
+      - name: בדיקה והצעות
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.AMIT_PHOTO_AGENT }}
+          LIMIT: ${{ github.event.inputs.limit || '60' }}
+        run: python scripts/audit_photo_text.py --out photo-text-report --limit "$LIMIT"
+
+      - name: סיכום
+        if: always()
+        run: |
+          if [ -f photo-text-report/report.md ]; then
+            head -c 900000 photo-text-report/report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: שמירת הדוח
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: photo-text-report
+          path: photo-text-report/
+          retention-days: 30
