@@ -10,6 +10,14 @@ sys.path.insert(0, str(ROOT / "src"))
 import audit_photo_text as apt  # noqa: E402
 
 
+def png_bytes(w, h):
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (w, h), (200, 100, 50)).save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def photo(pid, title, category="ישראל", description="יש"):
     return {"id": pid, "title": title, "category": category, "description": description,
             "thumbnail": f"/photos/thumb/{pid}.webp"}
@@ -58,8 +66,9 @@ def test_markdown_escapes_cells_and_says_nothing_was_written():
     report = {
         "summary": {"audited": 1, "skipped_third_party": 0, "title_mismatch": 0,
                     "category_mismatch": 1, "proposals": 1, "errors": 0},
-        "audit": [{"id": "a", "title_fits": True, "category_fits": False,
+        "audit": [{"id": "a", "title_fits": True, "category_fits": False, "place_move": True,
                    "suggested_category": "איטליה", "note": "Ponte Vecchio"}],
+        "missing_thumbnails": ["a"],
         "proposals": [{"id": "a", "reasons": ["no description"], "title_he": "גשר | ישן",
                        "title_en": "Old <Bridge>", "description_he": "ד", "description_en": "d"}],
         "errors": [],
@@ -89,8 +98,9 @@ def test_requests_use_current_models_and_structured_output(monkeypatch):
     class FakeSession:
         def get(self, url, timeout):
             class R:
-                content = b"img"
-                headers = {"content-type": "image/webp"}
+                content = png_bytes(3000, 2000)
+                status_code = 200
+                headers = {"content-type": "image/png"}
                 def raise_for_status(self):
                     pass
             return R()
@@ -102,3 +112,32 @@ def test_requests_use_current_models_and_structured_output(monkeypatch):
     assert body["output_config"]["format"]["type"] == "json_schema"
     assert body["output_config"]["effort"] == "low"
     assert "temperature" not in body and "fallbacks" not in body.get("extra_body", {})
+
+
+def test_category_flags_count_only_moves_between_places():
+    cats = {"ספרד ואנדורה", "איטליה", "גרמניה", "פרחים וצמחים"}
+    flag = {"category_fits": False}
+    assert apt.place_move({**flag, "suggested_category": "איטליה"}, photo("a", "t", "ספרד ואנדורה"), cats)
+    assert not apt.place_move({**flag, "suggested_category": "פרחים וצמחים"}, photo("a", "t", "גרמניה"), cats)
+    assert not apt.place_move({**flag, "suggested_category": "דובאי"}, photo("a", "t", "גרמניה"), cats)  # not a category
+    assert not apt.place_move({**flag, "suggested_category": "גרמניה"}, photo("a", "t", "גרמניה"), cats)
+    assert not apt.place_move({"category_fits": True, "suggested_category": "איטליה"}, photo("a", "t", "גרמניה"), cats)
+
+
+def test_large_images_are_scaled_down_to_jpeg():
+    import io
+    from PIL import Image
+    out = apt.image_bytes(png_bytes(6000, 3000))
+    img = Image.open(io.BytesIO(out))
+    assert img.format == "JPEG" and max(img.size) == apt.MAX_SIDE
+
+
+def test_missing_thumbnail_is_its_own_error():
+    class R:
+        status_code = 404
+    class S:
+        def get(self, url, timeout):
+            return R()
+    import pytest
+    with pytest.raises(apt.ThumbMissing):
+        apt.image_block(photo("a", "t"), S())

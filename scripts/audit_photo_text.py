@@ -32,6 +32,8 @@ sys.path.insert(0, str(ROOT / "src"))
 import claude_api  # noqa: E402
 
 SITE = "https://amitphotos.com"
+SUBJECT_CATEGORIES = {"פרחים וצמחים", "בעלי חיים", "צילום מופשט", "מאקרו-צילומי תקריב", "טבע דומם",
+                      "שחור-לבן", "אומנות רחוב", "צילומי לילה", "פורטרטים"}
 SHARED_TITLE_MIN = 4  # a title on this many photos or more no longer tells them apart
 THIRD_PARTY_ART = ROOT / "data" / "third_party_art.json"
 
@@ -101,6 +103,16 @@ def weak_photos(photos, audit=None):
     return out
 
 
+def place_move(verdict, photo, categories):
+    """A category flag worth a look: from one place to another existing place (not country -> subject)."""
+    if not verdict or verdict.get("category_fits") is not False:
+        return False
+    current = (photo.get("category") or "").strip()
+    suggested = (verdict.get("suggested_category") or "").strip()
+    return (suggested in categories and suggested != current
+            and current not in SUBJECT_CATEGORIES and suggested not in SUBJECT_CATEGORIES)
+
+
 def parse_json(text):
     try:
         return json.loads(text)
@@ -118,14 +130,31 @@ def thumb_url(photo):
     return url if url.startswith("http") else SITE + url
 
 
+MAX_SIDE = 1024  # some "thumbnails" are full-size originals, over the API's size limits
+
+
+def image_bytes(raw):
+    """JPEG at most MAX_SIDE px on the long side, whatever the stored format and size."""
+    import io
+    from PIL import Image
+    img = Image.open(io.BytesIO(raw))
+    img.thumbnail((MAX_SIDE, MAX_SIDE))
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, format="JPEG", quality=85)
+    return buf.getvalue()
+
+
+class ThumbMissing(RuntimeError):
+    """The site serves no image at the photo's thumbnail address."""
+
+
 def image_block(photo, session):
     res = session.get(thumb_url(photo), timeout=30)
+    if res.status_code == 404:
+        raise ThumbMissing(thumb_url(photo))
     res.raise_for_status()
-    media_type = res.headers.get("content-type", "image/webp").split(";")[0]
-    if media_type not in ("image/webp", "image/jpeg", "image/png", "image/gif"):
-        media_type = "image/webp"
-    return {"type": "image", "source": {"type": "base64", "media_type": media_type,
-                                        "data": base64.standard_b64encode(res.content).decode()}}
+    return {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
+                                        "data": base64.standard_b64encode(image_bytes(res.content)).decode()}}
 
 
 def ask_json(client, model, schema, content, max_tokens, effort):
@@ -145,7 +174,8 @@ def audit_one(client, session, photo, categories):
         f"All categories: {', '.join(sorted(categories))}\n\n"
         "title_fits: false only if the title clearly describes a different subject or place than "
         "the picture (a bridge title on a portrait, a river on a desert). A short or generic but "
-        "true title fits.\n"
+        "true title fits. A place name you cannot see confirmed is NOT a mismatch: the photographer "
+        "knows where he was. Only a place the picture contradicts is (a Thai dragon on a column of angels).\n"
         "category_fits: false only if the picture clearly belongs elsewhere (for example a "
         "landmark of another country). Country categories can hold any subject shot there. "
         "Architectural style, plants or light are not enough: only a recognisable landmark, a "
@@ -173,7 +203,8 @@ def propose_one(client, session, photo, reasons, siblings):
 - description_he: משפט או שניים בעברית (עד 140 תווים) על מה שרואים בפועל.
 - description_en: 1–2 משפטים באנגלית, אותו תוכן, טון אישי של צלם.
 
-כללים: מקום מותר לציין רק אם הוא כתוב בקטגוריה, בכותרת הנוכחית כשהיא מתאימה לתמונה, או נראה בתמונה עצמה (שלט, אתר מוכר).
+כללים: מקום שכתוב בכותרת הנוכחית (עיר, אזור, הרים) נשאר בכותרת החדשה, אלא אם התמונה סותרת אותו בבירור: הצלם יודע איפה צילם.
+מקום חדש מותר לציין רק אם הוא כתוב בקטגוריה או נראה בתמונה עצמה (שלט, אתר מוכר).
 אם אין ודאות לגבי עיר או אתר מסוים — תאר את הנושא, האור והאווירה בלי לנחש שם.
 שם מין של בעל חיים או צמח רק כשהוא ודאי מהתמונה (שרקרק, שקנאי, פרג); אחרת מילה כללית (פרפר, חיפושית, פרח)."""
     return ask_json(client, claude_api.MODEL, PROPOSAL_SCHEMA,
@@ -207,12 +238,13 @@ def render_markdown(report, photos_by_id):
         "",
         f"- נבדקו: {s['audited']} תמונות (Haiku 5.5) · דולגו כאמנות של אחרים: {s['skipped_third_party']}",
         f"- כותרת שלא מתאימה לתמונה: {s['title_mismatch']} · קטגוריה שגויה: {s['category_mismatch']}",
-        f"- הצעות חדשות (Opus 5.5): {s['proposals']} · שגיאות: {s['errors']}",
+        f"- הצעות חדשות (Opus 5.5): {s['proposals']} · תמונה ממוזערת חסרה: {s.get('missing_thumbnails', 0)}"
+        f" · שגיאות: {s['errors']}",
         "",
         "**דבר לא נכתב לאתר.** החלה של הצעות היא צעד נפרד אחרי אישור.",
         "",
     ]
-    cats = [a for a in report["audit"] if a.get("category_fits") is False]
+    cats = [a for a in report["audit"] if a.get("place_move")]
     if cats:
         lines += ["### קטגוריה שנראית שגויה", "", "| תמונה | כותרת | קטגוריה | מוצע | למה |", "|---|---|---|---|---|"]
         for a in cats:
@@ -229,6 +261,11 @@ def render_markdown(report, photos_by_id):
                 f"| {thumb_cell(p)} | {esc(p.get('title'))}<br><sub>{esc(p.get('description'))[:90]}</sub> | "
                 f"**{esc(pr['title_he'])}**<br>{esc(pr['description_he'])} | "
                 f"**{esc(pr['title_en'])}**<br>{esc(pr['description_en'])} | {esc(', '.join(pr['reasons']))} |")
+        lines.append("")
+    missing = report.get("missing_thumbnails") or []
+    if missing:
+        lines += ["### תמונות שהתמונה הממוזערת שלהן חסרה באתר (404)", ""]
+        lines += [f"- [{esc(photos_by_id[m].get('title'))}]({SITE}/photo/{m}) `{esc(m)}`" for m in missing]
         lines.append("")
     if report["errors"]:
         lines += ["<details><summary>שגיאות</summary>", ""]
@@ -267,13 +304,15 @@ def main(argv=None):
         if err:
             errors.append({"id": photo["id"], "step": "audit", "error": err})
         else:
-            audit[photo["id"]] = {"id": photo["id"], **verdict}
+            audit[photo["id"]] = {"id": photo["id"], **verdict,
+                                  "place_move": place_move(verdict, photo, categories)}
+    missing = sorted(e["id"] for e in errors if e["error"].startswith("ThumbMissing"))
     print(f"audit: {len(audit)} ok, {len(errors)} errors", flush=True)
 
     # Weakness is judged against the whole gallery (shared titles), then limited to the audited pool.
     pool_ids = {p["id"] for p in pool}
     weak = {pid: r for pid, r in weak_photos([p for p in photos if p["id"] not in skip], audit).items()
-            if pid in pool_ids}
+            if pid in pool_ids and pid not in missing}
     titles_by_cat = {}
     for p in photos:
         titles_by_cat.setdefault(p.get("category"), []).append(p.get("title") or "")
@@ -297,12 +336,14 @@ def main(argv=None):
             "audited": len(audit),
             "skipped_third_party": len([p for p in photos if p.get("id") in skip]),
             "title_mismatch": sum(1 for a in audit.values() if a.get("title_fits") is False),
-            "category_mismatch": sum(1 for a in audit.values() if a.get("category_fits") is False),
+            "category_mismatch": sum(1 for a in audit.values() if a.get("place_move")),
+            "missing_thumbnails": len(missing),
             "proposals": len(proposals),
             "errors": len(errors),
         },
         "audit": sorted(audit.values(), key=lambda a: a["id"]),
         "proposals": proposals,
+        "missing_thumbnails": missing,
         "errors": errors,
     }
     (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
