@@ -88,25 +88,25 @@
     },
     {
       "workflow": "redbubble-social-post.yml",
-      "cron": ["0 10 * * 2"],
+      "cron": [],
       "day": "שלישי",
-      "time": "12:00 חורף / 13:00 קיץ",
+      "time": "מושהה עד פתיחת המכירה",
       "platform": "Instagram · Facebook · Threads · Pinterest",
       "channels": ["Instagram", "Facebook", "Threads", "Pinterest"],
       "posts_per_run": {"Instagram": 1, "Facebook": 1, "Threads": 1, "Pinterest": 1},
       "content": "מוצר Redbubble",
-      "status": "מתוזמן"
+      "status": "מושהה"
     },
     {
       "workflow": "zazzle-social-post.yml",
-      "cron": ["0 10 * * 5"],
+      "cron": [],
       "day": "שישי",
-      "time": "12:00 חורף / 13:00 קיץ",
+      "time": "מושהה עד פתיחת המכירה",
       "platform": "Instagram · Facebook · Threads · Pinterest",
       "channels": ["Instagram", "Facebook", "Threads", "Pinterest"],
       "posts_per_run": {"Instagram": 1, "Facebook": 1, "Threads": 1, "Pinterest": 1},
       "content": "מוצר Zazzle",
-      "status": "מתוזמן"
+      "status": "מושהה"
     },
     {
       "workflow": "youtube-post.yml",
