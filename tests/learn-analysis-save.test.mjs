@@ -403,7 +403,7 @@ test('candidates: admin only; screens unanalysed photos and returns only clear c
     assert.equal(body.screened, 5);
     assert.deepEqual(body.candidates.map(c => [c.rule, c.clarity]), [['leading_lines', 0.95], ['framing', 0.82]], 'below 0.7, null rule and unparsable answers are dropped; sorted by clarity');
     assert.ok(body.candidates.every(c => c.photo_id.startsWith('Cand') && c.title && c.thumbnail && c.reason));
-    assert.ok(net.seen.every(b => b.model === 'claude-opus-4-8'), 'screening uses the same model as the analysis');
+    assert.ok(net.seen.every(b => b.model === 'claude-opus-5-5'), 'screening uses the same model as the analysis');
     assert.equal(net.seen.length, 5);
     assert.deepEqual(rows(sqlite).map(r => r.photo_id), [PHOTO], 'nothing is saved');
   } finally { net.restore(); }
@@ -501,7 +501,7 @@ function fakeToolClaude(replies) {
       seen.push(body);
       const reply = queue.shift();
       if (typeof reply === 'number') return new Response('busy', { status: reply });
-      return Response.json({ content: [{ type: 'tool_use', name: body.tool_choice?.name, input: reply }] });
+      return Response.json({ content: [{ type: 'tool_use', name: body.tools?.[0]?.name, input: reply }] });
     }
     return new Response('nf', { status: 404 });
   };
@@ -523,7 +523,7 @@ test('generate: the model answers through the forced tool; quotes inside Hebrew 
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.equal(body.composition_html, toolAnalysis.composition_html);
-    assert.equal(net.seen[0].tool_choice.name, 'photo_analysis');
+    assert.deepEqual(net.seen[0].tool_choice, { type: 'auto' }, 'current models reject a forced tool_choice');
     assert.equal(net.seen[0].tools[0].name, 'photo_analysis');
     assert.ok(net.seen[0].tools[0].input_schema.properties.composition_rule.enum.includes('rule_of_thirds'));
   } finally { net.restore(); }
@@ -566,7 +566,7 @@ test('verify, revise and the screening all use their own forced tool', async () 
     assert.equal((await call(env, '/api/analyses/revise', reviseBody())).status, 200);
     const cands = await (await call(env, '/api/analyses/candidates', { count: 1, pool: 1 })).json();
     assert.equal(cands.candidates.length >= 0, true);
-    assert.deepEqual(net.seen.map(b => b.tool_choice.name), ['claim_check', 'revised_analysis', 'rule_screen'].slice(0, net.seen.length));
+    assert.deepEqual(net.seen.map(b => b.tools[0].name), ['claim_check', 'revised_analysis', 'rule_screen'].slice(0, net.seen.length));
   } finally { net.restore(); }
 });
 
@@ -592,7 +592,7 @@ test('tool answers whose array fields come back as JSON strings are parsed back 
   try {
     const res = await call(env, '/api/analyses/verify', verifyBody());
     assert.equal(res.status, 502);
-    assert.deepEqual(await res.json(), { error: 'VERIFY_EMPTY', detail: 'claude-sonnet-4-6: claims was an empty array' });
+    assert.deepEqual(await res.json(), { error: 'VERIFY_EMPTY', detail: 'claude-sonnet-5-5: claims was an empty array' });
     assert.equal(net.seen.length, 2, 'the empty answer was retried once on the fallback model');
   } finally { net.restore(); }
 });
@@ -607,8 +607,8 @@ test('verify: an empty answer from the learn model is retried once on the fallba
     const res = await call(env, '/api/analyses/verify', verifyBody());
     assert.equal(res.status, 200);
     assert.equal((await res.json()).claims.length, 1);
-    assert.deepEqual(net.seen.map(b => b.model), ['claude-opus-4-8', 'claude-sonnet-4-6']);
-    assert.ok(net.seen.every(b => b.tool_choice.name === 'claim_check'));
+    assert.deepEqual(net.seen.map(b => b.model), ['claude-opus-5-5', 'claude-sonnet-5-5']);
+    assert.ok(net.seen.every(b => b.tools[0].name === 'claim_check'));
   } finally { net.restore(); }
   const one = setup();
   const ok = fakeToolClaude([{ claims: [{ claim: 'x', verdict: 'supported', reason: 'r' }], rule_fits: true, rule_reason: 'r' }]);
@@ -635,7 +635,7 @@ test('an answer cut off by the token limit is reported, and an analysis without 
   let env = setup().env;
   const original = globalThis.fetch;
   globalThis.fetch = async (url, options = {}) => String(url).startsWith('https://api.anthropic.com/')
-    ? Response.json({ stop_reason: 'max_tokens', content: [{ type: 'tool_use', name: JSON.parse(options.body).tool_choice.name, input: { composition_rule: 'framing' } }] })
+    ? Response.json({ stop_reason: 'max_tokens', content: [{ type: 'tool_use', name: JSON.parse(options.body).tools[0].name, input: { composition_rule: 'framing' } }] })
     : new Response('nf', { status: 404 });
   try {
     const res = await call(env, '/api/analyses/generate', { photo_id: PHOTO, dry_run: true });
@@ -660,7 +660,55 @@ test('the learn calls ask for enough tokens for Hebrew text', async () => {
     await call(env, '/api/analyses/verify', verifyBody());
     await call(env, '/api/analyses/revise', reviseBody());
     await call(env, '/api/analyses/candidates', { count: 1, pool: 1 });
-    const byTool = Object.fromEntries(net.seen.map(b => [b.tool_choice.name, b.max_tokens]));
+    const byTool = Object.fromEntries(net.seen.map(b => [b.tools[0].name, b.max_tokens]));
     assert.ok(byTool.photo_analysis >= 4000 && byTool.revised_analysis >= 4000 && byTool.claim_check >= 3000, JSON.stringify(byTool));
   } finally { net.restore(); }
+});
+
+test('current models: the tool is offered with tool_choice auto and asked for in the prompt; effort, thinking room and fallback are set', async () => {
+  const { env } = setup();
+  const original = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (url, options = {}) => {
+    if (!String(url).startsWith('https://api.anthropic.com/')) return new Response('nf', { status: 404 });
+    seen.push({ body: JSON.parse(options.body), headers: options.headers });
+    return Response.json({ content: [{ type: 'thinking', thinking: '' }, { type: 'tool_use', name: 'photo_analysis', input: toolAnalysis }] });
+  };
+  try {
+    const res = await call(env, '/api/analyses/generate', { photo_id: PHOTO, dry_run: true });
+    assert.equal(res.status, 200, 'a thinking block before the tool call is skipped');
+    const { body, headers } = seen[0];
+    assert.equal(body.model, 'claude-opus-5-5');
+    assert.deepEqual(body.tool_choice, { type: 'auto' });
+    assert.ok(body.messages.at(-1).content.at(-1).text.includes('photo_analysis'), 'the prompt names the tool');
+    assert.equal(body.output_config.effort, 'medium');
+    assert.equal(body.max_tokens, 4096 + 8000, 'room for thinking on top of the reply budget');
+    assert.equal(body.fallbacks, 'default');
+    assert.equal(headers['anthropic-beta'], 'server-side-fallback-2026-07-01');
+    for (const key of ['temperature', 'top_p', 'top_k']) assert.ok(!(key in body), key);
+  } finally { globalThis.fetch = original; }
+});
+
+test('current models: an answer with neither the tool call nor text is asked once more; a refusal is a 502', async () => {
+  let env = setup().env;
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async url => {
+    if (!String(url).startsWith('https://api.anthropic.com/')) return new Response('nf', { status: 404 });
+    calls += 1;
+    return Response.json(calls === 1
+      ? { stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }] }
+      : { content: [{ type: 'tool_use', name: 'photo_analysis', input: toolAnalysis }] });
+  };
+  try {
+    assert.equal((await call(env, '/api/analyses/generate', { photo_id: PHOTO, dry_run: true })).status, 200);
+    assert.equal(calls, 2);
+  } finally { globalThis.fetch = original; }
+  env = setup().env;
+  globalThis.fetch = async url => String(url).startsWith('https://api.anthropic.com/')
+    ? Response.json({ stop_reason: 'refusal', stop_details: { category: 'general_harms' }, content: [] })
+    : new Response('nf', { status: 404 });
+  try {
+    assert.equal((await call(env, '/api/analyses/generate', { photo_id: PHOTO, dry_run: true })).status, 502);
+  } finally { globalThis.fetch = original; }
 });
