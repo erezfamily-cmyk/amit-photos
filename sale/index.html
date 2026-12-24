@@ -77,12 +77,12 @@ body { font-family: 'Heebo', sans-serif; background: var(--bg); color: var(--tex
   .photo-grid { grid-template-columns: repeat(3, 1fr); }
 }
 </style>
-<script src="/assets/js/nav.js?v=4c393e71" defer></script>
-<link rel="stylesheet" href="/assets/css/sales-mode.css?v=1">
+<script src="/assets/js/nav.js?v=63276edf" defer></script>
+<link rel="stylesheet" href="/assets/css/sales-mode.css?v=810c59f4">
 </head>
 <body>
 
-<!-- shown instead of the sale while sales are closed (assets/css/sales-mode.css) -->
+<!-- shown instead of the sale while sales are closed (see sales-mode.css) -->
 <div class="sale-banner presale-only">
   <div class="sale-title" id="p-title" role="heading" aria-level="1">ההדפסים ייפתחו בקרוב</div>
   <div class="sale-sub" id="p-sub">עדיין אין מבצעים או רכישות באתר. הצטרפו לרשימת ההמתנה ותהיו הראשונים לדעת כשההדפסים והקבצים לשימוש אישי ייפתחו.</div>
@@ -110,7 +110,7 @@ body { font-family: 'Heebo', sans-serif; background: var(--bg); color: var(--tex
 
 <div class="sale-footer">
   <a id="s-back" href="https://amitphotos.com/#gallery" rel="noopener noreferrer">← לגלריה המלאה</a>
-  <a href="https://amitphotos.com/#contact" style="display:block;margin-top:.35rem" rel="noopener noreferrer">📩 צור קשר</a>
+  <a id="s-contact" href="https://amitphotos.com/#contact" style="display:block;margin-top:.35rem" rel="noopener noreferrer">📩 צור קשר</a>
 </div>
 
 <script>
@@ -127,6 +127,7 @@ const LABELS = {
     from: 'החל מ ',
     badge: '20% הנחה',
     back: '← לגלריה המלאה',
+    contact: '📩 צור קשר',
     presaleTitle: 'ההדפסים ייפתחו בקרוב',
     presaleSub: 'עדיין אין מבצעים או רכישות באתר. הצטרפו לרשימת ההמתנה ותהיו הראשונים לדעת כשההדפסים והקבצים לשימוש אישי ייפתחו.',
     presaleCta: 'הצטרפו לרשימת ההמתנה ←'
@@ -143,6 +144,7 @@ const LABELS = {
     from: 'from ',
     badge: '20% off',
     back: '← Back to Gallery',
+    contact: '📩 Contact',
     presaleTitle: 'Prints are coming soon',
     presaleSub: 'There are no sales or purchases on the site yet. Join the waiting list to be the first to know when prints and personal-use files open.',
     presaleCta: 'Join the waiting list →'
@@ -164,9 +166,12 @@ function applyLang(lang) {
   document.getElementById('cd-mins-lbl').textContent = L.minsLbl;
   document.getElementById('s-note').textContent = L.note;
   document.getElementById('s-back').textContent = L.back;
-  document.getElementById('p-title').textContent = L.presaleTitle;
-  document.getElementById('p-sub').textContent = L.presaleSub;
-  document.getElementById('p-cta').textContent = L.presaleCta;
+  const contact = document.getElementById('s-contact');
+  if (contact) contact.textContent = L.contact;
+  for (const [id, key] of [['p-title', 'presaleTitle'], ['p-sub', 'presaleSub'], ['p-cta', 'presaleCta']]) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = L[key];
+  }
   const loading = document.getElementById('loading');
   if (loading.style.display !== 'none') loading.textContent = L.loading;
   const empty = document.getElementById('empty');

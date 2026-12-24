@@ -336,6 +336,12 @@ body[data-payments-state="enabled"] .payments-disabled-only {
   line-height: 1.6;
   text-wrap: balance;
 }
+.hero-payment-note a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 .hero-actions {
   display: flex;

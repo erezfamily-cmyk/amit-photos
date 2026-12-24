@@ -11,6 +11,15 @@
     document.head.appendChild(analyticsScript);
   }
 
+  // The sales switch (sales-mode.css) hides the nav's sale/purchase items while sales are
+  // closed. Static pages link it in <head>; a page without it (e.g. one rendered by the Worker) gets it here.
+  if (!document.querySelector('link[href*="sales-mode.css"]')) {
+    const salesMode = document.createElement('link');
+    salesMode.rel = 'stylesheet';
+    salesMode.href = '/assets/css/sales-mode.css?v=810c59f4';
+    document.head.appendChild(salesMode);
+  }
+
   // ── Wrap existing page content in <main> (a11y landmark) ─────────────────────
   // חייב לרוץ לפני הזרקת ה-nav/footer/strip כדי שהם יישארו מחוץ ל-main
   (function wrapMain() {
@@ -226,10 +235,10 @@ nav#main-nav .nav-hamburger.open span:nth-child(3) { transform: translateY(-7px)
 </a>
 <ul class="nav-links" id="main-nav-links">
   <li><a href="${a('#gallery')}" data-i18n="nav.gallery" data-analytics-event="nav_click" data-analytics-label="gallery">גלריה</a></li>
-  <li><a href="${a('#gallery')}" id="nav-sale" data-i18n="nav.sale" data-analytics-event="nav_click" data-analytics-label="sale">מבצע</a></li>
+  <li class="sales-only"><a href="${a('#gallery')}" id="nav-sale" data-i18n="nav.sale" data-analytics-event="nav_click" data-analytics-label="sale">מבצע</a></li>
   <li><a href="/camera/" data-i18n="nav.camera" data-analytics-event="nav_click" data-analytics-label="camera">למד לצלם</a></li>
   <li><a href="/locations/" data-i18n="nav.locations" data-analytics-event="nav_click" data-analytics-label="locations">מקומות לצילום</a></li>
-  <li><a href="${a('#how-to-buy')}" data-i18n="nav.how-to-buy" data-analytics-event="nav_click" data-analytics-label="purchase_info">רכישה</a></li>
+  <li class="sales-only"><a href="${a('#how-to-buy')}" data-i18n="nav.how-to-buy" data-analytics-event="nav_click" data-analytics-label="purchase_info">רכישה</a></li>
   <li><a href="/newsletter/" data-i18n="nav.newsletter" data-analytics-event="nav_click" data-analytics-label="newsletter">ניוזלטר</a></li>
   <li><a href="${a('#contact')}" data-i18n="nav.contact" data-analytics-event="nav_click" data-analytics-label="contact">צור קשר</a></li>
   <li class="nav-more">

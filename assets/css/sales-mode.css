@@ -10,6 +10,7 @@
    (PayPal checkout has its own, separate gate: PAYMENTS_ENABLED on the server.)
    ============================================================================================ */
 .sales-only,
+#nav-sale,
 .filter-btn-sale,
 .gallery-sale-badge,
 .gallery-item-price {
