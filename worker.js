@@ -8975,7 +8975,16 @@ function welcomeEmail2(sub, en) {
   };
 }
 
-function welcomeEmail3(sub, en) {
+// salesOpen = paymentsEnabled(env): while sales are closed the email must not offer prints.
+function welcomeEmail3(sub, en, salesOpen = false) {
+  const gallery = '<a href="https://amitphotos.com" style="color:#c8a96e">';
+  const printNote = en
+    ? (salesOpen
+      ? `And if a photo ever catches your eye — every piece in the ${gallery}gallery</a> is available as a print, shipped from a local printer near you.`
+      : `Prints and personal-use files are coming soon. If a photo in the ${gallery}gallery</a> catches your eye, you'll hear about it here first.`)
+    : (salesOpen
+      ? `ואם תמונה תופסת לך את העין — כל תמונה ב${gallery}גלריה</a> זמינה כהדפס איכותי עם משלוח.`
+      : `הדפסים וקבצים לשימוש אישי ייפתחו בקרוב. אם תמונה ב${gallery}גלריה</a> תופסת לך את העין, כאן תשמע על זה ראשון.`);
   const socials = `<div style="text-align:center;margin:1.2rem 0">
     <a href="https://www.instagram.com/amite" style="color:#c8a96e;text-decoration:none;margin:0 .6rem;font-weight:700">Instagram</a> ·
     <a href="https://www.threads.com/@amite" style="color:#c8a96e;text-decoration:none;margin:0 .6rem;font-weight:700">Threads</a> ·
@@ -8988,12 +8997,12 @@ function welcomeEmail3(sub, en) {
        <p style="color:#ccc">Hi${safeName ? ' ' + safeName : ''}, I'm Amit — an Israeli photographer. Everything on the site, from Tanzania to night skies, was shot on real trips with a lot of patience (and a lot of deleted frames).</p>
        <p style="color:#ccc">Between newsletters, I share new photos, locations and behind-the-scenes on social — that's where things happen first:</p>
        ${socials}
-       <p style="color:#aaa;font-size:.9rem">And if a photo ever catches your eye — every piece in the <a href="https://amitphotos.com" style="color:#c8a96e">gallery</a> is available as a print, shipped from a local printer near you.</p>`
+       <p style="color:#aaa;font-size:.9rem">${printNote}</p>`
     : `<h3>מאחורי העדשה 👋</h3>
        <p style="color:#ccc">היי${safeName ? ' ' + safeName : ''}, אני עמית — צלם ישראלי. כל מה שבאתר, מטנזניה ועד שמי הלילה, צולם בטיולים אמיתיים עם המון סבלנות (והמון פריימים שנמחקו).</p>
        <p style="color:#ccc">בין ניוזלטר לניוזלטר אני משתף תמונות חדשות, מקומות לצילום ומאחורי הקלעים ברשתות — שם הדברים קורים קודם:</p>
        ${socials}
-       <p style="color:#aaa;font-size:.9rem">ואם תמונה תופסת לך את העין — כל תמונה ב<a href="https://amitphotos.com" style="color:#c8a96e">גלריה</a> זמינה כהדפס איכותי עם משלוח.</p>`;
+       <p style="color:#aaa;font-size:.9rem">${printNote}</p>`;
   return {
     subject: en ? 'Behind the lens — let\'s stay in touch 👋' : 'מאחורי העדשה — בוא נישאר בקשר 👋',
     html: welcomeEmailShell(inner, sub.id, en),
@@ -9025,7 +9034,7 @@ async function runWelcomeSequenceCron(env) {
       if (!nextStage) continue;
 
       const en = sub.lang === 'en';
-      const { subject, html } = nextStage === 2 ? welcomeEmail2(sub, en) : welcomeEmail3(sub, en);
+      const { subject, html } = nextStage === 2 ? welcomeEmail2(sub, en) : welcomeEmail3(sub, en, paymentsEnabled(env));
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
@@ -9040,7 +9049,18 @@ async function runWelcomeSequenceCron(env) {
     console.error('[welcome cron] error:', e.message);
   }
 }
-export { runWelcomeSequenceCron };
+export { runWelcomeSequenceCron, welcomeEmail3, pinterestDescriptionEn };
+
+// English pin text: the photo's own English description when it has one, and a print offer
+// only while sales are open (Pinterest pins outlive the moment they were posted).
+function pinterestDescriptionEn(photo, englishCategory, salesOpen) {
+  const own = String(photo.description_en || '').trim().split(/\n\n+/).filter(Boolean);
+  // description_en sometimes starts with a short heading line ("Street Art in London"): skip it.
+  const body = own.length > 1 && own[0].length < 60 ? own.slice(1).join(' ') : own.join(' ');
+  const lead = body ? body.slice(0, 300) : `Fine art photography by Israeli photographer Amit Erez.\n${englishCategory}.`;
+  const offer = salesOpen ? 'Available as high-quality prints at amitphotos.com.' : 'More at amitphotos.com.';
+  return `${lead}\n${offer}\n#photography #fineartphotography #israeliphotographer #amiterezphotography`;
+}
 
 async function runPinterestCronSync(env) {
   try {
@@ -9099,7 +9119,7 @@ async function runPinterestCronSync(env) {
           body: JSON.stringify({
             link: pinterestCampaignLink(photo.id),
             title: titleEn || `${englishCategory} | Amit Erez`,
-            description: `Fine art photography by Israeli photographer Amit Erez.\n${englishCategory}. Available as high-quality prints at amitphotos.com.\n#photography #fineartphotography #israeliphotographer #amiterezphotography`,
+            description: pinterestDescriptionEn(photo, englishCategory, paymentsEnabled(env)),
             board_id: boardIdEn,
             media_source: { source_type: 'image_url', url: toAbsolutePhotoUrl(photo.url) },
           }),
