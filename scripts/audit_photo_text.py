@@ -147,7 +147,9 @@ def audit_one(client, session, photo, categories):
         "the picture (a bridge title on a portrait, a river on a desert). A short or generic but "
         "true title fits.\n"
         "category_fits: false only if the picture clearly belongs elsewhere (for example a "
-        "landmark of another country). Country categories can hold any subject shot there.\n"
+        "landmark of another country). Country categories can hold any subject shot there. "
+        "Architectural style, plants or light are not enough: only a recognisable landmark, a "
+        "sign or an unmistakable feature counts.\n"
         "suggested_category: one name from the list when category_fits is false, else empty.\n"
         "note: under 15 words, in English, what you see that made you decide."
     )
@@ -172,7 +174,8 @@ def propose_one(client, session, photo, reasons, siblings):
 - description_en: 1–2 משפטים באנגלית, אותו תוכן, טון אישי של צלם.
 
 כללים: מקום מותר לציין רק אם הוא כתוב בקטגוריה, בכותרת הנוכחית כשהיא מתאימה לתמונה, או נראה בתמונה עצמה (שלט, אתר מוכר).
-אם אין ודאות לגבי עיר או אתר מסוים — תאר את הנושא, האור והאווירה בלי לנחש שם."""
+אם אין ודאות לגבי עיר או אתר מסוים — תאר את הנושא, האור והאווירה בלי לנחש שם.
+שם מין של בעל חיים או צמח רק כשהוא ודאי מהתמונה (שרקרק, שקנאי, פרג); אחרת מילה כללית (פרפר, חיפושית, פרח)."""
     return ask_json(client, claude_api.MODEL, PROPOSAL_SCHEMA,
                     [image_block(photo, session), {"type": "text", "text": prompt}], 600, "low")
 

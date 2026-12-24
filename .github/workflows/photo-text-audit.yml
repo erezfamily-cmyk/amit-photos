@@ -39,7 +39,7 @@ jobs:
       - name: בדיקה והצעות
         env:
           ANTHROPIC_API_KEY: ${{ secrets.AMIT_PHOTO_AGENT }}
-          LIMIT: ${{ github.event.inputs.limit || '60' }}
+          LIMIT: ${{ github.event.inputs.limit || '0' }}
         run: python scripts/audit_photo_text.py --out photo-text-report --limit "$LIMIT"
 
       - name: סיכום
