@@ -105,6 +105,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@400;500&family=Syne:wght@700;800&family=Heebo:wght@300;400;500;700&display=swap" rel="stylesheet" /></noscript>
 
   <link rel="stylesheet" href="assets/css/style.css?v=0b1db79a" />
+  <link rel="stylesheet" href="assets/css/sales-mode.css?v=1" />
   <link rel="stylesheet" href="assets/css/home-experience-preview.css?v=1415399f" />
   <script src="assets/js/home-experience-preview.js?v=2"></script>
   <link rel="manifest" href="manifest.json" />
@@ -117,8 +118,12 @@
   <a href="#hero" class="skip-link" data-i18n="skip.link">דלג לתוכן</a>
 
   <!-- ===== BETA BANNER ===== -->
-  <div id="beta-banner" data-i18n="beta.banner.html" data-i18n-html>
+  <div id="beta-banner" class="sales-only" data-i18n="beta.banner.html" data-i18n-html>
     לרכישת צילום לשימוש אישי, פנו לבירור המחיר ותנאי השימוש — <a href="tel:050-3333227" class="beta-banner-tel">050-3333227</a>. שימוש מסחרי אינו זמין כרגע.
+  </div>
+  <!-- shown instead while sales are closed (assets/css/sales-mode.css) -->
+  <div id="presale-banner" class="presale-only" data-i18n="presale.banner.html" data-i18n-html>
+    הדפסים וקבצים לשימוש אישי ייפתחו בקרוב. <a href="#newsletter" class="beta-banner-tel">הצטרפו לרשימת ההמתנה</a> ותהיו הראשונים לדעת.
   </div>
 
   <!-- ===== NAV ===== -->
@@ -126,10 +131,10 @@
     <a href="#hero" class="nav-logo"><span data-i18n="nav.logo.name">עמית ארז</span><span class="nav-logo-tagline" data-i18n="nav.logo.tagline"> | עולם של צבעים מבעד לעדשה</span></a>
     <ul class="nav-links" id="main-nav-links">
       <li><a href="#gallery" data-i18n="nav.gallery" data-analytics-event="nav_click" data-analytics-label="gallery">גלריה</a></li>
-      <li><a href="#gallery" id="nav-sale" data-i18n="nav.sale" data-analytics-event="nav_click" data-analytics-label="sale" onclick="event.preventDefault();document.getElementById('filter-bar')?.scrollIntoView({behavior:'smooth'});setTimeout(()=>{const btn=document.querySelector('.filter-btn-sale');if(btn)btn.click();},400)">מבצע</a></li>
+      <li class="sales-only"><a href="#gallery" id="nav-sale" data-i18n="nav.sale" data-analytics-event="nav_click" data-analytics-label="sale" onclick="event.preventDefault();document.getElementById('filter-bar')?.scrollIntoView({behavior:'smooth'});setTimeout(()=>{const btn=document.querySelector('.filter-btn-sale');if(btn)btn.click();},400)">מבצע</a></li>
       <li><a href="/camera/" data-i18n="nav.camera" data-analytics-event="nav_click" data-analytics-label="camera">למד לצלם</a></li>
       <li><a href="/locations/" data-i18n="nav.locations" data-analytics-event="nav_click" data-analytics-label="locations">מקומות לצילום</a></li>
-      <li><a href="#how-to-buy" data-i18n="nav.how-to-buy" data-analytics-event="nav_click" data-analytics-label="purchase_info">רכישה לשימוש אישי</a></li>
+      <li class="sales-only"><a href="#how-to-buy" data-i18n="nav.how-to-buy" data-analytics-event="nav_click" data-analytics-label="purchase_info">רכישה לשימוש אישי</a></li>
       <li><a href="#contact" data-i18n="nav.contact" data-analytics-event="nav_click" data-analytics-label="contact">צור קשר</a></li>
       <li class="nav-more">
         <details>
@@ -165,7 +170,8 @@
         <em data-i18n="hero.title.em">שלא רוצים שייגמרו.</em>
       </h1>
       <p class="hero-subtitle" data-i18n="hero.subtitle">אור שמופיע לרגע, מקום שנשאר בזיכרון, פרט קטן שכמעט פספסנו. בואו לגלות את העולם דרך העיניים שלי.</p>
-      <p class="hero-payment-note payments-disabled-only" data-i18n="payments.disabled.hero">מצאתם צילום שמתאים לכם? פתחו אותו ושלחו בירור רכישה לשימוש אישי ב־WhatsApp.</p>
+      <p class="hero-payment-note payments-disabled-only sales-only" data-i18n="payments.disabled.hero">מצאתם צילום שמתאים לכם? פתחו אותו ושלחו בירור רכישה לשימוש אישי ב־WhatsApp.</p>
+      <p class="hero-payment-note presale-only" data-i18n="presale.hero" data-i18n-html>אהבתם צילום? בקרוב אפשר יהיה להזמין אותו הביתה. <a href="#newsletter">הצטרפו לרשימת ההמתנה</a>.</p>
       <div class="hero-actions">
         <a href="#gallery" class="hero-cta" data-i18n="hero.cta" data-analytics-event="hero_gallery_click">גלו את הרגע שלכם</a>
         <a href="/sale/" class="hero-cta-ghost payments-enabled-only" data-i18n="hero.cta-sale" data-analytics-event="hero_sale_click">מבצע השבוע</a>
@@ -230,7 +236,8 @@
           <p data-i18n="home.value.gift.copy">בחירת צילום עם משמעות למישהו שיקר לכם; פרטי השימוש במקרה של מתנה יתבררו בפנייה.</p>
         </article>
       </div>
-      <p class="home-value-product-note" data-i18n="home.value.product.note">המוצר המוצע כעת הוא קובץ דיגיטלי לשימוש אישי. הדפסה, מסגרת ומשלוח אינם כלולים.</p>
+      <p class="home-value-product-note sales-only" data-i18n="home.value.product.note">המוצר המוצע כעת הוא קובץ דיגיטלי לשימוש אישי. הדפסה, מסגרת ומשלוח אינם כלולים.</p>
+      <p class="home-value-product-note presale-only" data-i18n="presale.value.note">קבצים לשימוש אישי והדפסים ייפתחו בקרוב. מי שבוחר עכשיו צילום שמתאים לבית, יוכל להזמין אותו ראשון.</p>
       <a href="#gallery" class="home-value-cta" data-i18n="home.value.cta">לגלות את הצילום שלי</a>
     </div>
   </section>
@@ -484,7 +491,7 @@
   </section>
 
   <!-- ===== HOW TO BUY ===== -->
-  <section class="section process-section" id="how-to-buy" data-section="how-to-buy">
+  <section class="section process-section sales-only" id="how-to-buy" data-section="how-to-buy">
     <div class="section-header reveal">
       <p class="section-label" data-i18n="htb.label">פשוט ומהיר</p>
       <h2 class="section-title" data-i18n="htb.title">איך רוכשים כרגע?</h2>
@@ -929,14 +936,14 @@
       <button id="lb-wall" class="lb-action-btn" data-i18n="lb.wall">🖼 על הקיר</button>
       <button id="lb-print" class="lb-action-btn lb-print-btn" data-i18n="lb.print">🖨️ הדפסה ←</button>
       <button id="lb-buy" class="lb-action-btn lb-buy-btn"><span data-i18n="lb.buy">רכישה ←</span><span id="lb-price-hint" class="lb-price-hint"></span></button>
-      <a id="lb-contact" class="lb-action-btn lb-contact-btn payments-disabled-only" target="_blank" rel="noopener" data-i18n="lb.contact" data-analytics-event="photo_contact_click" data-analytics-method="whatsapp">בירור רכישה לשימוש אישי ב־WhatsApp</a>
+      <a id="lb-contact" class="lb-action-btn lb-contact-btn payments-disabled-only" target="_blank" rel="noopener" data-analytics-event="photo_contact_click" data-analytics-method="whatsapp"><span class="sales-only" data-i18n="lb.contact">בירור רכישה לשימוש אישי ב־WhatsApp</span><span class="presale-only" data-i18n="presale.lb.contact">שאלה על הצילום ב־WhatsApp</span></a>
       <a id="lb-share-wa" class="lb-action-btn lb-whatsapp" target="_blank" rel="noopener" data-i18n="lb.whatsapp">וואטסאפ</a>
       <a id="lb-share-fb" class="lb-action-btn" target="_blank" rel="noopener" data-i18n="lb.facebook">פייסבוק</a>
       <a id="lb-share-pin" class="lb-action-btn lb-pinterest" target="_blank" rel="noopener" data-i18n="lb.pinterest">Pinterest</a>
       <button type="button" id="lb-copy-link" class="lb-action-btn" data-i18n="lb.copy-link">העתק קישור</button>
       <a href="https://www.instagram.com/amite" class="lb-action-btn lb-ig-follow" target="_blank" rel="noopener" data-i18n="lb.instagram">📸 עקוב ב-Instagram</a>
     </div>
-    <div id="puzzle-discount-banner" class="hidden">
+    <div id="puzzle-discount-banner" class="hidden sales-only">
       🎁 ניצחת בפאזל! <strong>20% הנחה</strong> על התמונה הזו<br>
       <a id="puzzle-discount-contact" href="#" target="_blank">צור קשר לרכישה במחיר מוזל</a>
     </div>
@@ -1111,7 +1118,7 @@
         </div>
       </div>
 
-      <div style="text-align:center;padding:.75rem 0 .25rem;font-size:.78rem;color:#888;border-top:1px solid #222;margin-top:.5rem" id="buy-alt-payment">
+      <div style="text-align:center;padding:.75rem 0 .25rem;font-size:.78rem;color:#888;border-top:1px solid #222;margin-top:.5rem" id="buy-alt-payment" class="sales-only">
         <span data-i18n="buy.alt.prefix">ניתן לרכוש גם ב</span><strong style="color:#c8a96e" data-i18n="buy.alt.brand">ביט / Paybox</strong><span data-i18n="buy.alt.suffix"> בפנייה טלפונית:</span>
         <a href="tel:+97250333227" style="color:#c8a96e;text-decoration:none;font-weight:600" id="buy-alt-phone">050-3333227</a>
       </div>

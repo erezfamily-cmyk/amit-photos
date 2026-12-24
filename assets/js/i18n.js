@@ -294,7 +294,7 @@ const TRANSLATIONS = {
 
     // Newsletter
     'newsletter.title': 'קבלו מתנה: 50 טיפים לצילום 🎁',
-    'newsletter.p':     'PDF חינם לצלם המתחיל + ניוזלטר חודשי עם תמונות חדשות, מבצעים ותוכן מאחורי הקלעים. ביטול בכל עת.',
+    'newsletter.p':     'PDF חינם לצלם המתחיל + ניוזלטר חודשי עם תמונות חדשות ותוכן מאחורי הקלעים, והראשונים לדעת כשההדפסים ייפתחו. ביטול בכל עת.',
     'newsletter.placeholder': 'כתובת המייל שלך',
     'newsletter.btn':   'הרשמה',
     'newsletter.ok':    'תודה! נרשמת בהצלחה.',
@@ -349,6 +349,11 @@ const TRANSLATIONS = {
 
     // Beta banner
     'beta.banner.html': "לרכישת צילום לשימוש אישי, פנו לבירור המחיר ותנאי השימוש — <a href=\"tel:050-3333227\" class=\"beta-banner-tel\">050-3333227</a>. שימוש מסחרי אינו זמין כרגע.",
+    // Pre-sale mode (assets/css/sales-mode.css): shown instead of the purchase texts while sales are closed
+    'presale.banner.html': "הדפסים וקבצים לשימוש אישי ייפתחו בקרוב. <a href=\"#newsletter\" class=\"beta-banner-tel\">הצטרפו לרשימת ההמתנה</a> ותהיו הראשונים לדעת.",
+    'presale.hero':        "אהבתם צילום? בקרוב אפשר יהיה להזמין אותו הביתה. <a href=\"#newsletter\">הצטרפו לרשימת ההמתנה</a>.",
+    'presale.value.note':  'קבצים לשימוש אישי והדפסים ייפתחו בקרוב. מי שבוחר עכשיו צילום שמתאים לבית, יוכל להזמין אותו ראשון.',
+    'presale.lb.contact':  'שאלה על הצילום ב־WhatsApp',
 
     // Social platform cards
     'platforms.label':       'נוכחות ברשת',
@@ -761,7 +766,7 @@ const TRANSLATIONS = {
 
     // Newsletter
     'newsletter.title': 'Free Gift: 50 Photography Tips 🎁',
-    'newsletter.p':     'Free PDF for beginner photographers + monthly newsletter with new photos, offers and behind-the-scenes content. Unsubscribe anytime.',
+    'newsletter.p':     'Free PDF for beginner photographers + monthly newsletter with new photos and behind-the-scenes content, and the first to know when prints open. Unsubscribe anytime.',
     'newsletter.placeholder': 'Your email address',
     'newsletter.btn':   'Subscribe',
     'newsletter.ok':    'Thank you! You\'ve subscribed.',
@@ -816,6 +821,11 @@ const TRANSLATIONS = {
 
     // Beta banner
     'beta.banner.html': "For a personal-use photo purchase, contact me for the price and terms — <a href=\"tel:050-3333227\" class=\"beta-banner-tel\">050-3333227</a>. Commercial use is currently unavailable.",
+    // Pre-sale mode (assets/css/sales-mode.css)
+    'presale.banner.html': "Prints and personal-use files are coming soon. <a href=\"#newsletter\" class=\"beta-banner-tel\">Join the waiting list</a> to hear first.",
+    'presale.hero':        "Love a photograph? Soon you'll be able to bring it home. <a href=\"#newsletter\">Join the waiting list</a>.",
+    'presale.value.note':  'Personal-use files and prints are coming soon. Pick a photograph for your home now, and be the first to order it.',
+    'presale.lb.contact':  'Ask about this photo on WhatsApp',
 
     // Social platform cards
     'platforms.label':       'Online Presence',

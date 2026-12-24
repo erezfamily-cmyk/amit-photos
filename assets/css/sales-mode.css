@@ -1,0 +1,17 @@
+/* ===== SALES MODE — the one switch ==========================================================
+   Sales are CLOSED until the business is registered (עוסק זעיר).
+
+   While closed: everything marked "sales-only" (prices, the sale, purchase inquiries, Bit/Paybox,
+   "buy this photo") is hidden, and its "presale-only" replacement ("coming soon — join the waiting
+   list") is shown. Pure CSS, so nothing flashes before it is hidden.
+
+   TO OPEN SALES: replace the whole rule below with
+       .presale-only { display: none !important; }
+   (PayPal checkout has its own, separate gate: PAYMENTS_ENABLED on the server.)
+   ============================================================================================ */
+.sales-only,
+.filter-btn-sale,
+.gallery-sale-badge,
+.gallery-item-price {
+  display: none !important;
+}

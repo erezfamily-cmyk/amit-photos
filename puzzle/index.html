@@ -8,9 +8,9 @@
   <link rel="canonical" href="https://amitphotos.com/puzzle/" />
   <meta name="robots" content="noindex, follow" />
   <title>פאזל הזזה | עמית ארז — צלם אמנותי</title>
-  <meta name="description" content="פתור את הפאזל וגלה תמונת צילום אמנותית של עמית ארז. גלריה דיגיטלית לרכישה." />
+  <meta name="description" content="פתור את הפאזל וגלה תמונת צילום אמנותית של עמית ארז. גלריית צילום אמנותית." />
   <meta property="og:title" content="🧩 פאזל הזזה | עמית ארז" />
-  <meta property="og:description" content="פתור את הפאזל וזכה ב-20% הנחה על תמונה אמנותית. מאתגר? בוא ננסה!" />
+  <meta property="og:description" content="פתור את הפאזל וגלה תמונה אמנותית של עמית ארז. מאתגר? בוא ננסה!" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://amitphotos.com/puzzle/" />
   <meta property="og:image" content="https://lh3.googleusercontent.com/d/1mkj7yjz3I-Y951ZoHVSH_-6v8FjL66ap=w1200" />
@@ -19,7 +19,7 @@
   <meta property="og:locale" content="he_IL" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="🧩 פאזל הזזה | עמית ארז" />
-  <meta name="twitter:description" content="פתור את הפאזל וזכה ב-20% הנחה על תמונה אמנותית" />
+  <meta name="twitter:description" content="פתור את הפאזל וגלה תמונה אמנותית של עמית ארז" />
   <meta name="twitter:image" content="https://lh3.googleusercontent.com/d/1mkj7yjz3I-Y951ZoHVSH_-6v8FjL66ap=w1200" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -233,6 +233,7 @@
     }
   </style>
   <script src="/assets/js/nav.js?v=4c393e71" defer></script>
+<link rel="stylesheet" href="/assets/css/sales-mode.css?v=1">
 </head>
 <body>
 
@@ -240,11 +241,12 @@
     <div id="splash-bg"><img id="splash-bg-img" src="" alt=""></div>
     <div class="splash-card">
       <a href="../index.html" class="splash-logo">עמית ארז</a>
-      <p class="splash-tagline">צלם אמנותי | גלריה דיגיטלית לרכישה</p>
+      <p class="splash-tagline">צלם אמנותי | גלריית צילום אמנותית</p>
       <hr class="splash-divider">
       <div class="splash-emoji">🧩</div>
       <div class="splash-title" role="heading" aria-level="1">פאזל הזזה</div>
-      <p class="splash-desc">פתור את הפאזל וזכה ב-<strong style="color:var(--accent)">20% הנחה</strong> על רכישת התמונה</p>
+      <p class="splash-desc sales-only">פתור את הפאזל וזכה ב-<strong style="color:var(--accent)">20% הנחה</strong> על רכישת התמונה</p>
+      <p class="splash-desc presale-only">פתור את הפאזל וגלה את התמונה המלאה</p>
       <button type="button" class="splash-start" onclick="hideSplash()">התחל לשחק ←</button>
       <p class="splash-note">3×3 קל · 4×4 מאתגר</p>
     </div>
@@ -261,7 +263,7 @@
       <div id="photo-info">
         <div id="photo-title"></div>
         <div id="photo-category"></div>
-        <p class="photo-credit">צילום: <a href="../index.html">עמית ארז</a> · <a href="../index.html">גלריה לרכישה</a></p>
+        <p class="photo-credit">צילום: <a href="../index.html">עמית ארז</a> · <a href="../index.html">לגלריה</a></p>
       </div>
       <div class="size-row">
         <button type="button" class="size-btn active" data-size="3" onclick="setSize(3)">3×3 קל</button>
@@ -289,12 +291,12 @@
         <div class="win-stats-text" id="win-stats-text"></div>
         <div id="win-prev-record" class="win-stats-text hidden"></div>
         <div id="win-new-record" class="win-record hidden">🥇 שיא אישי חדש!</div>
-        <div class="win-discount">
+        <div class="win-discount sales-only">
           🎁 כמתנה על הפתרון — <strong>20% הנחה</strong> לרכישת התמונה
           <span id="win-discount-timer" class="win-timer"></span>
         </div>
         <div class="win-actions">
-          <a id="win-gallery-btn" href="#" class="win-btn win-btn-primary">📸 לתמונה בגלריה + הנחה</a>
+          <a id="win-gallery-btn" href="#" class="win-btn win-btn-primary"><span class="sales-only">📸 לתמונה בגלריה + הנחה</span><span class="presale-only">📸 לתמונה בגלריה</span></a>
           <div class="win-share-row">
             <a id="win-whatsapp-btn" href="#" target="_blank" class="win-btn win-btn-whatsapp">💬 שתף</a>
             <button type="button" id="win-copy-btn" class="win-btn win-btn-secondary">🔗 העתק</button>

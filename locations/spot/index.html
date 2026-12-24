@@ -109,6 +109,7 @@ h1{font-family:'Frank Ruhl Libre',Georgia,serif;font-weight:500;font-size:2rem;c
 .kofi-bar a{display:inline-flex;align-items:center;gap:.5rem;background:var(--surface);border:1px solid rgba(122,92,63,.4);color:var(--accent);font-size:.82rem;font-weight:700;padding:.55rem 1.4rem;border-radius:8px;text-decoration:none;transition:background .2s,color .2s}
 .kofi-bar a:hover{background:var(--accent);color:#fffdf9}
 </style>
+<link rel="stylesheet" href="/assets/css/sales-mode.css?v=1">
 </head>
 <body>
 <link rel="stylesheet" href="/assets/css/guide-cream.css?v=645d1432">
@@ -523,7 +524,7 @@ function renderSpot(loc, lang) {
               </div>
               <div class="photo-btns">
                 ${p.photo_id ? `<a class="btn-gallery" href="/?photo=${escHtml(p.photo_id)}" target="_blank">${toGalleryLabel}</a>` : ''}
-                ${p.for_sale && p.photo_id ? `<a class="btn-sale" href="/?photo=${escHtml(p.photo_id)}" target="_blank">${buyLabel}</a>` : ''}
+                ${p.for_sale && p.photo_id ? `<a class="btn-sale sales-only" href="/?photo=${escHtml(p.photo_id)}" target="_blank">${buyLabel}</a>` : ''}
               </div>
             </div>
           `).join('')}
