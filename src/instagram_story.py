@@ -7,6 +7,7 @@ Posts to Instagram Stories, optionally to Facebook Stories (set FACEBOOK_PAGE_ID
 
 import os, sys, json, random, requests, subprocess, tempfile, shutil
 from pathlib import Path
+from third_party_art import is_third_party_art
 
 GRAPH_API = "https://graph.facebook.com/v21.0"
 SITE_URL  = "https://amitphotos.com"
@@ -98,7 +99,7 @@ def load_photos():
         resp = requests.get(f"{SITE_URL}/api/photos", timeout=15)
         resp.raise_for_status()
         valid = [p for p in resp.json()
-                 if p.get("title") and not p["title"].upper().startswith("DSC_")]
+                 if p.get("title") and not p["title"].upper().startswith("DSC_") and not is_third_party_art(p)]
         if valid:
             print(f"✅ {len(valid)} תמונות נטענו מ-API")
             return valid
@@ -108,7 +109,7 @@ def load_photos():
     jf = DATA_DIR / "photos.json"
     if jf.exists():
         return [p for p in json.loads(jf.read_text(encoding="utf-8"))
-                if p.get("title") and not p["title"].upper().startswith("DSC_")]
+                if p.get("title") and not p["title"].upper().startswith("DSC_") and not is_third_party_art(p)]
     return []
 
 def select_photos(photos, state):

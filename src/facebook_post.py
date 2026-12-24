@@ -17,6 +17,7 @@ from social_photo_map import save_social_photo_mapping
 from social_caption_quality import (compose_caption, generated_body, photo_fallback, require_caption)
 from social_optimization import guidance_for_prompt
 from social_content_strategy import EDITORIAL_RULES_HE, angle_instruction_he, publication_angle
+from third_party_art import is_third_party_art
 
 # ===== הגדרות =====
 POSTED_FILE = Path(__file__).parent.parent / "data" / "facebook_posted.json"
@@ -43,7 +44,7 @@ def load_photos():
         resp = requests.get(f"{SITE_URL}/api/photos", timeout=15)
         resp.raise_for_status()
         photos = resp.json()
-        valid = [p for p in photos if p.get("title") and not p["title"].upper().startswith("DSC_")]
+        valid = [p for p in photos if p.get("title") and not p["title"].upper().startswith("DSC_") and not is_third_party_art(p)]
         if valid:
             print(f"✅ נטענו {len(valid)} תמונות מ-D1 API")
             return valid
@@ -53,7 +54,7 @@ def load_photos():
     json_file = Path(__file__).parent.parent / "data" / "photos.json"
     if json_file.exists():
         photos = json.loads(json_file.read_text(encoding="utf-8"))
-        valid = [p for p in photos if p.get("title") and not p["title"].upper().startswith("DSC_")]
+        valid = [p for p in photos if p.get("title") and not p["title"].upper().startswith("DSC_") and not is_third_party_art(p)]
         print(f"📁 נטענו {len(valid)} תמונות מ-JSON (fallback)")
         return valid
 

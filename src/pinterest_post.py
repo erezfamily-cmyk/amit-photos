@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlencode, urlparse, parse_qs
 
 import requests
+from third_party_art import is_third_party_art
 
 ROOT = Path(__file__).resolve().parent.parent
 QUEUE_FILE = ROOT / "data" / "pinterest_queue.csv"
@@ -66,7 +67,8 @@ def load_live_photos():
     photos = response.json()
     if not isinstance(photos, list) or not photos:
         raise ValueError("Photo API returned no usable catalog")
-    return {str(photo["id"]): photo for photo in photos if photo.get("id")}
+    return {str(photo["id"]): photo for photo in photos
+            if photo.get("id") and not is_third_party_art(photo)}
 
 
 def pinterest_request(token, method, endpoint, **kwargs):

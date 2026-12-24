@@ -28,6 +28,7 @@ from social_delivery_state import (
     record_delivery,
     reset_item_delivery,
 )
+from third_party_art import is_third_party_art
 
 ROOT        = Path(__file__).parent.parent
 SITE_URL    = "https://amitphotos.com"
@@ -58,7 +59,7 @@ def load_zazzle_photos():
     resp = requests.get(f"{SITE_URL}/api/photos", timeout=15)
     resp.raise_for_status()
     photos = resp.json()
-    return [p for p in photos if get_products(p)]
+    return [p for p in photos if get_products(p) and not is_third_party_art(p)]
 
 
 def get_products(photo):

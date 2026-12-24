@@ -20,6 +20,7 @@ import os, sys, json, re, random, requests, subprocess, tempfile, shutil, base64
 from pathlib import Path
 from collections import defaultdict
 from videos_utils import append_video
+from third_party_art import is_third_party_art
 
 SITE_URL  = "https://amitphotos.com"
 ROOT      = Path(__file__).parent.parent
@@ -241,7 +242,7 @@ def load_photos():
         r = requests.get(f"{SITE_URL}/api/photos", timeout=15)
         r.raise_for_status()
         valid = [p for p in r.json()
-                 if p.get("title") and not p["title"].upper().startswith("DSC_")]
+                 if p.get("title") and not p["title"].upper().startswith("DSC_") and not is_third_party_art(p)]
         if valid:
             return valid
     except Exception as e:
@@ -249,7 +250,7 @@ def load_photos():
     jf = DATA_DIR / "photos.json"
     if jf.exists():
         return [p for p in json.loads(jf.read_text(encoding="utf-8"))
-                if p.get("title") and not p["title"].upper().startswith("DSC_")]
+                if p.get("title") and not p["title"].upper().startswith("DSC_") and not is_third_party_art(p)]
     return []
 
 def select_photos_for_guide(photos, slug, n=40):

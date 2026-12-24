@@ -1,4 +1,11 @@
 import { handlePayPalCreateOrder, handlePayPalCaptureOrder, handlePayPalSandboxStatus, handlePayPalWebhook, handlePayPalCheckoutReturn, handlePayPalSandboxCleanup } from './paypal-orders.js';
+import THIRD_PARTY_ART from './data/third_party_art.json' with { type: 'json' };
+
+// Photos whose main subject is someone else's artwork or a trademark (data/third_party_art.json).
+// They stay in the portfolio, but are never sold, linked to print-on-demand shops or put on sale.
+const THIRD_PARTY_ART_IDS = new Set(THIRD_PARTY_ART.photos.map(p => String(p.id)));
+const isThirdPartyArt = id => THIRD_PARTY_ART_IDS.has(String(id));
+export { isThirdPartyArt };
 // Cloudflare Worker — amit-photos
 // מטפל בנתיבי API ומגיש static assets
 
@@ -1005,6 +1012,7 @@ async function handlePhotos(request, env) {
       week_photo_discount: (weekPhotoId && p.id === weekPhotoId) ? weekDiscount : 0,
       week_photo_caption: (weekPhotoId && p.id === weekPhotoId) ? weekCaption : '',
       week_photo_caption_en: (weekPhotoId && p.id === weekPhotoId) ? weekCaptionEn : '',
+      ...(isThirdPartyArt(p.id) ? { third_party_art: true } : {}),
     }));
 
     if (!adminAll) {
@@ -1053,6 +1061,10 @@ async function handlePhotos(request, env) {
     const sellOrPublishFields = ['published', 'redbubble_url', 'redbubble_products', 'zazzle_products'];
     if (BLOCKED_PHOTO_IDS.has(id) && sellOrPublishFields.some(f => body[f] !== undefined)) {
       return jsonRes({ error: 'אסור לי להעלות את התמונה הזאת בגלל הפרה של זכויות יוצרים.' }, 403, request);
+    }
+    const commerceFields = ['on_sale', 'redbubble_url', 'redbubble_products', 'zazzle_products'];
+    if (isThirdPartyArt(id) && commerceFields.some(f => body[f] && body[f] !== '[]')) {
+      return jsonRes({ error: 'זה צילום של יצירה של אמן אחר — מוצג בגלריה בלבד, לא למכירה ולא לחנויות.' }, 403, request);
     }
 
     if (body.published !== undefined) {
@@ -1159,7 +1171,7 @@ async function handleSalePhotos(request, env) {
   const { results } = await env.DB.prepare(
     'SELECT id, title, title_en, category, thumbnail, url, sale_started_at FROM photos WHERE published=1 AND on_sale=1 ORDER BY RANDOM()'
   ).all();
-  return jsonRes(results, 200, request);
+  return jsonRes(results.filter(p => !isThirdPartyArt(p.id)), 200, request);
 }
 export { handleSalePhotos };
 
@@ -1171,9 +1183,10 @@ async function handleSaleRotate(request, env) {
 
   await env.DB.prepare('UPDATE photos SET on_sale=0, sale_started_at=NULL WHERE on_sale=1').run();
 
-  const { results } = await env.DB.prepare(
-    'SELECT id FROM photos WHERE published=1 ORDER BY RANDOM() LIMIT 50'
-  ).all();
+  const { results: candidates } = await env.DB.prepare(
+    'SELECT id FROM photos WHERE published=1 ORDER BY RANDOM() LIMIT ?'
+  ).bind(50 + THIRD_PARTY_ART_IDS.size).all();
+  const results = candidates.filter(p => !isThirdPartyArt(p.id)).slice(0, 50);
 
   if (results.length === 0) return jsonRes({ error: 'No published photos found' }, 400, request);
 
@@ -3241,6 +3254,8 @@ async function servePhotoPage(photoId, env) {
   const rawUrl   = photo?.url || photo?.thumbnail || '';
   const imageUrl = rawUrl.startsWith('/') ? `https://amitphotos.com${rawUrl}` : rawUrl || 'https://amitphotos.com/assets/images/og-default.jpg';
   const pageUrl  = `https://amitphotos.com/photo/${photoId}`;
+  // Someone else's artwork or a trademark: shown as documentation, with no buy or shop links.
+  const thirdPartyArt = isThirdPartyArt(photoId);
 
   const schema = JSON.stringify({
     "@context": "https://schema.org",
@@ -3250,7 +3265,7 @@ async function servePhotoPage(photoId, env) {
     "contentUrl": imageUrl,
     "url": pageUrl,
     "license": "https://amitphotos.com/privacy/",
-    "acquireLicensePage": `https://amitphotos.com/?photo=${photoId}`,
+    ...(thirdPartyArt ? {} : { "acquireLicensePage": `https://amitphotos.com/?photo=${photoId}` }),
     "creditText": "עמית ארז",
     "copyrightNotice": "© עמית ארז. כל הזכויות שמורות.",
     "creator": { "@type": "Person", "name": "עמית ארז", "url": "https://amitphotos.com" },
@@ -3270,19 +3285,19 @@ async function servePhotoPage(photoId, env) {
   <meta name="description" content="${desc}" />
   <meta property="og:site_name" content="Amit Erez Photography" />
   <meta property="og:title" content="${title} | Amit Erez Photography" />
-  <meta property="og:description" content="Fine art digital photography print — instant download after purchase. Nature, macro & Israel landscapes by Amit Erez." />
-  <meta property="og:type" content="og:product" />
+  <meta property="og:description" content="${thirdPartyArt ? 'From the travel photography portfolio of Amit Erez.' : 'Fine art digital photography print — instant download after purchase. Nature, macro & Israel landscapes by Amit Erez.'}" />
+  <meta property="og:type" content="${thirdPartyArt ? 'article' : 'og:product'}" />
   <meta property="og:url" content="${pageUrl}" />
   <meta property="og:image" content="${imageUrl}" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="${title}" />
   <meta property="og:locale" content="en_US" />
-  <meta property="product:price:amount" content="5.00" />
+  ${thirdPartyArt ? '' : `<meta property="product:price:amount" content="5.00" />
   <meta property="product:price:currency" content="USD" />
   <meta property="product:availability" content="in stock" />
   <meta property="product:retailer_item_id" content="${photoId}" />
-  <meta property="product:brand" content="Amit Erez Photography" />
+  <meta property="product:brand" content="Amit Erez Photography" />`}
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@amite" />
   <meta name="twitter:title" content="${title} | Amit Erez Photography" />
@@ -3344,9 +3359,12 @@ async function servePhotoPage(photoId, env) {
     <h1>${title}</h1>
     ${category ? `<p class="category"><a href="https://amitphotos.com/category/${encodeURIComponent(category)}" class="cat-link">← כל תמונות ${category}</a></p>` : ''}
     ${desc ? `<p class="desc">${desc}</p>` : ''}
-    <a class="buy" href="https://amitphotos.com/#photo-${photoId}">לרכישת התמונה</a>
+    ${thirdPartyArt
+      ? '<p class="desc third-party-note">צילום תיעודי של יצירה של אמן אחר — מוצג בגלריה בלבד ואינו למכירה.</p>'
+      : `<a class="buy" href="https://amitphotos.com/#photo-${photoId}">לרכישת התמונה</a>`}
   </div>
   ${(() => {
+    if (thirdPartyArt) return '';
     let rbProducts = [], zzProducts = [];
     try { rbProducts = photo?.redbubble_products ? JSON.parse(photo.redbubble_products) : []; } catch (_) {}
     try { zzProducts = photo?.zazzle_products ? JSON.parse(photo.zazzle_products) : []; } catch (_) {}

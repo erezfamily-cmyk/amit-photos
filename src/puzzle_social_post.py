@@ -11,6 +11,7 @@ import base64
 import requests
 import anthropic
 from pathlib import Path
+from third_party_art import is_third_party_art
 
 SITE_URL   = "https://amitphotos.com"
 GRAPH_API  = "https://graph.facebook.com/v21.0"
@@ -29,7 +30,7 @@ def load_photos():
         resp = requests.get(f"{SITE_URL}/api/photos", timeout=15)
         resp.raise_for_status()
         photos = resp.json()
-        valid = [p for p in photos if p.get("title") and not p["title"].upper().startswith("DSC_")]
+        valid = [p for p in photos if p.get("title") and not p["title"].upper().startswith("DSC_") and not is_third_party_art(p)]
         if valid:
             return valid
     except Exception as e:

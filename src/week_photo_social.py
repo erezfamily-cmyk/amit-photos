@@ -10,6 +10,7 @@ import sys
 
 import anthropic
 import requests
+from third_party_art import is_third_party_art
 
 SITE_URL   = "https://amitphotos.com"
 GRAPH_API  = "https://graph.facebook.com/v21.0"
@@ -107,6 +108,9 @@ def get_week_photo():
     if not week:
         print("❌ לא נמצאה תמונת שבוע מוגדרת")
         sys.exit(1)
+    if is_third_party_art(week):
+        print(f"⏭️ תמונת השבוע ({week['id']}) היא צילום של יצירה של אמן אחר — לא מפרסמים אותה ברשתות")
+        sys.exit(0)
     print(f"📸 תמונת השבוע: {week['title']} (id: {week['id']})")
     return week
 

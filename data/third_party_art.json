@@ -1,0 +1,565 @@
+{
+  "_comment": "Photos whose main subject is someone else's artwork (murals, graffiti, posters, sculptures, installations) or a brand's trademark. They stay in the portfolio as documentation, but are never sold, linked to print-on-demand shops, put in the sale rotation, or posted by the automated social/video pipelines. Removing a photo from this list re-enables all of that. Ancient works, folk patterns, architecture and works covered by freedom of panorama are not listed. Reviewed visually on 2026-12-24.",
+  "reviewed": "2026-12-24",
+  "photos": [
+    {
+      "id": "1Duc1Ky98Yt9a3lUCHi7gGt19ou8_uzTA",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "אמנות רחוב בלונדון"
+    },
+    {
+      "id": "1nnpR9OyPkEq9V8jjluiiGBMQ3clDU6Ci",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "צילום מופשט",
+      "title": "קיר צבעוני מופשט"
+    },
+    {
+      "id": "1LCypYbbkyzvaxsSr1UBKXOQf3AsJUjY7",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אומנות רחוב",
+      "title": "ספירלה צבעונית"
+    },
+    {
+      "id": "a2afe3b7-6ad2-482d-a3a4-3f3204d4cae5",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "סן דיאגו - ארה\"ב",
+      "title": "אמנות קיר גיאומטרית"
+    },
+    {
+      "id": "ddf74faa-ad7e-4038-a9a4-a5e907bb8a39",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "עבודה בגובה בלונדון"
+    },
+    {
+      "id": "65fa582a-e7db-43b4-917f-9ee4fde68bcf",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אבו דאבי",
+      "title": "אדריכלות צבעונית בואבו דאבי"
+    },
+    {
+      "id": "72e29280-c982-41ee-b505-07f51a7077fd",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "ישראל",
+      "title": "אמנות רחוב עם עין"
+    },
+    {
+      "id": "568d4505-8584-4d5b-9d06-cf9331191e22",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "ספרד ואנדורה",
+      "title": "גרפיטי צהוב בספרד"
+    },
+    {
+      "id": "e311136f-b675-4985-bd43-21eca0898f51",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "ספרד ואנדורה",
+      "title": "אמנות רחוב בספרד"
+    },
+    {
+      "id": "91b64828-15f2-42f2-ade7-7680d253e4a9",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "ספרד ואנדורה",
+      "title": "אמנות רחוב ספרדית"
+    },
+    {
+      "id": "ba7b90a0-2887-4e13-949c-a2a2fc674e91",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "סלובקיה",
+      "title": "פנים חייכות על הדלת"
+    },
+    {
+      "id": "1cA47qQXxooZ4r0uJICOCf8VtJO9_1kI7",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אומנות רחוב",
+      "title": "קיר צבעוני בגרפיטי"
+    },
+    {
+      "id": "1LOiCFAJxCmeta8xHbqTUE_NL11bvgj8z",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "רומניה",
+      "title": "אמנות קיר בוקרשט"
+    },
+    {
+      "id": "1iaj0sURo_kJR3ZvLwNiu8R-ygvcsYVYv",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "צכיה",
+      "title": "קיר אמנות רחוב בפראג"
+    },
+    {
+      "id": "137FTyMCnf3d7t3tPlsha9LcjzK_FynPW",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "ספרד ואנדורה",
+      "title": "גרפיטי צהוב בספרד"
+    },
+    {
+      "id": "1dIoB7hrYfHXeqBSWnpj0xeDxSVr6OBF6",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "ספרד ואנדורה",
+      "title": "אמנות רחוב בספרד"
+    },
+    {
+      "id": "1dm-5dVHIMKZifjtSqVoT3DKXUn1-cHMB",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "ספרד ואנדורה",
+      "title": "אמנות רחוב ספרדית"
+    },
+    {
+      "id": "1IbNOFviFeiwESZCBTYwwjNv2UqK71rdQ",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "ספרד ואנדורה",
+      "title": "אמנות רחוב בספרד"
+    },
+    {
+      "id": "1Nu0_ztxgYV7JV0j8yitKIUfaMoC_wlsY",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "סן דיאגו - ארה\"ב",
+      "title": "אמנות קיר גיאומטרית"
+    },
+    {
+      "id": "1_mbDZ0uCnf28y-OZmZeRj84VXu6zf2bZ",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "סלובקיה",
+      "title": "אמנות רחוב בסלובקיה"
+    },
+    {
+      "id": "1QwW1cIMSz9-x2dzgwLJLL7T5ncS0pxfy",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "סלובקיה",
+      "title": "פנים חייכות על הדלת"
+    },
+    {
+      "id": "1PqxX8FurNmCAzIVnbp14zpxYggasNcEc",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אבו דאבי",
+      "title": "אדריכלות צבעונית בואבו דאבי"
+    },
+    {
+      "id": "1STznCFeJOu31QkoqVMHTm7i_cXvevzro",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "ישראל",
+      "title": "אמנות רחוב עם עין"
+    },
+    {
+      "id": "1GTTm6F77qni3FWGCbSDvuNm0cYq0y6OO",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אומנות רחוב",
+      "title": "פנים ירוקות על סגול"
+    },
+    {
+      "id": "1gdsKZ9UpW4lPuvzhcbcPLxedASPml6-H",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "אמנות רחוב בלונדון"
+    },
+    {
+      "id": "1fexmAkIm46K61b-PITUQuFLCVG8q0Uu1",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "אוניברסיטת קיימברידג' ונהר הקאם"
+    },
+    {
+      "id": "1BmHFnp_2eqfYT9D78Uu4019k9hAT9iEW",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "אדריכלות קתדרלה היסטורית אנגליה"
+    },
+    {
+      "id": "1sXcBYBmB6LKEN28bOXSlEq6q94Oy7XAo",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "אמנות רחוב בלונדון"
+    },
+    {
+      "id": "1fg6k8AhN8yHprSRmXx7UQFnYi0g_Hab6",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "אמנות רחוב פוליטית בלונדון"
+    },
+    {
+      "id": "13nIqNH9-ga_b7fToQsoMw1lWU9hFP5h0",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "אמנות קיר באנגליה"
+    },
+    {
+      "id": "1Gtg0jN4Ji3bBl-VHQRju9M4WhhCEmGoQ",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "אומנות רחוב רובוטית"
+    },
+    {
+      "id": "1mRpdsYRmUdaacH1FTUpcTAA8h7BOgkXv",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "גשר אבן בקוטסוולדס אנגליה"
+    },
+    {
+      "id": "1Os6cdaNLFE7nE0XTm3fd9zJqVDsU2HPW",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "אמנות קיר בלונדון"
+    },
+    {
+      "id": "1TfNPONwVKSmCtxq5no6qcFnZbtd3Bx5R",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "אמנות קיר בלונדון"
+    },
+    {
+      "id": "1jzfuF0ygh7Q9541-mQud1vk7NcqlI6C9",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "אמנות רחוב בלונדון"
+    },
+    {
+      "id": "18Y1gl9j0RVk5Wuo4G7qI-Fx6sVaQsqSe",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "פיל צבעוני בלונדון"
+    },
+    {
+      "id": "1b5XrI_E8G7ho1SHA_7LhWUxhvF4ercL4",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "אמנות קיר צבעונית באנגליה"
+    },
+    {
+      "id": "1TgpPqZBR95o0_u3TJ3R-B-lB-u-jjogp",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "אמנות רחוב צבעונית באנגליה"
+    },
+    {
+      "id": "1w1p6SNGzdI68LLsc9pIWQ7XL0vJvNsPL",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "אמנות רחוב עם דבורים"
+    },
+    {
+      "id": "14OQokD36-Gk58vl2QtBndXxbcJcUIn5_",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "רחוב בכפר אנגלי בתי אבן"
+    },
+    {
+      "id": "1gQIo-qNqKmRbMsEX--MLBpBgT7zXobVE",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "קיר כבוד בליברפול"
+    },
+    {
+      "id": "1MOkqaGz_c6HDbuLE8OrJQ1jQ76bo5TqQ",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אנגליה",
+      "title": "עבודות על גובה באנגליה"
+    },
+    {
+      "id": "1n2mpZGWcLFcXEjXwNwvC-d0a97g3z1MG",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "שחור-לבן",
+      "title": "פורטרט מופשט בשחור לבן"
+    },
+    {
+      "id": "1fQMiyv96P6JhiQL9jsPrd65Xt_mghWHO",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אומנות רחוב",
+      "title": "גרפיטי צבעוני תלת ממדי"
+    },
+    {
+      "id": "1SslR5ZlLz3-wY1_n5vzVVmK4qrQ1ySO4",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אומנות רחוב",
+      "title": "פטריות צבעוניות"
+    },
+    {
+      "id": "11b3a1dc-eb3e-465e-ae23-9d7208581016",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "רומניה",
+      "title": "אמנות קיר בוקרשט"
+    },
+    {
+      "id": "224db40b-6b76-45dd-92bb-646418e93bec",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "סלובקיה",
+      "title": "אמנות רחוב בסלובקיה"
+    },
+    {
+      "id": "d4ba890b-1c07-41cc-9329-9fb878806101",
+      "tier": "A",
+      "kind": "street_art",
+      "category": "אומנות רחוב",
+      "title": "קורקינט ירוק על קיר"
+    },
+    {
+      "id": "168b4007-b320-44e9-95d0-08ce2b18ebcf",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "אבו דאבי",
+      "title": "כרישים מעל דובאי"
+    },
+    {
+      "id": "1WDLpmzbGdaOzlEgi892ya1JTR-ClsUGo",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "אבו דאבי",
+      "title": "כרישים מעל דובאי"
+    },
+    {
+      "id": "05e5351d-d3f9-4767-9e0f-55b0ba564126",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "סן דיאגו - ארה\"ב",
+      "title": "דמות יום המתים בסן דיאגו"
+    },
+    {
+      "id": "08f06d1e-103f-45d1-b185-b6697b8ae2fd",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "סן דיאגו - ארה\"ב",
+      "title": "כולל הפרחים וההוויה"
+    },
+    {
+      "id": "4ef3d840-622b-4adf-aff7-57f2675961a5",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "סן דיאגו - ארה\"ב",
+      "title": "שלד מוסיקאי מקסיקני"
+    },
+    {
+      "id": "943fa86c-3a99-485f-9476-f40ac6113abb",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "סן דיאגו - ארה\"ב",
+      "title": "אומנות מקסיקנית בסן דיאגו"
+    },
+    {
+      "id": "1eopMwEGHxrjMbvgOYC2UBKUBHvQOyhHO",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "סן דיאגו - ארה\"ב",
+      "title": "דמות יום המתים בסן דיאגו"
+    },
+    {
+      "id": "1rt3viX-sf7OJSz2Kf76fqobvBJilQVP4",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "סן דיאגו - ארה\"ב",
+      "title": "כולל הפרחים וההוויה"
+    },
+    {
+      "id": "1SDM1mg7ObLLf42hHv01wnMspnzciajxt",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "סן דיאגו - ארה\"ב",
+      "title": "שלד מוסיקאי מקסיקני"
+    },
+    {
+      "id": "1c03zokZDFwes8Pin4DVkWRrX6zh5S0ss",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "סן דיאגו - ארה\"ב",
+      "title": "אומנות מקסיקנית בסן דיאגו"
+    },
+    {
+      "id": "bccc916a-4785-463a-86d9-d23a4d604443",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "סן דיאגו - ארה\"ב",
+      "title": "פסל מופשט בסן דיאגו"
+    },
+    {
+      "id": "1x8E70QmiNqLWqV9He8Rvm_YcEIjfpirh",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "סן דיאגו - ארה\"ב",
+      "title": "פסל מופשט בסן דיאגו"
+    },
+    {
+      "id": "710353f6-809b-4f41-a1ab-0da73589d9e3",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "סן דיאגו - ארה\"ב",
+      "title": "פסל דגים בסן דיאגו"
+    },
+    {
+      "id": "16MXcAxGArbM8iWIGWrkVvQDbo56OPS9F",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "סן דיאגו - ארה\"ב",
+      "title": "פסל דגים בסן דיאגו"
+    },
+    {
+      "id": "1b13f4a5-89ad-4ca3-845b-d6d740ccdada",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "אנגליה",
+      "title": "מבנה היסטורי באוניברסיטת אוקספורד אנגליה"
+    },
+    {
+      "id": "1DyvFemrLJmJ9_DcczDzKq8RteE7cgevG",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "אנגליה",
+      "title": "מבנה היסטורי באוניברסיטת אוקספורד אנגליה"
+    },
+    {
+      "id": "2e16723e-bb0c-4446-bf36-60c2391f93d6",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "אבו דאבי",
+      "title": "דלעת צהובה בדוט אומנות",
+      "note": "Yayoi Kusama pumpkin"
+    },
+    {
+      "id": "ca1c0826-c688-4ff4-aa92-835f2e65d474",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "אבו דאבי",
+      "title": "דוגמה עיגולים צהובים",
+      "note": "Yayoi Kusama pumpkin"
+    },
+    {
+      "id": "89591fca-af05-48cd-ae5f-321d67c2aa01",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "ספרד ואנדורה",
+      "title": "דמות לבנה על המים"
+    },
+    {
+      "id": "1Y0LefR651wGbQTq5k94itwlslIskR1hp",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "ספרד ואנדורה",
+      "title": "דמות לבנה על המים"
+    },
+    {
+      "id": "d653c59a-fbdc-4b7b-b1d9-6c6f2719be63",
+      "tier": "B",
+      "kind": "trademark",
+      "category": "וינה",
+      "title": "אורות ניאון צבעוניים",
+      "note": "Louis Vuitton monogram"
+    },
+    {
+      "id": "6d348db8-9678-499f-a50d-6ae00b6c177a",
+      "tier": "B",
+      "kind": "trademark",
+      "category": "וינה",
+      "title": "אור וצבע בוינה",
+      "note": "Louis Vuitton monogram"
+    },
+    {
+      "id": "1FvomTWx7emUQ24d-HGLVFhJPAN2XZre8",
+      "tier": "B",
+      "kind": "trademark",
+      "category": "וינה",
+      "title": "אורות ניאון צבעוניים",
+      "note": "Louis Vuitton monogram"
+    },
+    {
+      "id": "1M8r3DntAypHvGHlXE1WXmzcsmVugZynJ",
+      "tier": "B",
+      "kind": "trademark",
+      "category": "וינה",
+      "title": "אור וצבע בוינה",
+      "note": "Louis Vuitton monogram"
+    },
+    {
+      "id": "11EdP_amDdFBQX6MRcsn7n39JmIu1IBmv",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "צכיה",
+      "title": "ראש סוס מדנים"
+    },
+    {
+      "id": "fc0150d5-36fb-40c7-8948-b087e804504c",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "צכיה",
+      "title": "ראש סוס מדנים"
+    },
+    {
+      "id": "1RjHNEJzsXWGHQkgbDgLmpzrZ8bVdDYtw",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "סלובקיה",
+      "title": "פסל עץ עם עיניים ירוקות"
+    },
+    {
+      "id": "8334d03f-cf09-466b-88be-6fa0f652234b",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "סלובקיה",
+      "title": "פסל עץ עם עיניים ירוקות"
+    },
+    {
+      "id": "1PztSc2-SR-SeIaltzjojADYfs4f3eBxJ",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "שחור-לבן",
+      "title": "אנדרטה לגבורה"
+    },
+    {
+      "id": "40d330c5-c08e-405d-8480-f3b0a279d82e",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "שחור-לבן",
+      "title": "אנדרטה לגבורה"
+    },
+    {
+      "id": "11lRfo9G3v18yxhYPMGO-FFew_KrFMFkv",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "אנגליה",
+      "title": "הצוקים הלבנים של דובר אנגליה"
+    }
+  ]
+}
