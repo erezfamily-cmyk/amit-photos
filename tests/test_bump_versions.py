@@ -32,6 +32,18 @@ def test_bump_in_text_adds_a_version_query_when_none_present():
     assert f'assets/js/nav.js?v={h}' in new_text
 
 
+def test_bump_in_text_never_swallows_markup_after_a_path_mentioned_in_a_comment():
+    # regression: the ?v= value used to match [^"']+, so a path inside an HTML comment
+    # (no closing quote) got a ?v= on the first run, and on the next run the match ran past
+    # "-->" and the newline up to the next quote, deleting the start of the following tag.
+    text = '<!-- see (assets/js/nav.js) -->\n<div id="banner" class="x">hi</div>'
+    asset = bump_versions.ROOT / "assets/js/nav.js"
+    once, h = bump_versions.bump_in_text(text, asset)
+    twice, _ = bump_versions.bump_in_text(once, asset)
+    assert twice == once
+    assert '-->\n<div id="banner" class="x">' in twice
+
+
 def test_sitewide_assets_includes_nav_js_since_it_is_shared_by_every_standalone_subpage():
     # regression: nav.js is referenced by 30+ standalone pages (camera/*, locations/*, videos,
     # sale, games, quiz, puzzle, gear, learn), not just index.html — it must be a SITEWIDE_ASSET,

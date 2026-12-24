@@ -26,12 +26,19 @@ INDEX_ASSETS = [
 
 SITEWIDE_ASSETS = [
     ROOT / "assets/js/nav.js",
+    # the sales switch: flipping it must reach every page at once, never a cached old copy
+    ROOT / "assets/css/sales-mode.css",
 ]
+
+# Non-HTML files that also reference a sitewide asset (the /learn pages are rendered by the Worker).
+SITEWIDE_EXTRA_HOSTS = {
+    ROOT / "assets/css/sales-mode.css": [ROOT / "worker.js"],
+}
 
 # nav.js dynamically loads the analytics helper on standalone sub-pages. Bump that embedded
 # URL first, then hash nav.js itself so both cache layers change together.
 EMBEDDED_ASSETS = {
-    ROOT / "assets/js/nav.js": [ROOT / "assets/js/analytics.js"],
+    ROOT / "assets/js/nav.js": [ROOT / "assets/js/analytics.js", ROOT / "assets/css/sales-mode.css"],
 }
 
 def file_hash(path):
@@ -41,7 +48,7 @@ def bump_in_text(text, asset):
     h = file_hash(asset)
     rel = asset.relative_to(ROOT).as_posix()
     return re.sub(
-        rf'({re.escape(rel)})(\?v=[^"\']+)?',
+        rf'({re.escape(rel)})(\?v=[\w.-]+)?',
         rf'\1?v={h}',
         text,
     ), h
@@ -68,8 +75,8 @@ def main():
         rel = asset.relative_to(ROOT).as_posix()
         h = file_hash(asset)
         updated = 0
-        for html_file in ROOT.glob("**/*.html"):
-            if "node_modules" in html_file.parts:
+        for html_file in [*ROOT.glob("**/*.html"), *SITEWIDE_EXTRA_HOSTS.get(asset, [])]:
+            if "node_modules" in html_file.parts or not html_file.exists():
                 continue
             text = html_file.read_text(encoding="utf-8")
             if rel not in text:

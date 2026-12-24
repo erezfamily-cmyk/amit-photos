@@ -77,11 +77,19 @@ body { font-family: 'Heebo', sans-serif; background: var(--bg); color: var(--tex
   .photo-grid { grid-template-columns: repeat(3, 1fr); }
 }
 </style>
-<script src="/assets/js/nav.js?v=4c393e71" defer></script>
+<script src="/assets/js/nav.js?v=63276edf" defer></script>
+<link rel="stylesheet" href="/assets/css/sales-mode.css?v=810c59f4">
 </head>
 <body>
 
-<div class="sale-banner">
+<!-- shown instead of the sale while sales are closed (see sales-mode.css) -->
+<div class="sale-banner presale-only">
+  <div class="sale-title" id="p-title" role="heading" aria-level="1">ההדפסים ייפתחו בקרוב</div>
+  <div class="sale-sub" id="p-sub">עדיין אין מבצעים או רכישות באתר. הצטרפו לרשימת ההמתנה ותהיו הראשונים לדעת כשההדפסים והקבצים לשימוש אישי ייפתחו.</div>
+  <div style="margin-top:1rem"><a id="p-cta" href="https://amitphotos.com/#newsletter" style="display:inline-block;padding:.6rem 1.3rem;border-radius:999px;background:#c8a96e;color:#0a0a0a;font-weight:700;text-decoration:none">הצטרפו לרשימת ההמתנה ←</a></div>
+</div>
+
+<div class="sale-banner sales-only">
   <div class="sale-title" id="s-title" role="heading" aria-level="1">🏷️ מבצע השבוע</div>
   <div class="sale-sub" id="s-sub">50 תמונות נבחרות ב-20% הנחה</div>
   <div class="countdown" id="countdown">
@@ -94,13 +102,15 @@ body { font-family: 'Heebo', sans-serif; background: var(--bg); color: var(--tex
   <div class="sale-note" id="s-note">המבצע מתחלף כל שבוע</div>
 </div>
 
+<div class="sales-only">
 <div id="loading">טוען תמונות...</div>
 <div id="empty" style="display:none">המבצע יתחיל בקרוב — חזרו מחר!</div>
 <div class="photo-grid" id="photo-grid" style="display:none"></div>
+</div>
 
 <div class="sale-footer">
   <a id="s-back" href="https://amitphotos.com/#gallery" rel="noopener noreferrer">← לגלריה המלאה</a>
-  <a href="https://amitphotos.com/#contact" style="display:block;margin-top:.35rem" rel="noopener noreferrer">📩 צור קשר</a>
+  <a id="s-contact" href="https://amitphotos.com/#contact" style="display:block;margin-top:.35rem" rel="noopener noreferrer">📩 צור קשר</a>
 </div>
 
 <script>
@@ -116,7 +126,11 @@ const LABELS = {
     ended: 'המבצע הסתיים',
     from: 'החל מ ',
     badge: '20% הנחה',
-    back: '← לגלריה המלאה'
+    back: '← לגלריה המלאה',
+    contact: '📩 צור קשר',
+    presaleTitle: 'ההדפסים ייפתחו בקרוב',
+    presaleSub: 'עדיין אין מבצעים או רכישות באתר. הצטרפו לרשימת ההמתנה ותהיו הראשונים לדעת כשההדפסים והקבצים לשימוש אישי ייפתחו.',
+    presaleCta: 'הצטרפו לרשימת ההמתנה ←'
   },
   en: {
     title: '🏷️ Weekly Sale',
@@ -129,7 +143,11 @@ const LABELS = {
     ended: 'Sale has ended',
     from: 'from ',
     badge: '20% off',
-    back: '← Back to Gallery'
+    back: '← Back to Gallery',
+    contact: '📩 Contact',
+    presaleTitle: 'Prints are coming soon',
+    presaleSub: 'There are no sales or purchases on the site yet. Join the waiting list to be the first to know when prints and personal-use files open.',
+    presaleCta: 'Join the waiting list →'
   }
 };
 
@@ -148,6 +166,12 @@ function applyLang(lang) {
   document.getElementById('cd-mins-lbl').textContent = L.minsLbl;
   document.getElementById('s-note').textContent = L.note;
   document.getElementById('s-back').textContent = L.back;
+  const contact = document.getElementById('s-contact');
+  if (contact) contact.textContent = L.contact;
+  for (const [id, key] of [['p-title', 'presaleTitle'], ['p-sub', 'presaleSub'], ['p-cta', 'presaleCta']]) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = L[key];
+  }
   const loading = document.getElementById('loading');
   if (loading.style.display !== 'none') loading.textContent = L.loading;
   const empty = document.getElementById('empty');

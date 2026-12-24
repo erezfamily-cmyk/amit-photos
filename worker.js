@@ -5726,6 +5726,7 @@ body{font-family:'Heebo',sans-serif;background:var(--bg);color:var(--text);direc
 .shop-cta-btn:hover{background:rgba(122,92,63,.1)}
 </style>
 <link rel="stylesheet" href="/assets/css/guide-cream.css?v=645d1432">
+<link rel="stylesheet" href="/assets/css/sales-mode.css?v=810c59f4">
 <script src="/assets/js/nav.js" defer></script>
 <script src="/assets/js/share.js" defer></script>
 </head>
@@ -5735,7 +5736,8 @@ body{font-family:'Heebo',sans-serif;background:var(--bg);color:var(--text);direc
     <h1 class="page-title" data-he="${escXml(row.title)}" data-en="${escXml(titleEn)}">${escXml(row.title)}</h1>
     <span class="rule-badge" data-he="${escXml(ruleLabelHe)}" data-en="${escXml(ruleLabelEn)}">${escXml(ruleLabelHe)}</span>
   </div>
-  <a class="buy-btn" href="${escXml(buyUrl)}" data-he="רכוש תמונה זו ←" data-en="Buy This Photo ←">רכוש תמונה זו ←</a>
+  <a class="buy-btn sales-only" href="${escXml(buyUrl)}" data-he="רכוש תמונה זו ←" data-en="Buy This Photo ←">רכוש תמונה זו ←</a>
+  <a class="buy-btn presale-only" href="${escXml(buyUrl)}" data-he="לצילום בגלריה ←" data-en="View in Gallery →">לצילום בגלריה ←</a>
 </div>
 
 <div class="photo-wrap">
@@ -5796,7 +5798,7 @@ ${photo.category ? `<div class="shop-cta">
   <div class="shop-cta-inner">
     <div>
       <div class="shop-cta-title" data-he="אהבת את הסגנון?" data-en="Love this style?">אהבת את הסגנון?</div>
-      <div class="shop-cta-desc" data-he="גלה עוד תמונות מקטגוריית &quot;${escXml(photo.category)}&quot; הזמינות לרכישה" data-en="Discover more ${escXml(catLabelEn)} photos available for purchase">גלה עוד תמונות מקטגוריית &quot;${escXml(photo.category)}&quot; הזמינות לרכישה</div>
+      <div class="shop-cta-desc" data-he="גלה עוד תמונות מקטגוריית &quot;${escXml(photo.category)}&quot; בגלריה" data-en="Discover more ${escXml(catLabelEn)} photos in the gallery">גלה עוד תמונות מקטגוריית &quot;${escXml(photo.category)}&quot; בגלריה</div>
     </div>
     <a class="shop-cta-btn" href="${escXml(shopUrl)}" data-he="לתמונות נוספות ←" data-en="Browse More →">לתמונות נוספות ←</a>
   </div>
@@ -5804,7 +5806,7 @@ ${photo.category ? `<div class="shop-cta">
 
 <div class="nav-row nav-prev">
   <a href="/learn/" data-he="← כל הניתוחים" data-en="← All Analyses">← כל הניתוחים</a>
-  <a href="${escXml(buyUrl)}" data-he="רכוש תמונה זו" data-en="Buy This Photo">רכוש תמונה זו</a>
+  <a class="sales-only" href="${escXml(buyUrl)}" data-he="רכוש תמונה זו" data-en="Buy This Photo">רכוש תמונה זו</a>
   <a href="https://amitphotos.com" data-he="לגלריה" data-en="Gallery">לגלריה</a>
 </div>
 <script>
