@@ -5,6 +5,7 @@ Newsletter Social Post
 """
 
 import os, sys, time, json, base64, requests, anthropic
+import claude_api
 
 SITE_URL      = "https://amitphotos.com"
 GRAPH_API     = "https://graph.facebook.com/v21.0"
@@ -113,8 +114,8 @@ def generate_captions(client, image_b64, issue, content):
     threads_topic_he = " + ".join(t for t in [hero.get("title_he"), guide.get("title_he"), location.get("title_he")] if t)
 
     # ===== עברית — אינסטגרם + פייסבוק =====
-    he_msg = client.messages.create(
-        model="claude-opus-4-8",
+    he_msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=600,
         system="""אתה עמית ארז, צלם ישראלי שמצלם מאהבה. כותב בגוף ראשון, בעברית טבעית ואנושית.
 לא שיווקי. כאילו אתה מספר לחבר על מה שצילמת ומה יש לך לתת.""",
@@ -135,12 +136,12 @@ def generate_captions(client, image_b64, issue, content):
 
 #צילום #photography #ניוזלטר #newsletter #ישראל #naturephotography #amitphotos #photographytips"""}]}],
     )
-    caption_he = he_msg.content[0].text.strip()
+    caption_he = claude_api.text(he_msg).strip()
     print("✅ כיתוב עברית נוצר")
 
     # ===== אנגלית =====
-    en_msg = client.messages.create(
-        model="claude-opus-4-8",
+    en_msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=600,
         system="You are Amit Erez, an Israeli photographer. Write in first person, natural English, not salesy.",
         messages=[{"role": "user", "content": image_block + [{"type": "text", "text": f"""Write an Instagram post in first person promoting the new newsletter issue.
@@ -160,19 +161,19 @@ Guidelines:
 
 #photography #newsletter #naturephotography #israel #amitphotos #photographytutorial"""}]}],
     )
-    caption_en = en_msg.content[0].text.strip()
+    caption_en = claude_api.text(en_msg).strip()
     print("✅ כיתוב אנגלית נוצר")
 
     # ===== Threads — עברית קצר =====
-    th_msg = client.messages.create(
-        model="claude-opus-4-8",
+    th_msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=250,
         system="אתה עמית ארז. Threads — שיחה קצרה וישירה, לא פרסומת. משפט-שניים.",
         messages=[{"role": "user", "content": image_block + [{"type": "text", "text": f"""פוסט Threads קצר על גיליון של הניוזלטר: {threads_topic_he}.
 סיים עם: ← {NEWSLETTER_URL}
 רק הפוסט."""}]}],
     )
-    caption_threads = th_msg.content[0].text.strip()
+    caption_threads = claude_api.text(th_msg).strip()
     print("✅ כיתוב Threads נוצר")
 
     return caption_he, caption_en, caption_threads

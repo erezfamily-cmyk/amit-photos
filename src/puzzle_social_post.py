@@ -11,6 +11,7 @@ import base64
 import requests
 import anthropic
 from pathlib import Path
+import claude_api
 
 SITE_URL   = "https://amitphotos.com"
 GRAPH_API  = "https://graph.facebook.com/v21.0"
@@ -95,12 +96,12 @@ Rules:
 - No hashtags (added separately)
 - Output only the post text"""
 
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=300,
         messages=[{"role": "user", "content": image_content + [{"type": "text", "text": prompt}]}],
     )
-    caption = msg.content[0].text.strip()
+    caption = claude_api.text(msg).strip()
     hashtags = "#puzzle #פאזל #amitphotos #photography #צילום #ישראל #discount #art"
     return f"{caption}\n\n{hashtags}"
 

@@ -14,10 +14,11 @@ import sys
 import time
 import requests
 import anthropic
+import claude_api
 
 WORKER_URL = "https://amitphotos.com"
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
-CLAUDE_MODEL = "claude-sonnet-4-6"
+CLAUDE_MODEL = claude_api.MODEL_SONNET
 
 client = anthropic.Anthropic()
 
@@ -74,13 +75,13 @@ Camera JSON (Hebrew explanations):
 Return a JSON object with keys: title_en (string), composition_html_en (HTML string), camera_json_en (object with same structure as camera JSON but English explanations).
 Return ONLY valid JSON, no markdown fences."""
 
-    msg = client.messages.create(
+    msg = claude_api.create(client,
         model=CLAUDE_MODEL,
         max_tokens=2048,
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": user_msg}],
     )
-    raw = msg.content[0].text.strip()
+    raw = claude_api.text(msg).strip()
     # Strip markdown fences if present
     if raw.startswith("```"):
         raw = raw.split("\n", 1)[1]

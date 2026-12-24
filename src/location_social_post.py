@@ -21,6 +21,7 @@ from social_delivery_state import (
     record_delivery,
     reset_item_delivery,
 )
+import claude_api
 
 ROOT          = Path(__file__).parent.parent
 POSTED_FILE   = ROOT / "data" / "location_social_posted.json"
@@ -137,13 +138,13 @@ No hashtags. No questions.
 
 Output only the description."""
 
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=500,
         system=system,
         messages=[{"role": "user", "content": prompt}],
     )
-    text = msg.content[0].text.strip()
+    text = claude_api.text(msg).strip()
     if platform == "pinterest":
         # Pinterest rejects descriptions over 500 chars; the model sometimes overshoots.
         fallback = f"{title}: a photography location worth the trip. Full guide at amitphotos.com"

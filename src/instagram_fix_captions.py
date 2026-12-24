@@ -18,6 +18,7 @@ import argparse
 import base64
 import requests
 import anthropic
+import claude_api
 
 GRAPH_API     = "https://graph.facebook.com/v21.0"
 IG_USER_ID    = os.environ.get("INSTAGRAM_USER_ID", "")
@@ -91,13 +92,13 @@ Caption structure (exactly in this order):
 Output only the caption, no extra explanations."""
     }]
 
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=600,
         system=system_prompt,
         messages=[{"role": "user", "content": user_content}],
     )
-    return msg.content[0].text.strip()
+    return claude_api.text(msg).strip()
 
 
 def update_caption(post_id, new_caption):

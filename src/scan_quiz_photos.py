@@ -11,6 +11,7 @@ import base64
 import requests
 import anthropic
 import json
+import claude_api
 
 SITE_URL = "https://amitphotos.com"
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "")
@@ -98,8 +99,8 @@ def analyze_photo(client, photo):
 
     prompt = build_prompt(photo.get("category", ""))
     try:
-        msg = client.messages.create(
-            model="claude-sonnet-4-6",
+        msg = claude_api.create(client,
+            model=claude_api.MODEL_SONNET,
             max_tokens=200,
             messages=[{
                 "role": "user",
@@ -109,7 +110,7 @@ def analyze_photo(client, photo):
                 ]
             }]
         )
-        text = msg.content[0].text.strip()
+        text = claude_api.text(msg).strip()
         start = text.find('{')
         end   = text.rfind('}') + 1
         result = json.loads(text[start:end])

@@ -23,6 +23,7 @@ from social_delivery_state import (
     record_delivery,
     reset_item_delivery,
 )
+import claude_api
 
 # ===== הגדרות =====
 POSTED_FILE = Path(__file__).parent.parent / "data" / "camera_edu_posted.json"
@@ -362,14 +363,14 @@ EXIF התמונה: {exif_line or '(לא זמין)'}
 כתוב רק את הטקסט, ללא כותרות כמו "גרסה 1" וכו'."""
 
     user_content = image_content + [{"type": "text", "text": prompt}]
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=1000,
         system=system_prompt,
         messages=[{"role": "user", "content": user_content}],
     )
 
-    text = msg.content[0].text.strip()
+    text = claude_api.text(msg).strip()
     parts = [p.strip() for p in text.split("---SEP---")]
 
     fb_text        = parts[0] if len(parts) > 0 else text
