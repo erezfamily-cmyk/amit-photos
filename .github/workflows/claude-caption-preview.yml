@@ -32,6 +32,6 @@ jobs:
 
       - name: כיתובים לדוגמה
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.AMIT_PHOTO_AGENT }}
           PREVIEW_SAMPLES: '2'
         run: python scripts/preview_claude_captions.py
