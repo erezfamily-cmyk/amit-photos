@@ -18,6 +18,7 @@ from campaign_urls import build_campaign_url
 from social_caption_quality import compose_caption, generated_body, photo_fallback, require_caption
 from social_optimization import guidance_for_prompt
 from social_content_strategy import EDITORIAL_RULES_HE, angle_instruction_he, editorial_angle
+import claude_api
 
 # ===== הגדרות =====
 POSTED_FILE = Path(__file__).parent.parent / "data" / "threads_posted.json"
@@ -175,8 +176,8 @@ def generate_caption(photo):
 סה"כ עד 180 תווים. בלי hashtags ובלי קישור; הם יתווספו בנפרד. פלט רק את הטקסט.
 """}]
 
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=400,
         system=system_prompt,
         messages=[{"role": "user", "content": user_content}],

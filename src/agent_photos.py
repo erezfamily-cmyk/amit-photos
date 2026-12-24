@@ -23,6 +23,7 @@ import re
 import sys
 import time
 from pathlib import Path
+import claude_api
 
 # ===== PATHS =====
 ROOT = Path(__file__).parent.parent
@@ -38,7 +39,7 @@ PORTFOLIO_FOLDER = "Portfolio"
 SCOPES = ["https://www.googleapis.com/auth/drive"]
 DRIVE_API = "https://www.googleapis.com/drive/v3"
 ANTHROPIC_API = "https://api.anthropic.com/v1/messages"
-ANTHROPIC_MODEL = "claude-haiku-4-5-20251001"  # מהיר וזול לניתוח תמונות
+ANTHROPIC_MODEL = claude_api.MODEL_FAST  # מהיר וזול לניתוח תמונות
 
 DRY_RUN = "--dry-run" in sys.argv
 
@@ -239,7 +240,7 @@ def analyze_with_claude(image_bytes, filename, category, anthropic_key):
         "content-type": "application/json",
     }
 
-    body = {
+    body = claude_api.request_body(**{
         "model": ANTHROPIC_MODEL,
         "max_tokens": 200,
         "messages": [{
@@ -256,7 +257,7 @@ def analyze_with_claude(image_bytes, filename, category, anthropic_key):
                 {"type": "text", "text": prompt}
             ]
         }]
-    }
+    })
 
     for attempt in range(3):
         try:
@@ -267,7 +268,7 @@ def analyze_with_claude(image_bytes, filename, category, anthropic_key):
                 time.sleep(wait)
                 continue
             res.raise_for_status()
-            content = res.json()["content"][0]["text"].strip()
+            content = claude_api.text(res.json()).strip()
             # נקה JSON אם יש ```
             if "```" in content:
                 content = content.split("```")[1].replace("json", "").strip()

@@ -17,6 +17,7 @@ from campaign_urls import build_campaign_url
 from social_caption_quality import (compose_caption, generated_body, photo_fallback, require_caption)
 from social_optimization import guidance_for_prompt
 from social_content_strategy import EDITORIAL_RULES_HE, angle_instruction_he, publication_angle
+import claude_api
 
 # ===== הגדרות =====
 POSTED_FILE = Path(__file__).parent.parent / "data" / "instagram_posted.json"
@@ -145,8 +146,8 @@ def describe_image(client, image_content, meta_text):
     """שלב ראשון: Claude מתאר מה הוא רואה בתמונה."""
     if not image_content:
         return ""
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=300,
         messages=[{"role": "user", "content": image_content + [{"type": "text", "text": f"""Describe this photo in detail. Focus on:
 - Exact subject (what/who is in the frame)
@@ -159,7 +160,7 @@ Metadata available: {meta_text}
 
 Be factual and precise. 3-5 sentences in English."""}]}],
     )
-    return msg.content[0].text.strip()
+    return claude_api.text(msg).strip()
 
 
 def generate_pdf_promo_caption(photo, client, image_content, vision_description):
@@ -182,8 +183,8 @@ def generate_pdf_promo_caption(photo, client, image_content, vision_description)
 אל תשתמש ב"שיתוף" / "הנה" / "חשוב לי לספר". פשוט תכתוב.
 עברית בלבד. רק הפוסט."""
 
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=700,
         system=system_prompt,
         messages=[{"role": "user", "content": image_content + [{"type": "text", "text": prompt}]}],
@@ -282,8 +283,8 @@ def generate_caption(photo):
         print("🎁 פוסט פרומו PDF (תמהיל קבוע של 1/4)")
         return generate_pdf_promo_caption(photo, client, image_content, vision_description)
 
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=700,
         system=system_prompt,
         messages=[{"role": "user", "content": user_content}],
