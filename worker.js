@@ -1750,7 +1750,7 @@ Hebrew title: "${title}"
 Category: "${HE_TO_EN_CATEGORY[category] || category}"
 ${description ? `Description hint (Hebrew): "${description}"` : ''}
 Return ONLY the English title, nothing else.`;
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'x-api-key': env.ANTHROPIC_API_KEY,
@@ -1813,7 +1813,7 @@ ${photo.description ? `Description (Hebrew): "${photo.description}"` : ''}
 
 Return ONLY valid JSON, no markdown, in this exact shape:
 {"title":"4-8 word English title","mainTag":"one word/phrase","tags":["tag1","tag2","tag3","tag4","tag5"],"description":"1-2 sentence English description for a print listing"}`;
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'x-api-key': env.ANTHROPIC_API_KEY,
@@ -1999,7 +1999,7 @@ async function findOrCreateBoardEn(categoryName, env, token) {
 async function generateHebrewTitle(imageUrl, category, env) {
   if (!env.ANTHROPIC_API_KEY) return null;
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'x-api-key': env.ANTHROPIC_API_KEY,
@@ -2040,7 +2040,7 @@ async function handleGenerateAlt(request, env) {
   const results = [];
   for (const { id, url, category } of urls) {
     try {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
+      const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
           'x-api-key': env.ANTHROPIC_API_KEY,
@@ -2091,7 +2091,7 @@ async function handleFillTitles(request, env) {
   for (const photo of toFill) {
     try {
       const imageUrl = `${origin}/photos/${photo.r2_key}`;
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
+      const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
           'x-api-key': env.ANTHROPIC_API_KEY,
@@ -3990,7 +3990,7 @@ Hebrew caption: ${photo.description}
 
 Return ONLY the English translation text, no quotes, no markdown, no explanation.`;
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 500, messages: [{ role: 'user', content: prompt }] })
@@ -4776,6 +4776,49 @@ async function anthropicFetch(url, init, tool) {
   const text = use ? JSON.stringify(normalizeToolInput(use.input, tool.input_schema)) : claudeText(data);
   return new Response(JSON.stringify({ ...(data || {}), content: [{ type: 'text', text }] }), { status: res.status, headers: { 'content-type': 'application/json' } });
 }
+
+// Every other Claude call in the worker (locations, newsletter, translations, Pinterest titles) goes through
+// claudeFetch. Each caller names a tier (haiku / sonnet / opus, often an old model id); it runs on the current
+// model of that tier, so a model change is one line here. The answer comes back in the shape the callers read:
+// thinking blocks removed (so content[0] is the text or tool call), a refusal or an empty answer as an error status.
+const CLAUDE_MODELS = { opus: 'claude-opus-5-5', sonnet: 'claude-sonnet-5-5', haiku: 'claude-haiku-5-5' };
+function currentClaudeModel(model) {
+  const id = String(model || '');
+  const tier = ['haiku', 'sonnet', 'opus'].find(t => id.includes(t));
+  return tier ? CLAUDE_MODELS[tier] : id;
+}
+async function claudeFetch(url, init) {
+  const parsed = JSON.parse(init.body);
+  parsed.model = currentClaudeModel(parsed.model);
+  if (parsed.tool_choice && ['tool', 'any'].includes(parsed.tool_choice.type)) {
+    // Forced tool_choice is rejected by the current models: auto, and the tool named in the prompt.
+    const name = parsed.tool_choice.name || parsed.tools?.[0]?.name;
+    parsed.tool_choice = { type: 'auto' };
+    const last = [...(parsed.messages || [])].reverse().find(m => m && m.role === 'user');
+    const ask = `Answer only by calling the ${name} tool.`;
+    if (last && Array.isArray(last.content)) last.content.push({ type: 'text', text: ask });
+    else if (last) last.content = `${last.content}\n\n${ask}`;
+  }
+  const headers = { ...(init.headers || {}) };
+  if (prepareClaudeBody(parsed, parsed.model.startsWith('claude-haiku') ? 'low' : 'medium')) {
+    headers['anthropic-beta'] = [headers['anthropic-beta'], CLAUDE_FALLBACK_BETA].filter(Boolean).join(',');
+  }
+  const body = JSON.stringify(parsed);
+  let res;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    res = await fetch(url, { ...init, headers, body });
+    if (!RETRYABLE_STATUS.has(res.status) || attempt === 1) break;
+    await new Promise(resolve => setTimeout(resolve, 1500));
+  }
+  if (!res.ok) return res;
+  const data = await res.json().catch(() => null);
+  if (!data) return jsonError('invalid Claude response');
+  if (data.stop_reason === 'refusal') return jsonError(`refusal: ${data.stop_details?.category || 'unknown'}`);
+  const content = (data.content || []).filter(c => c && c.type !== 'thinking' && c.type !== 'redacted_thinking');
+  if (!content.length) return jsonError(`empty Claude answer (stop_reason: ${data.stop_reason})`);
+  return new Response(JSON.stringify({ ...data, content }), { status: res.status, headers: { 'content-type': 'application/json' } });
+}
+export { claudeFetch, currentClaudeModel };
 
 // ----- real EXIF for the learn analyses (data/photos.json is a public static asset) -----
 const EXIF_KEYS = ['aperture', 'shutter', 'iso', 'focal'];
@@ -6020,7 +6063,7 @@ For the location "${locationName}", return a JSON object with these fields:
 Return ONLY valid JSON, no markdown fences, no extra text.`;
 
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'x-api-key': env.ANTHROPIC_API_KEY,
@@ -6271,7 +6314,7 @@ Rules:
 - For recommended_gear_en: keep the exact same "primary" boolean values, translate gear names to standard English photography terminology (e.g. "עדשה רחבה 16-35mm" becomes "Wide-angle 16-35mm").
 - If a field is empty or null in Hebrew, return an empty string for its English version.`;
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
       'x-api-key': env.ANTHROPIC_API_KEY,
@@ -7053,7 +7096,7 @@ async function nlGenerateContent(env, heroPhoto, guide, location, type) {
   let res;
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt > 0) await new Promise(r => setTimeout(r, attempt * 3000));
-    res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: reqHeaders, body: reqBody });
+    res = await claudeFetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: reqHeaders, body: reqBody });
     if (res.status !== 529) break;
   }
 
@@ -8324,7 +8367,7 @@ async function handleAdminNlSwapPhoto(request, env, id) {
   const userPrompt = issue.type === 'full'
     ? `כתוב תוכן לניוזלטר צילום. החזר JSON בלבד:\n{"hero_text_he": "פסקה קצרה (2-3 משפטים) בעברית על התמונה", "hero_text_en": "same in English"}\n\nתמונה: "${newPhoto.title}" (קטגוריה: ${newPhoto.category || 'טבע'})`
     : `כתוב תוכן להבזק. החזר JSON בלבד:\n{"hero_text_he": "1-2 משפטים אישיים על התמונה", "hero_text_en": "same in English"}\n\nתמונה: "${newPhoto.title}" (קטגוריה: ${newPhoto.category || 'טבע'})`;
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -8362,7 +8405,7 @@ async function handleAdminNlRegenTip(request, env, id) {
   const apiKey = env.ANTHROPIC_API_KEY;
   if (!apiKey) return jsonRes({ error: 'ANTHROPIC_API_KEY not set' }, 500, request);
   const userPrompt = `כתוב טיפ צילום מקורי ופרקטי. החזר JSON בלבד:\n{"tip_title_he": "כותרת קצרה (5-7 מילים)", "tip_title_en": "short tip title", "tip_text_he": "טיפ מקורי ופרקטי, 2-3 משפטים, לא גנרי", "tip_text_en": "same in English"}\n\nהקשר: תמונה "${c.hero?.title_he || ''}" (קטגוריה: ${c.hero?.category || 'טבע'})`;
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({
