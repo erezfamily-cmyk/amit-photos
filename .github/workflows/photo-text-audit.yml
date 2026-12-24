@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: 'כמה תמונות לבדוק (0 = כולן)'
+        description: 'כמה תמונות לבדוק (0 = כולן). ב-PR רץ מדגם של 60'
         default: '0'
 
 env:
@@ -39,7 +39,7 @@ jobs:
       - name: בדיקה והצעות
         env:
           ANTHROPIC_API_KEY: ${{ secrets.AMIT_PHOTO_AGENT }}
-          LIMIT: ${{ github.event.inputs.limit || '0' }}
+          LIMIT: ${{ github.event.inputs.limit || '60' }}
         run: python scripts/audit_photo_text.py --out photo-text-report --limit "$LIMIT"
 
       - name: סיכום
