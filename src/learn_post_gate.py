@@ -32,6 +32,33 @@ RULE_LABELS = {
     "negative_space": "מרחב שלילי",
 }
 
+# A photo may combine rules (negative space AND the rule of thirds): one main rule plus up to two secondary ones.
+MAX_SECONDARY_RULES = 2
+
+
+def clean_secondary(value, primary):
+    """Valid secondary rules, without the main rule, without repeats, at most MAX_SECONDARY_RULES."""
+    items = value.split(",") if isinstance(value, str) else (value or [])
+    out = []
+    for item in items:
+        rule = str(item or "").strip()
+        if rule in RULE_LABELS and rule != primary and rule not in out:
+            out.append(rule)
+    return out[:MAX_SECONDARY_RULES]
+
+
+def rules_label(rule, secondary=()):
+    """'מרחב שלילי + חוק השליש': the main rule first."""
+    return " + ".join(RULE_LABELS.get(r, r) for r in [rule, *clean_secondary(secondary, rule)] if r)
+
+
+def split_rules(value):
+    """'negative_space,rule_of_thirds' -> ('negative_space', ['rule_of_thirds']); an invalid main rule -> (None, [])."""
+    parts = [p.strip() for p in (value or "").split(",") if p.strip()]
+    if not parts or parts[0] not in RULE_LABELS:
+        return None, []
+    return parts[0], clean_secondary(parts[1:], parts[0])
+
 # ---------------------------------------------------------------- text ---------------------------------------------------------
 
 
@@ -229,21 +256,25 @@ _CENTER_CLAIM = re.compile(r"(במרכז|ממורכז|מרכז הפריים|בא
 _THIRDS_CLAIM = re.compile(r"(חוק השליש|כלל השלישים|קו השליש|צומת השלישים|שליש ימני|שליש שמאלי)")
 
 
-def verify_composition(rule, text, measurement):
-    """Flag only clear contradictions between the analysis and the measured position of the main subject."""
+def verify_composition(rule, text, measurement, secondary=()):
+    """Flag only clear contradictions between the analysis and the measured position of the main subject.
+
+    rule is the main rule; secondary the further rules the analysis combines with it (each is checked the same way).
+    """
     if not measurement:
         return ["subject position could not be measured: composition claims need a human check"]
     if measurement["confidence"] < 0.35:
         return ["subject position measurement is not confident: composition claims need a human check"]
     problems = []
+    rules = {rule, *clean_secondary(secondary, rule)}
     cx = measurement["center"][0]
     offset = abs(cx - 0.5)
     where = describe_position(cx)
-    if rule == "symmetry" and offset > 0.10:
+    if "symmetry" in rules and offset > 0.10:
         problems.append(f"rule 'symmetry' but the main subject's centre is at {cx:.0%} of the width ({where})")
     if _CENTER_CLAIM.search(text or "") and offset > 0.10:
         problems.append(f"text says the subject is centred but it is at {cx:.0%} of the width ({where})")
-    if rule == "rule_of_thirds" and offset < 0.05 and not re.search(r"(שליש)", text or ""):
+    if "rule_of_thirds" in rules and offset < 0.05 and not re.search(r"(שליש)", text or ""):
         problems.append(f"rule 'rule of thirds' but the main subject sits at the centre ({cx:.0%})")
     if _THIRDS_CLAIM.search(text or "") and offset < 0.04 and measurement["bbox"][2] - measurement["bbox"][0] < 0.5:
         problems.append(f"text cites the rule of thirds but the main subject sits at the centre ({cx:.0%})")
@@ -277,7 +308,7 @@ def page_preview_html(analysis):
     """What the /learn page will show, as plain escaped text (the page itself does not exist before approval)."""
     if not analysis:
         return "<p>אין תצוגה מקדימה.</p>"
-    rule = RULE_LABELS.get(analysis.get("composition_rule", ""), analysis.get("composition_rule", ""))
+    rule = rules_label(analysis.get("composition_rule", ""), analysis.get("secondary_rules") or [])
     paragraphs = [strip_html(p) for p in re.split(r"</p>", analysis.get("composition_html", "")) if strip_html(p)]
     camera = analysis.get("camera_analysis") or {}
     camera_rows = "".join(
@@ -287,7 +318,7 @@ def page_preview_html(analysis):
     body = "".join(f"<p>{esc(p)}</p>" for p in paragraphs)
     return (
         f'<div style="border:1px solid #ddd;border-radius:8px;padding:12px">'
-        f"<p><b>חוק הקומפוזיציה:</b> {esc(rule)}</p>{body}"
+        f"<p><b>{'חוקי' if ' + ' in rule else 'חוק'} הקומפוזיציה:</b> {esc(rule)}</p>{body}"
         + (f"<p><b>הגדרות מצלמה:</b></p><ul>{camera_rows}</ul>" if camera_rows else "")
         + (f"<p><b>תגיות:</b> {tags}</p>" if tags else "")
         + "</div>"
@@ -362,7 +393,8 @@ def absolute(url):
 def second_check_findings(verification, rule, rule_locked=False):
     """Problems and notes from the separate sceptical pass (/api/analyses/verify). None = not run (unit tests).
 
-    rule_locked: the owner chose the rule; a disagreement about the rule is then a note, never a problem.
+    rule_locked: the owner chose the rule(s); a disagreement about any of them is then a note, never a problem.
+    A secondary rule the check found absent is a problem otherwise (the repair round drops it); one it did not judge is a note.
     """
     if verification is None:
         return [], []
@@ -382,18 +414,31 @@ def second_check_findings(verification, rule, rule_locked=False):
             notes.append("the second check disagrees with the rule you chose (kept): " + message)
         else:
             problems.append(message)
+    for item in verification.get("secondary_check") or []:
+        if not isinstance(item, dict):
+            continue
+        name = RULE_LABELS.get(item.get("rule", ""), item.get("rule", ""))
+        if item.get("fits") is False:
+            message = f"secondary rule '{name}' is not really in the picture: {item.get('reason', '')}"
+            if rule_locked:
+                notes.append("the second check disagrees with a rule you chose (kept): " + message)
+            else:
+                problems.append(message)
+        elif item.get("fits") is None:
+            notes.append(f"the second check did not judge the secondary rule '{name}': check it by eye")
     return problems, notes
 
 
 def make_draft(data, camera_json, exif, measurement, verification=None, rule_locked=False):
     photo_id = data.get("photo_id", "")
     rule = data.get("composition_rule", "")
+    secondary = clean_secondary(data.get("secondary_rules") or [], rule)
     text = strip_html(data.get("composition_html", ""))
     # The pixel measurement is a heuristic (it measured the reeds instead of the windmill, and flagged an honest
     # "the door is closer to the centre than recommended" as a centring claim). Since the second check judges every
     # claim against the picture, measurement findings are notes for the human, never blocks.
     problems = []
-    notes = [f"measurement note: {item}" for item in verify_composition(rule, text, measurement)]
+    notes = [f"measurement note: {item}" for item in verify_composition(rule, text, measurement, secondary)]
     if camera_json:
         camera_problems = verify_camera(camera_json, exif)
         # a missing EXIF is a note (the captions then carry no numbers); a contradiction is a problem
@@ -416,11 +461,12 @@ def make_draft(data, camera_json, exif, measurement, verification=None, rule_loc
     learn_url = f"{SITE_URL}/learn/{photo_id}"
     facebook, instagram = build_captions(
         data.get("title", ""), clean_lead(data.get("composition_html", "")), format_exif_line(exif), learn_url, tags,
-        RULE_LABELS.get(rule, rule),
+        rules_label(rule, secondary),
     )
     analysis = {
         "photo_id": photo_id,
         "composition_rule": rule,
+        "secondary_rules": secondary,
         "composition_html": data.get("composition_html", ""),
         "tags": tags,
         "annotations": data.get("annotations") or [],
@@ -431,6 +477,7 @@ def make_draft(data, camera_json, exif, measurement, verification=None, rule_loc
         "photo_id": photo_id,
         "title": data.get("title", ""),
         "rule": rule,
+        "secondary_rules": secondary,
         "image_url": absolute(data.get("thumbnail") or data.get("url", "")),
         "learn_url": learn_url,
         "facebook": facebook,
@@ -460,7 +507,7 @@ def review_with_revision(data, check, revise, rule_locked=False):
     if not isinstance(revised, dict) or revised.get("error") or not revised.get("composition_html"):
         reason = revised.get("error") if isinstance(revised, dict) else "no answer"
         return data, verification, {"revised": False, "reason": reason, "first_problems": problems}
-    fields = ("composition_html", "annotations", "tags") if rule_locked else ("composition_rule", "composition_html", "annotations", "tags")
+    fields = ("composition_html", "annotations", "tags") if rule_locked else ("composition_rule", "secondary_rules", "composition_html", "annotations", "tags")
     data = {**data, **{key: revised[key] for key in fields if key in revised}}
     return data, check(data), {"revised": True, "first_problems": problems}
 
@@ -471,6 +518,9 @@ def run_revision(analysis, verification, lock_rule=False):
 
     token = os.environ.get("ADMIN_TOKEN", "")
     payload = {k: analysis.get(k) for k in ("photo_id", "composition_rule", "composition_html")}
+    if analysis.get("secondary_rules"):
+        payload["secondary_rules"] = analysis["secondary_rules"]
+        payload["secondary_check"] = verification.get("secondary_check") or []
     payload["problems"] = [c for c in verification.get("claims", []) if c.get("verdict") == "contradicted"]
     payload["rule_fits"] = verification.get("rule_fits")
     payload["rule_reason"] = verification.get("rule_reason", "")
@@ -496,6 +546,8 @@ def run_second_check(analysis):
 
     token = os.environ.get("ADMIN_TOKEN", "")
     payload = {k: analysis.get(k) for k in ("photo_id", "composition_rule", "composition_html")}
+    if analysis.get("secondary_rules"):
+        payload["secondary_rules"] = analysis["secondary_rules"]
     try:
         response = requests.post(f"{SITE_URL}/api/analyses/verify", headers={"X-Admin-Password": token}, json=payload, timeout=120)
     except Exception:
@@ -525,14 +577,19 @@ def server_error_text(response):
 
 
 def generate_request_body(environ):
-    """Always a dry run; a photo picked by the owner (and the rule it was screened for) is passed through."""
+    """Always a dry run; a photo picked by the owner (and the rule or rules chosen for it) is passed through.
+
+    RULE is one rule ("leading_lines") or the main rule followed by secondary ones ("negative_space,rule_of_thirds").
+    """
     body = {"dry_run": True}
     photo_id = (environ.get("PHOTO_ID") or "").strip()
     if photo_id and re.fullmatch(r"[A-Za-z0-9_-]{6,80}", photo_id):
         body["photo_id"] = photo_id
-        rule = (environ.get("RULE") or "").strip()
-        if rule in RULE_LABELS:
+        rule, secondary = split_rules(environ.get("RULE"))
+        if rule:
             body["rule"] = rule
+            if secondary:
+                body["secondary_rules"] = secondary
     return body
 
 
@@ -566,7 +623,7 @@ def prepare(out_path="draft.json"):
         print("❌ the server did not honour dry_run: refusing to continue (the page may already be public)")
         sys.exit(1)
     camera = data.get("camera_analysis") or {}
-    rule_locked = (os.environ.get("RULE") or "").strip() in RULE_LABELS and bool(os.environ.get("PHOTO_ID"))
+    rule_locked = split_rules(os.environ.get("RULE"))[0] is not None and bool(os.environ.get("PHOTO_ID"))
     revise = (lambda d, v: run_revision(d, v, lock_rule=True)) if rule_locked else run_revision
     data, verification, revision = review_with_revision(data, run_second_check, revise, rule_locked)
     draft = make_draft(data, camera, exif, measurement, verification, rule_locked)
@@ -674,19 +731,24 @@ def build_pick_issue(candidates):
         "בחירת תמונה לניתוח השבוע. **הגב על ה-Issue הזה במספר בלבד: 1, 2 או 3.**",
         "אחרי הבחירה ייכתב ניתוח לתמונה שבחרת, הוא ייבדק, ותקבל מייל אישור לפני שמשהו עולה לאתר או לרשתות.",
         "אם החוק שזוהה לא נכון, כתוב אחרי המספר את החוק הנכון, למשל: `2 שליש` (שליש, סימטריה, קווים, זהב, מסגור, מרחב).",
+        "אם התמונה משלבת כמה חוקים, כתוב את כולם — הראשון הוא המרכזי, ועד שניים נוספים — למשל: `2 מרחב שליש` או `2 מרחב שלילי + חוק השליש`. הניתוח יפרק גם איך הם עובדים יחד.",
         "**אל תשיב למייל** — הבחירה נקלטת רק כתגובה כאן ב-GitHub.",
         "",
     ]
     for index, candidate in enumerate(candidates, 1):
-        rule = RULE_LABELS.get(candidate.get("rule", ""), candidate.get("rule", ""))
+        rule = rules_label(candidate.get("rule", ""), candidate.get("secondary_rules") or [])
         lines += [
             f"### {index}. {candidate.get('title', '')}",
             f"![{candidate.get('title', '')}]({absolute(candidate.get('thumbnail', ''))})",
-            f"**חוק:** {rule} · **ודאות:** {round(float(candidate.get('clarity', 0)) * 100)}%",
+            f"**{'חוקים' if ' + ' in rule else 'חוק'}:** {rule} · **ודאות:** {round(float(candidate.get('clarity', 0)) * 100)}%",
             candidate.get("reason", ""),
             "",
         ]
     payload = [{k: c.get(k) for k in ("photo_id", "title", "thumbnail", "rule", "clarity")} for c in candidates]
+    for item, candidate in zip(payload, candidates):
+        secondary = clean_secondary(candidate.get("secondary_rules") or [], candidate.get("rule"))
+        if secondary:
+            item["secondary_rules"] = secondary
     lines.append(f"<!-- {CANDIDATES_MARK}: {json.dumps(payload, ensure_ascii=False)} -->")
     return "בחירת תמונה לניתוח השבוע", "\n".join(lines)
 
@@ -699,7 +761,10 @@ def parse_candidates(issue_body):
         data = json.loads(match.group(1))
     except ValueError:
         return []
-    return [c for c in data if isinstance(c, dict) and c.get("photo_id") and c.get("rule") in RULE_LABELS]
+    candidates = [c for c in data if isinstance(c, dict) and c.get("photo_id") and c.get("rule") in RULE_LABELS]
+    for candidate in candidates:
+        candidate["secondary_rules"] = clean_secondary(candidate.get("secondary_rules") or [], candidate["rule"])
+    return candidates
 
 
 RULE_KEYWORDS = {
@@ -712,11 +777,41 @@ RULE_KEYWORDS = {
 }
 
 
-def parse_pick(comment, available):
-    """A bare number, optionally followed by a rule that overrides the screened one ("2 שליש").
+_RULE_JOINERS = {"+", ",", "/", "&", "גם", "וגם", "עם", "and"}
+_KEYWORDS_LONGEST_FIRST = sorted(RULE_KEYWORDS, key=lambda key: -len(key.split()))
 
-    Returns (number, rule_or_None) or None. Anything else (e.g. "2 please") is not a pick, so ordinary comments never
-    start an analysis.
+
+def parse_rules_text(text):
+    """'מרחב שלילי + חוק השליש' / 'מרחב ושליש' -> ['negative_space', 'rule_of_thirds'] (main rule first).
+
+    None when any word is not a rule or a joining word, so "שליש בבקשה" is not read as a choice.
+    At most the main rule and MAX_SECONDARY_RULES more are kept.
+    """
+    words = re.sub(r"\s*([+,/&])\s*", r" \1 ", (text or "").lower()).split()
+    rules, i = [], 0
+    while i < len(words):
+        if words[i] in _RULE_JOINERS:
+            i += 1
+            continue
+        for key in _KEYWORDS_LONGEST_FIRST:
+            parts = key.split()
+            chunk = words[i:i + len(parts)]
+            # Hebrew "and" is a prefix: "ושליש" is "and thirds"
+            if chunk == parts or (chunk and chunk[0].startswith("ו") and [chunk[0][1:]] + chunk[1:] == parts):
+                if RULE_KEYWORDS[key] not in rules:
+                    rules.append(RULE_KEYWORDS[key])
+                i += len(parts)
+                break
+        else:
+            return None
+    return rules[:1 + MAX_SECONDARY_RULES] or None
+
+
+def parse_pick(comment, available):
+    """A bare number, optionally followed by one or more rules that override the screened ones ("2 שליש", "2 מרחב שליש").
+
+    Returns (number, rules_or_None) or None, where rules is "rule" or "main,secondary[,secondary]". Anything else
+    (e.g. "2 please") is not a pick, so ordinary comments never start an analysis.
     """
     match = re.fullmatch(r"\s*#?\s*([1-9])\s*\.?\s*(?:[-–—:,]\s*)?(.*?)\s*", comment or "", re.S)
     if not match:
@@ -727,8 +822,8 @@ def parse_pick(comment, available):
     word = re.sub(r"\s+", " ", match.group(2)).strip().lower()
     if not word:
         return number, None
-    rule = RULE_KEYWORDS.get(word)
-    return (number, rule) if rule else None
+    rules = parse_rules_text(word)
+    return (number, ",".join(rules)) if rules else None
 
 
 def parse_choice(comment, available):
@@ -746,13 +841,14 @@ def build_pick_email(candidates, issue_url):
     items = "".join(
         f'<div style="margin:12px 0"><b>{i}. {esc(c.get("title", ""))}</b><br>'
         f'<img src="{esc(absolute(c.get("thumbnail", "")))}" alt="" style="max-width:100%;border-radius:8px"><br>'
-        f'{esc(RULE_LABELS.get(c.get("rule", ""), c.get("rule", "")))} · ודאות {round(float(c.get("clarity", 0)) * 100)}%<br>{esc(c.get("reason", ""))}</div>'
+        f'{esc(rules_label(c.get("rule", ""), c.get("secondary_rules") or []))} · ודאות {round(float(c.get("clarity", 0)) * 100)}%<br>{esc(c.get("reason", ""))}</div>'
         for i, c in enumerate(candidates, 1)
     )
     html = (
         f'<div dir="rtl" style="font-family:Arial,sans-serif;max-width:640px"><h2>בחר תמונה לניתוח השבוע</h2>'
         f'<p><b>איך בוחרים:</b> פתח את <a href="{esc(issue_url)}">ה-Issue ב-GitHub</a> והגב במספר בלבד (1, 2 או 3). '
         "אם החוק לא נכון, הוסף אותו אחרי המספר, למשל <b>2 שליש</b>. "
+        "אם התמונה משלבת כמה חוקים, כתוב את כולם, המרכזי קודם, למשל <b>2 מרחב שליש</b>. "
         "<b>אל תשיב למייל הזה</b> — הבחירה נקלטת רק בתגובה ב-GitHub. "
         "אחרי זה תקבל מייל אישור עם הניתוח והפוסטים, ושום דבר לא יעלה בלי אישורך.</p>"
         f"{items}</div>"
@@ -832,14 +928,18 @@ def pick(event_path=None):
     choice, override = picked
     chosen = dict(candidates[choice - 1])
     if override:
-        chosen["rule"] = override
+        chosen["rule"], chosen["secondary_rules"] = split_rules(override)
+    secondary = clean_secondary(chosen.get("secondary_rules") or [], chosen["rule"])
+    # RULE for prepare: the main rule, then the secondary ones ("negative_space,rule_of_thirds")
+    rules = ",".join([chosen["rule"], *secondary])
+    label = rules_label(chosen["rule"], secondary)
     github_output = os.environ.get("GITHUB_OUTPUT")
     if github_output:
         with open(github_output, "a", encoding="utf-8") as handle:
-            handle.write(f"photo_id={chosen['photo_id']}\nrule={chosen['rule']}\n")
-    github_api("POST", f"/issues/{number}/comments", {"body": f"נבחרה תמונה {choice}: {chosen.get('title', '')} (חוק: {RULE_LABELS.get(chosen['rule'], chosen['rule'])}). הניתוח נכתב ונבדק עכשיו, ומייל אישור יישלח בסיום."})
+            handle.write(f"photo_id={chosen['photo_id']}\nrule={rules}\n")
+    github_api("POST", f"/issues/{number}/comments", {"body": f"נבחרה תמונה {choice}: {chosen.get('title', '')} ({'חוקים' if secondary else 'חוק'}: {label}). הניתוח נכתב ונבדק עכשיו, ומייל אישור יישלח בסיום."})
     github_api("PATCH", f"/issues/{number}", {"state": "closed"})
-    print(f"picked {choice}: {chosen['photo_id']} ({chosen['rule']})")
+    print(f"picked {choice}: {chosen['photo_id']} ({rules})")
     return chosen
 
 

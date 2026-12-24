@@ -4214,6 +4214,7 @@ async function handleMigrateAnalyses(request, env) {
       CREATE TABLE IF NOT EXISTS photo_analyses (
         photo_id TEXT PRIMARY KEY,
         composition_rule TEXT NOT NULL,
+        secondary_rules_json TEXT NOT NULL DEFAULT '[]',
         annotations_json TEXT NOT NULL DEFAULT '[]',
         camera_json TEXT NOT NULL DEFAULT '{}',
         composition_html TEXT NOT NULL DEFAULT '',
@@ -4232,8 +4233,9 @@ async function handleMigrateAnalyses(request, env) {
 async function handleAnalysesList(request, env) {
   if (!await checkAuth(request, env)) return unauth(request);
   try {
+    await ensureAnalysisColumns(env);
     const { results } = await env.DB.prepare(
-      `SELECT a.photo_id, a.title, a.title_en, a.composition_rule, a.published_at,
+      `SELECT a.photo_id, a.title, a.title_en, a.composition_rule, a.secondary_rules_json, a.published_at,
               a.composition_html, a.camera_json,
               p.thumbnail
        FROM photo_analyses a
@@ -4281,6 +4283,10 @@ async function handleAnalysesUpdate(request, env, photoId) {
   const fields = [];
   const values = [];
   if (body.composition_rule !== undefined)    { fields.push('composition_rule = COALESCE(?, composition_rule)'); values.push(body.composition_rule || null); }
+  if (body.secondary_rules !== undefined) {
+    await ensureAnalysisColumns(env);
+    fields.push('secondary_rules_json = ?'); values.push(JSON.stringify(cleanSecondaryRules(body.secondary_rules, body.composition_rule)));
+  }
   if (body.composition_html !== undefined)    { fields.push('composition_html = ?');    values.push(body.composition_html); }
   if (body.tags_json !== undefined)           { fields.push('tags_json = ?');           values.push(body.tags_json); }
   if (body.camera_json !== undefined)         { fields.push('camera_json = ?');         values.push(body.camera_json); }
@@ -4477,6 +4483,8 @@ async function handleAnalysesGenerate(request, env) {
   const dryRun = body?.dry_run === true;
   // rule: chosen in advance (the owner picked a photo that was screened for this rule); the model explains it, it does not choose.
   const forcedRule = ANALYSIS_RULES.has(body?.rule) ? body.rule : null;
+  // secondary_rules: further rules the owner chose with it (e.g. negative space + the rule of thirds); only with a chosen rule.
+  const forcedSecondary = forcedRule ? cleanSecondaryRules(body?.secondary_rules, forcedRule) : [];
 
   let candidates;
   if (requestedPhotoId) {
@@ -4544,9 +4552,12 @@ ${EXIF_KEYS.map(k => `- ${EXIF_LABELS_HE[k]}: ${exif[k] || UNKNOWN_EXIF_VALUE}`)
 כותרת: ${chosen.title || ''}
 תיאור: ${chosen.description || ''}
 
-${forcedRule
-  ? `החוק שהתמונה מדגימה כבר נקבע: ${forcedRule}. הסבר את התמונה לפי החוק הזה בלבד, ב-composition_rule כתוב בדיוק "${forcedRule}", ואם יש סטיות מהחוק — תאר אותן בכנות.`
-  : 'בחר את חוק הצילום שהתמונה מדגימה הכי ברור מתוך: rule_of_thirds, symmetry, leading_lines, golden_ratio, framing, negative_space'}
+${forcedRule && forcedSecondary.length
+  ? `הצלם כבר קבע שהתמונה משלבת כמה חוקים: החוק המרכזי ${forcedRule}, ולצידו ${forcedSecondary.join(' ו-')}. הסבר את התמונה לפי החוקים האלה בלבד, ובעיקר איך הם עובדים יחד. ב-composition_rule כתוב בדיוק "${forcedRule}" וב-secondary_rules בדיוק ${JSON.stringify(forcedSecondary)}. אם חוק מתקיים רק בערך — תאר זאת בכנות.`
+  : forcedRule
+  ? `החוק שהתמונה מדגימה כבר נקבע: ${forcedRule}. הסבר את התמונה לפי החוק הזה בלבד, ב-composition_rule כתוב בדיוק "${forcedRule}", ב-secondary_rules כתוב [], ואם יש סטיות מהחוק — תאר אותן בכנות.`
+  : `בחר את חוק הצילום המרכזי שהתמונה מדגימה הכי ברור מתוך: rule_of_thirds, symmetry, leading_lines, golden_ratio, framing, negative_space.
+צלמים משלבים לעתים כמה חוקים בתמונה אחת (למשל מרחב שלילי רחב שבתוכו הנושא יושב על קו שליש). אם עוד חוק אחד או שניים מתקיימים בבירור ותורמים לתמונה — רשום אותם ב-secondary_rules (בלי החוק המרכזי). אם לא — השאר רשימה ריקה. אל תוסיף חוק רק כי הוא מתקיים בערך.`}
 
 נתח את התמונה לפי מה שמצולם בפועל. מיקום הנושא בפריים, סימטריה וקווי שליש — רק לפי מה שרואים בתמונה עצמה.
 
@@ -4562,6 +4573,7 @@ ${exifInstruction}
 החזר JSON בלבד (ללא markdown), בדיוק במבנה הזה:
 {
   "composition_rule": "שם_החוק",
+  "secondary_rules": [],
   "annotations": [
     {"x_pct": 0-100, "y_pct": 0-100, "label": "שורה1\\nשורה2", "anchor": "left|right|top|bottom"}
   ],
@@ -4576,8 +4588,9 @@ ${exifInstruction}
 }
 
 חוקים:
-- annotations: 3-5 נקודות שמדגימות את חוק הצילום. ב-leading_lines: זהה את נקודת המגוז — הנקודה שאליה מתכנסים קווי הפרספקטיבה בתמונה הזו (קו גג, קו מדרכה, קו תחתית בניינים). קבע את מיקומה לפי המקום שבו הקווים נפגשים בפועל, לא לפי הנחה מראש. אם הקווים לא מתכנסים לנקודה בתוך הפריים, אל תוסיף נקודת מגוז. אם יש נקודה כזו, הוסף אותה עם label "נקודת מגוז", והשאר 2-3 נקודות על אלמנטים חשובים. הקוד יצייר את קווי הפרספקטיבה אוטומטית. בחוקים אחרים: נקודות על אלמנטים רלוונטיים
-- composition_html: בדיוק 3 פסקאות עם <strong> בתחילת כל אחת — פסקה 1: מה חוק הקומפוזיציה ואיך הוא מופיע בתמונה הזו ספציפית; פסקה 2: מה עוד מעניין בתמונה מבחינה ויזואלית; פסקה 3: מה הצלמן המתחיל יכול ללמוד מזה
+- annotations: 3-5 נקודות שמדגימות את חוק הצילום. ב-leading_lines: זהה את נקודת המגוז — הנקודה שאליה מתכנסים קווי הפרספקטיבה בתמונה הזו (קו גג, קו מדרכה, קו תחתית בניינים). קבע את מיקומה לפי המקום שבו הקווים נפגשים בפועל, לא לפי הנחה מראש. אם הקווים לא מתכנסים לנקודה בתוך הפריים, אל תוסיף נקודת מגוז. אם יש נקודה כזו, הוסף אותה עם label "נקודת מגוז", והשאר 2-3 נקודות על אלמנטים חשובים. הקוד יצייר את קווי הפרספקטיבה אוטומטית. בחוקים אחרים: נקודות על אלמנטים רלוונטיים. כשיש secondary_rules: עד 6 נקודות, ולפחות נקודה אחת לכל חוק
+- composition_html כשיש חוק אחד בלבד: בדיוק 3 פסקאות עם <strong> בתחילת כל אחת — פסקה 1: מה חוק הקומפוזיציה ואיך הוא מופיע בתמונה הזו ספציפית; פסקה 2: מה עוד מעניין בתמונה מבחינה ויזואלית; פסקה 3: מה הצלמן המתחיל יכול ללמוד מזה
+- composition_html כשיש secondary_rules: בדיוק 4 פסקאות עם <strong> בתחילת כל אחת — פסקה 1: החוק המרכזי ואיך הוא מופיע בתמונה; פסקה 2: החוק או החוקים הנוספים — איפה כל אחד נראה בפריים, ואיך החוקים עובדים יחד: מה כל אחד תורם ולמה השילוב חזק יותר מכל חוק לבד (למשל: המרחב השלילי מבודד את הנושא, וקו השליש נותן לו מקום מאוזן בתוך המרחב במקום שיטבע במרכזו); פסקה 3: מה עוד מעניין בתמונה מבחינה ויזואלית; פסקה 4: מה הצלמן המתחיל יכול ללמוד מהשילוב ואיך לתרגל אותו
 - tags: 4-6 מילים קצרות בעברית
 - הכל בעברית` }
         ]
@@ -4608,7 +4621,8 @@ ${exifInstruction}
   if (forcedRule) analysis.composition_rule = forcedRule;
 
   // 4. Save to D1 (skipped for a dry run: the owner approves first)
-  const rule = analysis.composition_rule || 'rule_of_thirds';
+  const rule = ANALYSIS_RULES.has(analysis.composition_rule) ? analysis.composition_rule : 'rule_of_thirds';
+  const secondaryRules = forcedRule ? forcedSecondary : cleanSecondaryRules(analysis.secondary_rules, rule);
   if (dryRun) {
     return jsonRes({
       ok: true,
@@ -4617,6 +4631,7 @@ ${exifInstruction}
       title: chosen.title,
       thumbnail: chosen.thumbnail || chosen.url,
       composition_rule: rule,
+      secondary_rules: secondaryRules,
       tags: analysis.tags || [],
       composition_html: analysis.composition_html || '',
       annotations: analysis.annotations || [],
@@ -4625,14 +4640,16 @@ ${exifInstruction}
       learn_url: `https://amitphotos.com/learn/${chosen.id}`,
     }, 200, request);
   }
+  await ensureAnalysisColumns(env);
   const now = new Date().toISOString();
   await env.DB.prepare(`
     INSERT OR REPLACE INTO photo_analyses
-      (photo_id, composition_rule, annotations_json, camera_json, composition_html, tags_json, title, published_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      (photo_id, composition_rule, secondary_rules_json, annotations_json, camera_json, composition_html, tags_json, title, published_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).bind(
     chosen.id,
     rule,
+    JSON.stringify(secondaryRules),
     JSON.stringify(analysis.annotations || []),
     JSON.stringify(analysis.camera_analysis || {}),
     analysis.composition_html || '',
@@ -4648,6 +4665,7 @@ ${exifInstruction}
     title: chosen.title,
     thumbnail: chosen.thumbnail || chosen.url,
     composition_rule: rule,
+    secondary_rules: secondaryRules,
     tags: analysis.tags || [],
     composition_html: analysis.composition_html || '',
     learn_url: `https://amitphotos.com/learn/${chosen.id}`,
@@ -4660,20 +4678,23 @@ ${exifInstruction}
 const RULE_ENUM = ['rule_of_thirds', 'symmetry', 'leading_lines', 'golden_ratio', 'framing', 'negative_space'];
 const ANNOTATIONS_SCHEMA = { type: 'array', items: { type: 'object', properties: { x_pct: { type: 'number' }, y_pct: { type: 'number' }, label: { type: 'string' }, anchor: { type: 'string', enum: ['left', 'right', 'top', 'bottom'] } }, required: ['x_pct', 'y_pct', 'label', 'anchor'] } };
 const CAMERA_FIELD = { type: 'object', properties: { value: { type: 'string' }, explanation: { type: 'string' } }, required: ['value', 'explanation'] };
+const SECONDARY_RULES_SCHEMA = { type: 'array', items: { type: 'string', enum: RULE_ENUM } };
 const TOOL_ANALYSIS = { name: 'photo_analysis', description: 'The composition analysis of the photo', input_schema: { type: 'object', properties: {
-  composition_rule: { type: 'string', enum: RULE_ENUM }, annotations: ANNOTATIONS_SCHEMA,
+  composition_rule: { type: 'string', enum: RULE_ENUM }, secondary_rules: SECONDARY_RULES_SCHEMA, annotations: ANNOTATIONS_SCHEMA,
   camera_analysis: { type: 'object', properties: { aperture: CAMERA_FIELD, shutter: CAMERA_FIELD, iso: CAMERA_FIELD, focal: CAMERA_FIELD } },
   composition_html: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } },
-}, required: ['composition_rule', 'annotations', 'camera_analysis', 'composition_html', 'tags'] } };
+}, required: ['composition_rule', 'secondary_rules', 'annotations', 'camera_analysis', 'composition_html', 'tags'] } };
 const TOOL_VERIFY = { name: 'claim_check', description: 'Every visual claim judged against the photo', input_schema: { type: 'object', properties: {
   claims: { type: 'array', items: { type: 'object', properties: { claim: { type: 'string' }, verdict: { type: 'string', enum: ['supported', 'contradicted', 'uncertain'] }, reason: { type: 'string' } }, required: ['claim', 'verdict', 'reason'] } },
   rule_fits: { type: 'boolean' }, rule_reason: { type: 'string' }, suggested_rule: { type: ['string', 'null'] },
+  // one verdict per secondary rule of the analysis (empty when it has none)
+  secondary_check: { type: 'array', items: { type: 'object', properties: { rule: { type: 'string', enum: RULE_ENUM }, fits: { type: 'boolean' }, reason: { type: 'string' } }, required: ['rule', 'fits', 'reason'] } },
 }, required: ['claims', 'rule_fits', 'rule_reason'] } };
 const TOOL_REVISE = { name: 'revised_analysis', description: 'The rewritten analysis', input_schema: { type: 'object', properties: {
-  composition_rule: { type: 'string', enum: RULE_ENUM }, composition_html: { type: 'string' }, annotations: ANNOTATIONS_SCHEMA, tags: { type: 'array', items: { type: 'string' } },
+  composition_rule: { type: 'string', enum: RULE_ENUM }, secondary_rules: SECONDARY_RULES_SCHEMA, composition_html: { type: 'string' }, annotations: ANNOTATIONS_SCHEMA, tags: { type: 'array', items: { type: 'string' } },
 }, required: ['composition_rule', 'composition_html', 'annotations', 'tags'] } };
 const TOOL_SCREEN = { name: 'rule_screen', description: 'Whether the photo clearly demonstrates a composition rule', input_schema: { type: 'object', properties: {
-  rule: { type: ['string', 'null'] }, clarity: { type: 'number' }, reason: { type: 'string' },
+  rule: { type: ['string', 'null'] }, also: SECONDARY_RULES_SCHEMA, clarity: { type: 'number' }, reason: { type: 'string' },
 }, required: ['rule', 'clarity', 'reason'] } };
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504, 529]);
 // Models sometimes hand back an array or object field as a JSON STRING inside the tool input ("claims": "[{...}]").
@@ -4760,11 +4781,46 @@ function enforceExifValues(camera, exif) {
 // could carry script or markup beyond simple paragraphs is stored.
 const ANALYSIS_RULES = new Set(['rule_of_thirds', 'symmetry', 'leading_lines', 'golden_ratio', 'framing', 'negative_space']);
 const ANNOTATION_ANCHORS = new Set(['left', 'right', 'top', 'bottom']);
+
+// A photo often uses more than one rule (a wide negative space in which the subject sits on a third line).
+// composition_rule stays the MAIN rule; secondary_rules holds up to two more, each valid and different from it.
+const MAX_SECONDARY_RULES = 2;
+function cleanSecondaryRules(value, primary) {
+  const list = Array.isArray(value) ? value : (typeof value === 'string' && value.trim() ? value.split(',') : []);
+  const out = [];
+  for (const item of list) {
+    const rule = String(item ?? '').trim();
+    if (ANALYSIS_RULES.has(rule) && rule !== primary && !out.includes(rule)) out.push(rule);
+  }
+  return out.slice(0, MAX_SECONDARY_RULES);
+}
+function parseSecondaryRules(json) {
+  try { const list = JSON.parse(json || '[]'); return Array.isArray(list) ? list.filter(r => ANALYSIS_RULES.has(r)) : []; } catch (_) { return []; }
+}
+// "מרחב שלילי + חוק השליש": the main rule first.
+function analysisRuleLabel(row, labels) {
+  return [row.composition_rule, ...parseSecondaryRules(row.secondary_rules_json)].filter(Boolean).map(r => labels[r] || r).join(' + ');
+}
+// Columns added after the table was created. Tried once per database binding; "duplicate column" means it is there.
+const analysisColumnsReady = new WeakSet();
+async function ensureAnalysisColumns(env) {
+  if (!env?.DB || analysisColumnsReady.has(env.DB)) return;
+  for (const sql of [
+    "ALTER TABLE photo_analyses ADD COLUMN tags_json_en TEXT DEFAULT '[]'",
+    "ALTER TABLE photo_analyses ADD COLUMN secondary_rules_json TEXT NOT NULL DEFAULT '[]'",
+  ]) {
+    try { await env.DB.prepare(sql).run(); } catch (_) { /* already there */ }
+  }
+  analysisColumnsReady.add(env.DB);
+}
 function validateAnalysisPayload(body) {
   const fail = reason => ({ ok: false, reason });
   if (!body || typeof body !== 'object') return fail('BODY_INVALID');
   if (typeof body.photo_id !== 'string' || !/^[A-Za-z0-9_-]{6,80}$/.test(body.photo_id)) return fail('PHOTO_ID_INVALID');
   if (!ANALYSIS_RULES.has(body.composition_rule)) return fail('RULE_INVALID');
+  const secondary = body.secondary_rules ?? [];
+  if (!Array.isArray(secondary) || secondary.length > MAX_SECONDARY_RULES ||
+      cleanSecondaryRules(secondary, body.composition_rule).length !== secondary.length) return fail('SECONDARY_RULES_INVALID');
   const html = body.composition_html;
   if (typeof html !== 'string' || html.length < 20 || html.length > 6000) return fail('HTML_LENGTH');
   if (/<\s*(script|iframe|object|embed|style|link|img|svg|form)|javascript:/i.test(html)) return fail('HTML_UNSAFE');
@@ -4784,7 +4840,7 @@ function validateAnalysisPayload(body) {
     if (!['aperture', 'shutter', 'iso', 'focal'].includes(key) || !c || typeof c.value !== 'string' || c.value.length > 20 ||
         (c.explanation !== undefined && (typeof c.explanation !== 'string' || c.explanation.length > 500))) return fail('CAMERA_INVALID');
   }
-  return { ok: true, annotations, camera };
+  return { ok: true, annotations, camera, secondary };
 }
 
 async function handleAnalysesSave(request, env) {
@@ -4795,13 +4851,14 @@ async function handleAnalysesSave(request, env) {
   if (!check.ok) return jsonRes({ error: 'ANALYSIS_INVALID', reason: check.reason }, 400, request);
   const photo = await env.DB.prepare('SELECT id, title FROM photos WHERE id = ?').bind(body.photo_id).first();
   if (!photo) return jsonRes({ error: 'PHOTO_NOT_FOUND' }, 404, request);
+  await ensureAnalysisColumns(env);
   const now = new Date().toISOString();
   await env.DB.prepare(`
     INSERT OR REPLACE INTO photo_analyses
-      (photo_id, composition_rule, annotations_json, camera_json, composition_html, tags_json, title, published_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      (photo_id, composition_rule, secondary_rules_json, annotations_json, camera_json, composition_html, tags_json, title, published_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).bind(
-    photo.id, body.composition_rule, JSON.stringify(check.annotations), JSON.stringify(check.camera),
+    photo.id, body.composition_rule, JSON.stringify(check.secondary), JSON.stringify(check.annotations), JSON.stringify(check.camera),
     body.composition_html, JSON.stringify(body.tags), photo.title || '', now
   ).run();
   return jsonRes({ ok: true, photo_id: photo.id, learn_url: `https://amitphotos.com/learn/${photo.id}` }, 200, request);
@@ -4876,17 +4933,21 @@ async function handleAnalysesVerify(request, env) {
   const image = await loadPhotoImageSource(env, request, photo);
   if (!image) return jsonRes({ error: 'IMAGE_NOT_AVAILABLE' }, 502, request);
 
+  const secondary = cleanSecondaryRules(body.secondary_rules, body.composition_rule);
   const text = body.composition_html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const prompt = 'אתה עורך צילום ספקן. תפקידך למצוא טעויות בניתוח שנכתב על התמונה הזו, לא לשבח אותו.\n\n'
-    + 'חוק הקומפוזיציה שנבחר: ' + body.composition_rule + '\n'
+    + 'חוק הקומפוזיציה המרכזי שנבחר: ' + body.composition_rule + '\n'
+    + (secondary.length ? 'חוקים נוספים שהניתוח טוען שמשתלבים בתמונה: ' + secondary.join(', ') + '\n' : '')
     + 'טקסט הניתוח:\n' + text + '\n\n'
     + 'פרק את הטקסט לטענות עובדתיות על מה שרואים בתמונה (מיקום הנושא בפריים, סימטריה, השתקפות, קווים, אור, צבע, עומק, חלוקת הפריים). '
     + 'לכל טענה קבע לפי התמונה בלבד: supported (נכון בבירור), contradicted (שגוי או מוגזם באופן מהותי), uncertain (אי אפשר לקבוע). '
     + 'היה מחמיר: "משתקף בשלמות" כשרוב החלק התחתון אינו השתקפות הוא contradicted; "במרכז" כשהנושא בצד הוא contradicted. '
-    + 'קבע גם אם החוק שנבחר באמת מתאים לתמונה.\n\n'
-    + 'החזר JSON בלבד, בלי markdown:\n'
+    + 'קבע גם אם החוק המרכזי באמת מתאים לתמונה (rule_fits).'
+    + (secondary.length ? ' ובנפרד, לכל אחד מהחוקים הנוספים, קבע ב-secondary_check אם הוא באמת מתקיים בתמונה ותורם לה — חוק שמתקיים רק בערך מקבל fits false.' : '')
+    + '\n\nהחזר JSON בלבד, בלי markdown:\n'
     + '{"claims":[{"claim":"הטענה בקצרה","verdict":"supported|contradicted|uncertain","reason":"נימוק קצר לפי מה שרואים"}],'
-    + '"rule_fits":true,"rule_reason":"נימוק קצר","suggested_rule":"rule_of_thirds|symmetry|leading_lines|golden_ratio|framing|negative_space"}';
+    + '"rule_fits":true,"rule_reason":"נימוק קצר","suggested_rule":"rule_of_thirds|symmetry|leading_lines|golden_ratio|framing|negative_space"'
+    + (secondary.length ? ',"secondary_check":[{"rule":"...","fits":true,"reason":"נימוק קצר"}]' : '') + '}';
   const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
   // An empty or unreadable answer is retried once on the model this check used before LEARN_MODEL.
   let parsed, claims = [], failure = null;
@@ -4915,6 +4976,12 @@ async function handleAnalysesVerify(request, env) {
   }
   if (!claims.length) return jsonRes(failure, 502, request);
   const ruleFits = parsed.rule_fits === true;
+  // Only verdicts on the rules the analysis claims; a claimed rule the check skipped stays unjudged (fits: null).
+  const verdicts = Array.isArray(parsed.secondary_check) ? parsed.secondary_check : [];
+  const secondaryCheck = secondary.map(rule => {
+    const v = verdicts.find(item => item && item.rule === rule);
+    return { rule, fits: v ? v.fits === true : null, reason: clip(v?.reason, 240) };
+  });
   return jsonRes({
     ok: true,
     photo_id: photo.id,
@@ -4924,6 +4991,7 @@ async function handleAnalysesVerify(request, env) {
     rule_fits: ruleFits,
     rule_reason: clip(parsed.rule_reason, 240),
     suggested_rule: ANALYSIS_RULES.has(parsed.suggested_rule) ? parsed.suggested_rule : null,
+    secondary_check: secondaryCheck,
   }, 200, request);
 }
 
@@ -4943,7 +5011,12 @@ async function handleAnalysesRevise(request, env) {
   // lock_rule: the owner chose the rule; the rewrite keeps it whatever the second check suggested.
   const lockRule = body.lock_rule === true;
   const ruleProblem = body.rule_fits === false && !lockRule;
-  if (!problems.length && !ruleProblem) return jsonRes({ error: 'NOTHING_TO_REVISE' }, 400, request);
+  const secondary = cleanSecondaryRules(body.secondary_rules, body.composition_rule);
+  // Secondary rules the second check found absent: dropped by the rewrite unless the owner chose them.
+  const unfitSecondary = lockRule ? [] : (Array.isArray(body.secondary_check) ? body.secondary_check : [])
+    .filter(v => v && v.fits === false && secondary.includes(v.rule))
+    .map(v => ({ rule: v.rule, reason: String(v.reason || '').slice(0, 240) }));
+  if (!problems.length && !ruleProblem && !unfitSecondary.length) return jsonRes({ error: 'NOTHING_TO_REVISE' }, 400, request);
   const photo = await env.DB.prepare('SELECT id, title, r2_key, thumbnail, url, width, height FROM photos WHERE id = ?').bind(body.photo_id).first();
   if (!photo) return jsonRes({ error: 'PHOTO_NOT_FOUND' }, 404, request);
   const image = await loadPhotoImageSource(env, request, photo);
@@ -4951,17 +5024,22 @@ async function handleAnalysesRevise(request, env) {
 
   const suggested = ANALYSIS_RULES.has(body.suggested_rule) ? body.suggested_rule : null;
   const text = body.composition_html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const keptSecondary = secondary.filter(rule => !unfitSecondary.some(v => v.rule === rule));
   const prompt = 'אתה מורה לצילום. ניתוח שנכתב על התמונה הזו נבדק מולה, ונמצאו בו טעויות. כתוב אותו מחדש כך שכל טענה תהיה נכונה לפי מה שרואים בתמונה.\n\n'
-    + 'חוק הקומפוזיציה שנבחר: ' + body.composition_rule + '\n'
-    + (lockRule ? 'החוק הזה נקבע על ידי הצלם — אסור לשנות אותו. ב-composition_rule כתוב בדיוק ' + body.composition_rule + '.\n' : '')
-    + (ruleProblem ? 'החוק הזה אינו מתאים לתמונה' + (body.rule_reason ? ' (' + String(body.rule_reason).slice(0, 240) + ')' : '') + '. בחר חוק שבאמת מתאים' + (suggested ? ' — ההמלצה היא ' + suggested : '') + '.\n' : '')
+    + 'חוק הקומפוזיציה המרכזי שנבחר: ' + body.composition_rule + '\n'
+    + (secondary.length ? 'חוקים נוספים שהניתוח משלב: ' + secondary.join(', ') + '\n' : '')
+    + (lockRule && secondary.length ? 'החוקים האלה נקבעו על ידי הצלם — אסור לשנות אותם. ב-composition_rule כתוב בדיוק ' + body.composition_rule + ' וב-secondary_rules בדיוק ' + JSON.stringify(secondary) + '.\n' : '')
+    + (lockRule && !secondary.length ? 'החוק הזה נקבע על ידי הצלם — אסור לשנות אותו. ב-composition_rule כתוב בדיוק ' + body.composition_rule + '.\n' : '')
+    + (ruleProblem ? 'החוק המרכזי אינו מתאים לתמונה' + (body.rule_reason ? ' (' + String(body.rule_reason).slice(0, 240) + ')' : '') + '. בחר חוק שבאמת מתאים' + (suggested ? ' — ההמלצה היא ' + suggested : '') + '.\n' : '')
+    + (unfitSecondary.length ? 'החוקים הנוספים האלה לא נמצאו בתמונה — הסר אותם מ-secondary_rules ומהטקסט: ' + unfitSecondary.map(v => v.rule + (v.reason ? ' (' + v.reason + ')' : '')).join('; ') + '.\n' : '')
     + 'הטקסט הקודם:\n' + text + '\n\n'
-    + 'הטענות שנמצאו שגויות:\n' + problems.map(p => '- ' + p.claim + ' — ' + p.reason).join('\n') + '\n\n'
+    + (problems.length ? 'הטענות שנמצאו שגויות:\n' + problems.map(p => '- ' + p.claim + ' — ' + p.reason).join('\n') + '\n\n' : '')
     + 'כללים: אל תחזור על הטענות השגויות ואל תנסח אותן מחדש באופן אחר; אם אינך בטוח — אל תטען. אל תכתוב מספרי מצלמה. '
     + 'מיקום, סימטריה, השתקפויות, שמיים ואור — רק לפי מה שגלוי בתמונה. '
-    + 'composition_html: בדיוק 3 פסקאות <p><strong>כותרת:</strong> טקסט</p>, בעברית, רק התגים p ו-strong. '
-    + 'annotations: 3-5 נקודות שמדגימות את החוק (x_pct, y_pct בין 0 ל-100, label קצר, anchor אחד מ-left|right|top|bottom). tags: 4-6 מילים בעברית.\n\n'
-    + 'החזר JSON בלבד, בלי markdown: {"composition_rule":"...","composition_html":"<p>...</p>","annotations":[...],"tags":[...]}';
+    + 'composition_html: בעברית, רק התגים p ו-strong, כל פסקה <p><strong>כותרת:</strong> טקסט</p>. '
+    + 'כשנשאר חוק אחד בלבד — בדיוק 3 פסקאות; כשנשארו חוקים נוספים — בדיוק 4 פסקאות, והשנייה מסבירה איך החוקים עובדים יחד. '
+    + 'annotations: 3-6 נקודות שמדגימות את החוקים (x_pct, y_pct בין 0 ל-100, label קצר, anchor אחד מ-left|right|top|bottom). tags: 4-6 מילים בעברית.\n\n'
+    + 'החזר JSON בלבד, בלי markdown: {"composition_rule":"...","secondary_rules":' + JSON.stringify(lockRule ? secondary : keptSecondary) + ',"composition_html":"<p>...</p>","annotations":[...],"tags":[...]}';
   const res = await anthropicFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
@@ -4976,9 +5054,12 @@ async function handleAnalysesRevise(request, env) {
   } catch (_) {
     return jsonRes({ error: 'REVISE_PARSE_FAILED' }, 502, request);
   }
+  const revisedRule = lockRule ? body.composition_rule : revised.composition_rule;
   const candidate = {
     photo_id: photo.id,
-    composition_rule: lockRule ? body.composition_rule : revised.composition_rule,
+    composition_rule: revisedRule,
+    // never a rule the check found absent, never one the analysis did not have before
+    secondary_rules: lockRule ? secondary : cleanSecondaryRules(revised.secondary_rules ?? keptSecondary, revisedRule).filter(r => keptSecondary.includes(r)),
     composition_html: revised.composition_html,
     tags: Array.isArray(revised.tags) ? revised.tags.slice(0, 8) : [],
     annotations: Array.isArray(revised.annotations) ? revised.annotations.slice(0, 8) : [],
@@ -4990,6 +5071,7 @@ async function handleAnalysesRevise(request, env) {
     ok: true,
     photo_id: photo.id,
     composition_rule: candidate.composition_rule,
+    secondary_rules: candidate.secondary_rules,
     composition_html: candidate.composition_html,
     annotations: check.annotations,
     tags: candidate.tags,
@@ -5019,7 +5101,9 @@ async function handleAnalysesCandidates(request, env) {
     + 'אם אף חוק לא מודגם בבירור (למשל הנושא קרוב למרכז בלי סימטריה אמיתית), החזר rule null. clarity בין 0 ל-1: 0.9 ומעלה רק כשתלמיד מתחיל יזהה את החוק מיד. '
     + 'שפוט לפי הנושא הראשי (לאן העין הולכת ראשונה) ומיקומו בפריים, לא לפי תחושה כללית. חוק שמתקיים רק בערך מקבל clarity מתחת ל-0.7. '
     + 'reason: משפט אחד בעברית שמתאר מה בדיוק בתמונה מדגים את החוק (מיקום, קווים, מסגרת). '
-    + 'החזר JSON בלבד: {"rule":"..."|null,"clarity":0.0,"reason":"..."}';
+    + 'also: אם בנוסף לחוק המרכזי מתקיימים בבירור עוד חוק אחד או שניים מהרשימה (למשל מרחב שלילי יחד עם חוק השליש) — רשום אותם, בלי החוק המרכזי; '
+    + 'רק חוק שתלמיד מתחיל יזהה מיד. אחרת רשימה ריקה. כשיש כמה חוקים, ה-reason מתאר גם איך הם משתלבים. '
+    + 'החזר JSON בלבד: {"rule":"..."|null,"also":[],"clarity":0.0,"reason":"..."}';
   const screened = [];
   for (const photo of results || []) {
     const image = await loadPhotoImageSource(env, request, photo);
@@ -5040,6 +5124,7 @@ async function handleAnalysesCandidates(request, env) {
         title: photo.title || '',
         thumbnail: photo.thumbnail || photo.url || '',
         rule: parsed.rule,
+        secondary_rules: cleanSecondaryRules(parsed.also, parsed.rule),
         clarity: Math.round(Math.min(clarity, 1) * 100) / 100,
         reason: String(parsed.reason || '').replace(/\s+/g, ' ').trim().slice(0, 240),
       });
@@ -5068,8 +5153,8 @@ const RULE_LABELS_EN = {
 };
 
 async function handleLearnIndex(env, request) {
-  // Ensure tags_json_en column exists
-  try { await env.DB.prepare('ALTER TABLE photo_analyses ADD COLUMN tags_json_en TEXT DEFAULT \'[]\'').run(); } catch (_) {}
+  // Ensure the later columns (tags_json_en, secondary_rules_json) exist
+  await ensureAnalysisColumns(env);
 
   const PAGE_SIZE = 12;
   const page = Math.max(1, parseInt(new URL(request.url).searchParams.get('page') || '1', 10));
@@ -5083,7 +5168,7 @@ async function handleLearnIndex(env, request) {
   const currentPage = Math.min(page, totalPages);
 
   const { results: analyses } = await env.DB.prepare(
-    `SELECT a.photo_id, a.title, a.title_en, a.composition_rule, a.tags_json, a.tags_json_en, a.published_at,
+    `SELECT a.photo_id, a.title, a.title_en, a.composition_rule, a.secondary_rules_json, a.tags_json, a.tags_json_en, a.published_at,
             p.thumbnail
      FROM photo_analyses a
      JOIN photos p ON p.id = a.photo_id AND p.published = 1
@@ -5093,8 +5178,8 @@ async function handleLearnIndex(env, request) {
 
   const cards = (analyses || []).map(a => {
     const thumb = a.thumbnail || '';
-    const ruleLabelHe = RULE_LABELS[a.composition_rule] || a.composition_rule;
-    const ruleLabelEn = RULE_LABELS_EN[a.composition_rule] || a.composition_rule;
+    const ruleLabelHe = analysisRuleLabel(a, RULE_LABELS);
+    const ruleLabelEn = analysisRuleLabel(a, RULE_LABELS_EN);
     const titleEn = a.title_en || a.title;
     const tagsHe = JSON.parse(a.tags_json || '[]').slice(0, 3);
     const tagsEn = JSON.parse(a.tags_json_en || '[]').slice(0, 3);
@@ -5441,6 +5526,7 @@ function buildAnnotations(annotations) {
 }
 
 async function handleLearnAnalysis(env, photoId) {
+  await ensureAnalysisColumns(env);
   const row = await env.DB.prepare(
     'SELECT * FROM photo_analyses WHERE photo_id = ?'
   ).bind(photoId).first().catch(() => null);
@@ -5457,7 +5543,7 @@ async function handleLearnAnalysis(env, photoId) {
   const [prevRow, nextRow, moreRows] = await Promise.all([
     env.DB.prepare(`SELECT a.photo_id, a.title, a.title_en FROM photo_analyses a JOIN photos p ON p.id = a.photo_id AND p.published = 1 WHERE a.published_at > ? AND a.published_at IS NOT NULL ORDER BY a.published_at ASC LIMIT 1`).bind(row.published_at || '').first().catch(() => null),
     env.DB.prepare(`SELECT a.photo_id, a.title, a.title_en FROM photo_analyses a JOIN photos p ON p.id = a.photo_id AND p.published = 1 WHERE a.published_at < ? AND a.published_at IS NOT NULL ORDER BY a.published_at DESC LIMIT 1`).bind(row.published_at || '').first().catch(() => null),
-    env.DB.prepare(`SELECT a.photo_id, a.title, a.title_en, a.composition_rule, p.thumbnail, p.url FROM photo_analyses a JOIN photos p ON p.id = a.photo_id AND p.published = 1 WHERE a.photo_id != ? AND a.published_at IS NOT NULL ORDER BY RANDOM() LIMIT 4`).bind(photoId).all().catch(() => ({ results: [] })),
+    env.DB.prepare(`SELECT a.photo_id, a.title, a.title_en, a.composition_rule, a.secondary_rules_json, p.thumbnail, p.url FROM photo_analyses a JOIN photos p ON p.id = a.photo_id AND p.published = 1 WHERE a.photo_id != ? AND a.published_at IS NOT NULL ORDER BY RANDOM() LIMIT 4`).bind(photoId).all().catch(() => ({ results: [] })),
   ]);
   const moreAnalyses = moreRows?.results || [];
 
@@ -5517,8 +5603,10 @@ async function handleLearnAnalysis(env, photoId) {
   try { camera = JSON.parse(row.camera_json || '{}'); } catch (_) { camera = {}; }
   try { cameraEn = JSON.parse(row.camera_json_en || '{}'); } catch (_) { cameraEn = {}; }
   try { tags = JSON.parse(row.tags_json || '[]'); } catch (_) { tags = []; }
-  const ruleLabelHe = RULE_LABELS[row.composition_rule] || row.composition_rule;
-  const ruleLabelEn = RULE_LABELS_EN[row.composition_rule] || row.composition_rule;
+  const ruleLabelHe = analysisRuleLabel(row, RULE_LABELS);
+  const ruleLabelEn = analysisRuleLabel(row, RULE_LABELS_EN);
+  // every rule the photo combines is drawn on it, the main one first
+  const allRules = [row.composition_rule, ...parseSecondaryRules(row.secondary_rules_json)].filter(Boolean);
   const titleEn = row.title_en || row.title;
   const imgUrl = (photo.url || photo.thumbnail || '') + '?w=900';
   const buyUrl = `https://amitphotos.com/?photo=${encodeURIComponent(photoId)}`;
@@ -5653,7 +5741,7 @@ body{font-family:'Heebo',sans-serif;background:var(--bg);color:var(--text);direc
 <div class="photo-wrap">
   <img src="${escXml(imgUrl)}" alt="${escXml(row.title)}">
   <svg class="rule-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-    ${buildRuleOverlay(row.composition_rule, annotations)}
+    ${allRules.map(rule => buildRuleOverlay(rule, annotations)).join('')}
     ${buildAnnotationSVGLines(annotations)}
   </svg>
   ${buildAnnotations(annotations)}
@@ -5688,8 +5776,8 @@ ${moreAnalyses.length > 0 ? `
   <div class="more-grid">
     ${moreAnalyses.map(a => {
       const thumb = (a.thumbnail || a.url || '') + '?w=300';
-      const labelHe = RULE_LABELS[a.composition_rule] || a.composition_rule || '';
-      const labelEn = RULE_LABELS_EN[a.composition_rule] || a.composition_rule || '';
+      const labelHe = analysisRuleLabel(a, RULE_LABELS);
+      const labelEn = analysisRuleLabel(a, RULE_LABELS_EN);
       const aTitleEn = a.title_en || a.title;
       return `<a class="more-card" href="/learn/${escXml(a.photo_id)}">
         <img src="${escXml(thumb)}" alt="${escXml(a.title)}" loading="lazy">
