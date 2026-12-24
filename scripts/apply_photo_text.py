@@ -32,17 +32,25 @@ def clean(value, field):
 
 
 def updates_from(report, skip=()):
-    """[(id, {field: value})] for proposals not skipped; fields with empty or overlong text are left out."""
+    """[(id, {field: value})] for proposals not skipped.
+
+    The title changes only when the title was the problem, the description only when it was
+    missing or the title described another picture; empty or overlong text is left out."""
     out = []
     for pr in report.get("proposals", []):
         if pr["id"] in skip:
             continue
-        values = {
-            "title": clean(pr.get("title_he"), "title"),
-            "title_en": clean(pr.get("title_en"), "title_en"),
-            "description": clean(pr.get("description_he"), "description"),
-            "description_en": clean(pr.get("description_en"), "description_en"),
-        }
+        reasons = pr.get("reasons") or []
+        mismatch = "title does not match the picture" in reasons
+        new_title = mismatch or any(r.startswith(("title is only", "title shared")) for r in reasons)
+        new_description = mismatch or "no description" in reasons
+        values = {}
+        if new_title:
+            values["title"] = clean(pr.get("title_he"), "title")
+            values["title_en"] = clean(pr.get("title_en"), "title_en")
+        if new_description:  # a good description stays, unless it was written for the wrong subject
+            values["description"] = clean(pr.get("description_he"), "description")
+            values["description_en"] = clean(pr.get("description_en"), "description_en")
         values = {k: v for k, v in values.items() if v}
         if values:
             out.append((pr["id"], values))

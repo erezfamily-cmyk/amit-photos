@@ -10,10 +10,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import apply_photo_text as apt  # noqa: E402
 
 REPORT = {"proposals": [
-    {"id": "a", "title_he": "שרקרק בטיסה", "title_en": "Bee-eater's Catch",
+    {"id": "a", "reasons": ["title does not match the picture"], "title_he": "שרקרק בטיסה", "title_en": "Bee-eater's Catch",
      "description_he": "שרקרק עם חרק במקור", "description_en": "A bee-eater with an insect; it's mid-air."},
-    {"id": "b", "title_he": "x" * 200, "title_en": "Ok", "description_he": "", "description_en": "d"},
-    {"id": "c", "title_he": "דלג", "title_en": "Skip", "description_he": "ד", "description_en": "d"},
+    {"id": "b", "reasons": ["title is only a category name", "no description"], "title_he": "x" * 200, "title_en": "Ok", "description_he": "", "description_en": "d"},
+    {"id": "c", "reasons": ["no description"], "title_he": "דלג", "title_en": "Skip", "description_he": "ד", "description_en": "d"},
 ]}
 
 
@@ -40,3 +40,15 @@ def test_photos_json_patch_changes_only_known_ids_and_keeps_format(tmp_path):
     data = json.loads(raw)
     assert data[0]["title"] == "שרקרק בטיסה" and data[1]["title"] == "אחר"
     assert raw == json.dumps(data, ensure_ascii=False, indent=2)  # same format as agent_photos.py writes
+
+
+def test_only_the_weak_fields_change():
+    report = {"proposals": [
+        {"id": "shared", "reasons": ["title shared by 9 photos"], "title_he": "טחנה בסערה", "title_en": "Mill",
+         "description_he": "חדש", "description_en": "new"},
+        {"id": "nodesc", "reasons": ["no description"], "title_he": "כותרת אחרת", "title_en": "Other",
+         "description_he": "תיאור", "description_en": "desc"},
+    ]}
+    got = dict(apt.updates_from(report))
+    assert got["shared"] == {"title": "טחנה בסערה", "title_en": "Mill"}
+    assert got["nodesc"] == {"description": "תיאור", "description_en": "desc"}
