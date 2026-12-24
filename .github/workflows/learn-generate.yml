@@ -26,7 +26,7 @@ on:
         required: false
         default: ''
       rule:
-        description: 'optional: the composition rule chosen in advance for that photo'
+        description: 'optional: the composition rule chosen in advance for that photo; several rules comma-separated, main first (negative_space,rule_of_thirds)'
         required: false
         default: ''
   issue_comment:
