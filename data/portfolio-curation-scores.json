@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T14:48:24.368265+00:00",
+  "generated_at": "2026-12-24T21:55:18.939970+00:00",
   "version": "portfolio-v1",
   "scope": "all_galleries",
   "policy": {
@@ -11,7 +11,7 @@
     "visual_components_require_actual_vision_review": true
   },
   "method": {
-    "model": "claude-haiku-4-5-20251001",
+    "model": "claude-haiku-5-5",
     "visual_formula": "25% sharpness + 20% composition + 15% light/color + 15% resolution + 10% uniqueness + 10% category fit + 5% metadata",
     "technical_formula": "55% resolution + 30% uniqueness + 15% metadata",
     "low_resolution_review_threshold": {
@@ -17870,7 +17870,7 @@
     },
     {
       "photo_id": "1w1p6SNGzdI68LLsc9pIWQ7XL0vJvNsPL",
-      "title": "אמנות רחוב עם דבורים",
+      "title": "דבורים על יד כחולה",
       "category": "אנגליה",
       "filename": "DSC_8032 copy.jpg",
       "thumbnail": "/photos/thumb/1w1p6SNGzdI68LLsc9pIWQ7XL0vJvNsPL.webp",
@@ -17967,7 +17967,7 @@
     },
     {
       "photo_id": "1uGgnITeoQdRlUd4QXM1Qrzlc_CyQdb4j",
-      "title": "שלט רחוב בלונדון",
+      "title": "בייסווטר רוד בין העלים",
       "category": "אנגליה",
       "filename": "DSC_8161.jpg",
       "thumbnail": "/photos/thumb/1uGgnITeoQdRlUd4QXM1Qrzlc_CyQdb4j.webp",
@@ -18263,7 +18263,7 @@
     },
     {
       "photo_id": "1pCcQm4UOVgTSJ4mlbTYEomdEo6yCdQGU",
-      "title": "רחובות לונדון הכחולים",
+      "title": "רחוב ד'ארבליי על קיר טורקיז",
       "category": "אנגליה",
       "filename": "DSC_8404 copy.jpg",
       "thumbnail": "/photos/thumb/1pCcQm4UOVgTSJ4mlbTYEomdEo6yCdQGU.webp",
@@ -18565,7 +18565,7 @@
     },
     {
       "photo_id": "1mRpdsYRmUdaacH1FTUpcTAA8h7BOgkXv",
-      "title": "גשר אבן בקוטסוולדס אנגליה",
+      "title": "דיוקן בגווני נחושת על קיר",
       "category": "אנגליה",
       "filename": "DSC_8733 copy.jpg",
       "thumbnail": "/photos/thumb/1mRpdsYRmUdaacH1FTUpcTAA8h7BOgkXv.webp",
@@ -18634,7 +18634,7 @@
     },
     {
       "photo_id": "13nIqNH9-ga_b7fToQsoMw1lWU9hFP5h0",
-      "title": "אמנות קיר באנגליה",
+      "title": "גברת בשמלת תכלת מעל החלון",
       "category": "אנגליה",
       "filename": "DSC_8759 copy.jpg",
       "thumbnail": "/photos/thumb/13nIqNH9-ga_b7fToQsoMw1lWU9hFP5h0.webp",
@@ -18868,7 +18868,7 @@
     },
     {
       "photo_id": "1Duc1Ky98Yt9a3lUCHi7gGt19ou8_uzTA",
-      "title": "אמנות רחוב בלונדון",
+      "title": "ציפור בקווים שחורים על לבנים",
       "category": "אנגליה",
       "filename": "DSC_9006 copy.jpg",
       "thumbnail": "/photos/thumb/1Duc1Ky98Yt9a3lUCHi7gGt19ou8_uzTA.webp",
@@ -18938,7 +18938,7 @@
     },
     {
       "photo_id": "1fexmAkIm46K61b-PITUQuFLCVG8q0Uu1",
-      "title": "אוניברסיטת קיימברידג' ונהר הקאם",
+      "title": "עובר ליד ציור הפטריות",
       "category": "אנגליה",
       "filename": "DSC_9093 copy.jpg",
       "thumbnail": "/photos/thumb/1fexmAkIm46K61b-PITUQuFLCVG8q0Uu1.webp",
