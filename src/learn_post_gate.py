@@ -529,7 +529,7 @@ def run_revision(analysis, verification, lock_rule=False):
         payload["lock_rule"] = True
         payload["rule_fits"] = True
     try:
-        response = requests.post(f"{SITE_URL}/api/analyses/revise", headers={"X-Admin-Password": token}, json=payload, timeout=120)
+        response = requests.post(f"{SITE_URL}/api/analyses/revise", headers={"X-Admin-Password": token}, json=payload, timeout=300)
     except Exception:
         return {"error": "request failed"}
     if not response.ok:
@@ -549,7 +549,7 @@ def run_second_check(analysis):
     if analysis.get("secondary_rules"):
         payload["secondary_rules"] = analysis["secondary_rules"]
     try:
-        response = requests.post(f"{SITE_URL}/api/analyses/verify", headers={"X-Admin-Password": token}, json=payload, timeout=120)
+        response = requests.post(f"{SITE_URL}/api/analyses/verify", headers={"X-Admin-Password": token}, json=payload, timeout=300)
     except Exception:
         return {"error": "request failed"}
     if not response.ok:
@@ -603,7 +603,7 @@ def prepare(out_path="draft.json"):
     if not token:
         print("❌ ADMIN_TOKEN missing")
         sys.exit(1)
-    response = requests.post(f"{SITE_URL}/api/analyses/generate", headers={"X-Admin-Password": token}, json=generate_request_body(os.environ), timeout=120)
+    response = requests.post(f"{SITE_URL}/api/analyses/generate", headers={"X-Admin-Password": token}, json=generate_request_body(os.environ), timeout=300)
     if not response.ok:
         print(f"❌ generate failed: HTTP {response.status_code} {server_error_text(response)}")
         sys.exit(1)

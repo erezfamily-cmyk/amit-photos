@@ -4417,15 +4417,17 @@ Return ONLY valid JSON, no markdown:
   "tags_en": ["tag1", "tag2", "tag3"]` : ''}
 }`;
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  // The English page is public: same model as the Hebrew analysis, low effort (translation, not analysis).
+  const res = await anthropicFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 2000, messages: [{ role: 'user', content: prompt }] })
+    body: JSON.stringify({ model: LEARN_MODEL, max_tokens: 3000, output_config: { effort: 'low' }, messages: [{ role: 'user', content: prompt }] })
   });
   if (!res.ok) return jsonRes({ error: 'Claude API נכשל', status: res.status }, 502, request);
 
   const data = await res.json();
-  const text = (data.content?.[0]?.text || '').trim();
+  if (data.stop_reason === 'refusal') return jsonRes({ error: 'Claude declined the translation' }, 502, request);
+  const text = claudeText(data);
   let parsed;
   try { parsed = JSON.parse(text); } catch {
     const match = text.match(/\{[\s\S]*\}/);
@@ -4716,28 +4718,62 @@ function normalizeToolInput(value, schema) {
   return value;
 }
 
+// Current Claude models (Opus 5.5, Sonnet 5.5, Haiku 5.5) always think before they answer, and the thinking counts
+// toward max_tokens; temperature/top_p/top_k are rejected. This puts every request body in that shape: an explicit
+// effort, room for the thinking on top of the reply budget, and server-side fallback where the model has it.
+const CLAUDE_THINKING_ROOM = 8000;
+const CLAUDE_NON_STREAMING_CAP = 16000;
+const CLAUDE_FALLBACK_BETA = 'server-side-fallback-2026-07-01';
+function prepareClaudeBody(body, effort = 'medium') {
+  for (const key of ['temperature', 'top_p', 'top_k']) delete body[key];
+  if (body.thinking && body.thinking.type !== 'adaptive') delete body.thinking;
+  body.output_config = { ...(body.output_config || {}), effort: body.output_config?.effort || effort };
+  const reply = Number(body.max_tokens) || 4096;
+  body.max_tokens = Math.max(reply, Math.min(reply + CLAUDE_THINKING_ROOM, CLAUDE_NON_STREAMING_CAP));
+  const fallback = !String(body.model || '').startsWith('claude-haiku');
+  if (fallback) body.fallbacks = 'default';
+  return fallback;
+}
+// Text blocks only: an answer can open with thinking blocks, which carry no text.
+function claudeText(data) {
+  return ((data?.content || []).filter(c => c && (c.type === 'text' || c.type === undefined) && typeof c.text === 'string').map(c => c.text).join('\n')).trim();
+}
+function jsonError(error, status = 502) {
+  return new Response(JSON.stringify({ error }), { status, headers: { 'content-type': 'application/json' } });
+}
+
 async function anthropicFetch(url, init, tool) {
-  let body = init.body;
+  const parsed = JSON.parse(init.body);
   if (tool) {
-    const parsed = JSON.parse(init.body);
+    // A forced tool_choice is rejected by the current models: offer the one tool and ask for it in the prompt.
     parsed.tools = [tool];
-    parsed.tool_choice = { type: 'tool', name: tool.name };
-    body = JSON.stringify(parsed);
+    parsed.tool_choice = { type: 'auto' };
+    const last = [...(parsed.messages || [])].reverse().find(m => m && m.role === 'user');
+    const ask = `Answer only by calling the ${tool.name} tool.`;
+    if (last && Array.isArray(last.content)) last.content.push({ type: 'text', text: ask });
+    else if (last) last.content = `${last.content}\n\n${ask}`;
   }
-  let res;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    res = await fetch(url, { ...init, body });
-    if (!RETRYABLE_STATUS.has(res.status) || attempt === 1) break;
-    await new Promise(resolve => setTimeout(resolve, 1500));
+  const headers = { ...(init.headers || {}) };
+  if (prepareClaudeBody(parsed)) headers['anthropic-beta'] = CLAUDE_FALLBACK_BETA;
+  const body = JSON.stringify(parsed);
+  let res, data, use;
+  // auto does not guarantee the tool call: one more request when the answer has neither the call nor any text
+  // (a JSON answer written as text is still parsed and validated by the caller, as before).
+  for (let call = 0; call < (tool ? 2 : 1); call++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      res = await fetch(url, { ...init, headers, body });
+      if (!RETRYABLE_STATUS.has(res.status) || attempt === 1) break;
+      await new Promise(resolve => setTimeout(resolve, 1500));
+    }
+    if (!res.ok || !tool) return res;
+    data = await res.json().catch(() => null);
+    // An answer cut off by the token limit is incomplete: report it instead of using a half-filled object.
+    if (data?.stop_reason === 'max_tokens') return jsonError('max_tokens');
+    if (data?.stop_reason === 'refusal') return jsonError(`refusal: ${data?.stop_details?.category || 'unknown'}`);
+    use = (data?.content || []).find(c => c && c.type === 'tool_use' && c.name === tool.name);
+    if (use || claudeText(data)) break;
   }
-  if (!res.ok || !tool) return res;
-  const data = await res.json().catch(() => null);
-  // An answer cut off by the token limit is incomplete: report it instead of using a half-filled object.
-  if (data?.stop_reason === 'max_tokens') {
-    return new Response(JSON.stringify({ error: 'max_tokens' }), { status: 502, headers: { 'content-type': 'application/json' } });
-  }
-  const use = (data?.content || []).find(c => c && c.type === 'tool_use' && c.name === tool.name);
-  const text = use ? JSON.stringify(normalizeToolInput(use.input, tool.input_schema)) : ((data?.content || []).find(c => c && typeof c.text === 'string')?.text ?? '');
+  const text = use ? JSON.stringify(normalizeToolInput(use.input, tool.input_schema)) : claudeText(data);
   return new Response(JSON.stringify({ ...(data || {}), content: [{ type: 'text', text }] }), { status: res.status, headers: { 'content-type': 'application/json' } });
 }
 
@@ -4868,10 +4904,10 @@ async function handleAnalysesSave(request, env) {
 // Nothing is saved. Used by the approval gate before the owner is asked, and usable for a corrected analysis too.
 const CLAIM_VERDICTS = new Set(['supported', 'contradicted', 'uncertain']);
 // One model for the weekly /learn flow (screen, write, check, repair): reading where things sit in a photo is the
-// hard part, and the weekly volume is a handful of calls. It keeps the forced tool_choice that anthropicFetch sends.
-const LEARN_MODEL = 'claude-opus-4-8';
-// The second check ran on this model before LEARN_MODEL; it is the retry when LEARN_MODEL returns no claims.
-const VERIFY_FALLBACK_MODEL = 'claude-sonnet-4-6';
+// hard part, and the weekly volume is a handful of calls. anthropicFetch offers each call its one tool (tool_choice auto).
+const LEARN_MODEL = 'claude-opus-5-5';
+// A second model for the retry when LEARN_MODEL returns no claims.
+const VERIFY_FALLBACK_MODEL = 'claude-sonnet-5-5';
 
 // Claude rejects an image over 8000px on a side or over 5 MB; base64 adds a third, so 3.75 MB of file is the most that fits.
 const CLAUDE_IMAGE_MAX_BYTES = 3.75 * 1024 * 1024;
