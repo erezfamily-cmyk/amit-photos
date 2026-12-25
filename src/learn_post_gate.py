@@ -15,6 +15,7 @@ Nothing here prints a token, and draft.json contains only public post text and U
 
 import json
 import os
+from html import escape as html_escape
 import re
 import sys
 import time
@@ -365,13 +366,13 @@ def build_approval_email(draft, run_url):
     return subject, html
 
 
-def send_email(subject, html, requests_module=None):
+def send_email(subject, html, requests_module=None, label="approval e-mail"):
     import requests as _requests
 
     http = requests_module or _requests
     key, to = os.environ.get("RESEND_API_KEY", ""), os.environ.get("APPROVAL_EMAIL", "")
     if not key or not to:
-        print("⚠️  RESEND_API_KEY / APPROVAL_EMAIL missing: no approval e-mail was sent")
+        print(f"⚠️  RESEND_API_KEY / APPROVAL_EMAIL missing: no {label} was sent")
         return False
     response = http.post(
         "https://api.resend.com/emails",
@@ -379,7 +380,7 @@ def send_email(subject, html, requests_module=None):
         json={"from": FROM_EMAIL, "to": [to], "subject": subject, "html": html},
         timeout=30,
     )
-    print("approval e-mail:", "sent" if response.ok else f"failed (HTTP {response.status_code})")
+    print(f"{label}:", "sent" if response.ok else f"failed (HTTP {response.status_code})")
     return bool(response.ok)
 
 
@@ -655,8 +656,13 @@ def post_to_facebook(image_url, message):
         print("⚠️  Facebook credentials missing: skipped")
         return False
     response = requests.post(f"{GRAPH_API}/{page}/photos", data={"url": image_url, "message": message, "access_token": token}, timeout=30)
-    print("Facebook:", "published" if response.ok else f"failed (HTTP {response.status_code})")
-    return response.ok
+    if not response.ok:
+        print(f"Facebook: failed (HTTP {response.status_code})")
+        return ""
+    body = safe_json(response)
+    link = permalink(body.get("post_id") or body.get("id"), "permalink_url", token, "https://www.facebook.com/{}")
+    print("Facebook: published", link)
+    return link
 
 
 def post_to_instagram(image_url, caption):
@@ -680,8 +686,48 @@ def post_to_instagram(image_url, caption):
             print("Instagram container error")
             return False
     publish = requests.post(f"{GRAPH_API}/{user}/media_publish", data={"creation_id": creation_id, "access_token": token}, timeout=30)
-    print("Instagram:", "published" if publish.ok else f"failed (HTTP {publish.status_code})")
-    return publish.ok
+    if not publish.ok:
+        print(f"Instagram: failed (HTTP {publish.status_code})")
+        return ""
+    link = permalink(safe_json(publish).get("id"), "permalink", token, "https://www.instagram.com/")
+    print("Instagram: published", link)
+    return link
+
+
+def safe_json(response):
+    try:
+        body = response.json()
+    except Exception:
+        return {}
+    return body if isinstance(body, dict) else {}
+
+
+def permalink(object_id, field, token, fallback):
+    """The public link of a post just published. A post that went up is never reported as failed because its link
+    could not be read: the fallback (built from the id when the pattern has {}) is returned instead."""
+    import requests
+
+    default = fallback.format(object_id) if object_id and "{}" in fallback else fallback.replace("{}", "")
+    if not object_id:
+        return default
+    try:
+        response = requests.get(f"{GRAPH_API}/{object_id}", params={"fields": field, "access_token": token}, timeout=30)
+        url = safe_json(response).get(field, "") if response.ok else ""
+    except Exception:
+        url = ""
+    return url if isinstance(url, str) and url.startswith("https://") else default
+
+
+def build_published_email(draft, links):
+    title = html_escape(draft.get("title", ""))
+    def row(name, url):
+        if isinstance(url, str) and url.startswith("https://"):
+            return f'<li>{name}: <a href="{html_escape(url)}">{html_escape(url)}</a></li>'
+        return f"<li>{name}: {'פורסם' if url else 'לא פורסם'}</li>"
+
+    rows = "".join(row(name, url) for name, url in links)
+    subject = f"פורסם: {draft.get('title', '')}"
+    return subject, f'<div dir="rtl" style="font-family:Arial,sans-serif"><h2>{title}</h2><p>הניתוח פורסם. הקישורים:</p><ul>{rows}</ul></div>'
 
 
 def save_analysis(analysis):
@@ -713,6 +759,13 @@ def publish(draft_path="draft.json"):
         sys.exit(1)
     facebook = post_to_facebook(draft["image_url"], draft["facebook"])
     instagram = post_to_instagram(draft["image_url"], draft["instagram"])
+    page = draft.get("page_url") or f"{SITE_URL}/learn/{(draft.get('analysis') or {}).get('photo_id', '')}"
+    links = [("עמוד הניתוח", page), ("פייסבוק", facebook), ("אינסטגרם", instagram)]
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as handle:
+            handle.write(f"### {draft['title']}\n" + "".join(f"- {name}: {url if isinstance(url, str) and url else ('פורסם' if url else 'לא פורסם')}\n" for name, url in links))
+    send_email(*build_published_email(draft, links), label="published e-mail")
     if not (facebook or instagram):
         sys.exit(1)
 

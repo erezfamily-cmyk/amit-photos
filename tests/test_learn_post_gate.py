@@ -226,6 +226,57 @@ class EmailAndPublishTests(unittest.TestCase):
             ig.assert_called_once_with("https://www.amitphotos.com/photos/thumb/p1.webp", "ig text")
         self.assertEqual(order, ["save", "fb", "ig"])
 
+    def test_publish_reports_the_post_links_in_the_summary_and_a_published_email(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path, summary = os.path.join(folder, "draft.json"), os.path.join(folder, "summary.md")
+            draft = self.draft(True)
+            draft["analysis"] = {"photo_id": "p1", "composition_rule": "rule_of_thirds"}
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(draft, handle)
+            with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": summary}), \
+                    mock.patch.object(gate, "save_analysis", return_value=True), \
+                    mock.patch.object(gate, "post_to_facebook", return_value="https://www.facebook.com/123_456"), \
+                    mock.patch.object(gate, "post_to_instagram", return_value=""), \
+                    mock.patch.object(gate, "send_email", return_value=True) as mail:
+                gate.publish(path)
+            with open(summary, encoding="utf-8") as handle:
+                text = handle.read()
+        self.assertIn("https://www.facebook.com/123_456", text)
+        self.assertIn("https://amitphotos.com/learn/p1", text)
+        self.assertIn("אינסטגרם: לא פורסם", text)
+        subject, html = mail.call_args.args
+        self.assertTrue(subject.startswith("פורסם:"))
+        self.assertIn('href="https://www.facebook.com/123_456"', html)
+        self.assertEqual(mail.call_args.kwargs["label"], "published e-mail")
+
+    def test_facebook_returns_the_post_permalink_and_falls_back_to_the_id_link(self):
+        posted = mock.Mock(ok=True, status_code=200, json=lambda: {"id": "9", "post_id": "123_456"})
+        link = mock.Mock(ok=True, json=lambda: {"permalink_url": "https://www.facebook.com/page/posts/456"})
+        env = {"FACEBOOK_PAGE_ID": "123", "FACEBOOK_PAGE_TOKEN": "fb_secret"}
+        with mock.patch.dict(os.environ, env), mock.patch("requests.post", return_value=posted), \
+                mock.patch("requests.get", return_value=link) as get, mock.patch("builtins.print") as printed:
+            self.assertEqual(gate.post_to_facebook("https://x/i.webp", "m"), "https://www.facebook.com/page/posts/456")
+        self.assertTrue(get.call_args.args[0].endswith("/123_456"))
+        self.assertNotIn("fb_secret", " ".join(str(c) for c in printed.call_args_list))
+        with mock.patch.dict(os.environ, env), mock.patch("requests.post", return_value=posted), \
+                mock.patch("requests.get", side_effect=RuntimeError("down")), mock.patch("builtins.print"):
+            self.assertEqual(gate.post_to_facebook("https://x/i.webp", "m"), "https://www.facebook.com/123_456",
+                             "a post that went up is still reported, with a link built from its id")
+        with mock.patch.dict(os.environ, env), mock.patch("requests.post", return_value=mock.Mock(ok=False, status_code=400)), \
+                mock.patch("builtins.print"):
+            self.assertEqual(gate.post_to_facebook("https://x/i.webp", "m"), "")
+
+    def test_instagram_returns_the_media_permalink(self):
+        container = mock.Mock(ok=True, json=lambda: {"id": "c1"})
+        published = mock.Mock(ok=True, json=lambda: {"id": "m1"})
+        status = mock.Mock(ok=True, json=lambda: {"status_code": "FINISHED"})
+        link = mock.Mock(ok=True, json=lambda: {"permalink": "https://www.instagram.com/p/ABC/"})
+        env = {"INSTAGRAM_USER_ID": "u", "INSTAGRAM_PAGE_TOKEN": "ig_secret"}
+        with mock.patch.dict(os.environ, env), mock.patch.object(gate.time, "sleep"), \
+                mock.patch("requests.post", side_effect=[container, published]), \
+                mock.patch("requests.get", side_effect=[status, link]), mock.patch("builtins.print"):
+            self.assertEqual(gate.post_to_instagram("https://x/i.webp", "c"), "https://www.instagram.com/p/ABC/")
+
     def test_if_the_analysis_cannot_be_saved_nothing_is_posted(self):
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "draft.json")
