@@ -2213,7 +2213,7 @@
     "width": 1504,
     "height": 1000,
     "exif": null,
-    "added_at": "2026-12-24"
+    "added_at": "2026-12-25"
   },
   {
     "id": "1LuoH9OWwTFPRnDvZihmDE5hyBz3Kt815",
@@ -5024,27 +5024,6 @@
       "shutter": 0.0008
     },
     "added_at": "2026-11-14"
-  },
-  {
-    "id": "1-YTdelBgyCaKynpa0axlZjbCAnVoSHP1",
-    "title": "DSC_4981",
-    "category": "ישראל",
-    "parent_category": null,
-    "url": "https://drive.google.com/uc?export=view&id=1-YTdelBgyCaKynpa0axlZjbCAnVoSHP1",
-    "thumbnail": "https://drive.google.com/thumbnail?id=1-YTdelBgyCaKynpa0axlZjbCAnVoSHP1&sz=w600",
-    "description": "",
-    "filename": "DSC_4981.jpg",
-    "width": 8256,
-    "height": 5504,
-    "exif": {
-      "camera": "NIKON CORPORATION NIKON Z 7_2",
-      "lens": "VR 70-200mm f/2.8G",
-      "focal": 200,
-      "aperture": 2.8,
-      "iso": 64,
-      "shutter": 0.00025
-    },
-    "added_at": "2026-12-24"
   },
   {
     "id": "1MQ7BrJCgaDZ2aQpdk9qxy2pnBaadvNq-",
