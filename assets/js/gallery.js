@@ -107,10 +107,10 @@ let featuredIds = [];
 // Experience discovery pilot: a curated allowlist, never a separate photo source.
 // Only render IDs found in the already-public allPhotos (D1 primary) collection.
 const EXPERIENCE_PATHS = Object.freeze({
-  quiet: ['19Q-SGNEyuCzAc8cbmMMeXeSzVpaFJazV', '1DKV8fePHvPbFLArxDDCRuGsX9eT48ZKd', '1M0MNq47h_rck94IU0GlqlX9yIA5_6MMe', '1IY3Qa2NQIvhchDjAGUdlY7NPfegOirPo'],
+  quiet: ['20d72bb3-e052-4338-aa68-2d95133cbb08', '749ce210-a5a6-45c3-8c7f-e45a13b925b6', 'fce8588d-061f-43f0-bf80-2cebb748cb15', '1IY3Qa2NQIvhchDjAGUdlY7NPfegOirPo'],
   wonder: ['1TCAfgJ9pl3T0G8RRtIAa5_0FOoxXrjso', '1toLLUZrvlD_zP5qosJLEabgyh1WOEWZc', '1F5h4R4wzlMQ_DRq6LrnVXk-O7S9NvADw', '1G_dn5hHrv_1cZ-VVGfECEYzi9J6pDGhI'],
-  details: ['1c_MjQDRqBDKXXUs8J2IRYpUtq68hF0d5', '1T_sZuDJIECAtqscPBtZ1qoi7KECxxmLu', '1qAYmV4wg-5I8isvUTrP1kZnT1leAHkvA', '1WZUI8vzx_VBpg6yfXb_mAth6guweU2JH'],
-  places: ['1rVBJnzQ8onOOR-qQHUzuK6zr_dMd_vHN', '1z_OKuttSBnZOehYvPVa774CillJuylnh', '1xwICPgKQr7IAa7BFcEZRX5D1XtXzwKI6', '1ySQLVxa-NZVG-WGwcTi6eMp_aHR80vo8']
+  details: ['1fb50756-c5db-4885-9923-a933b44d4064', '656e9748-85cc-4f86-9784-0a8fec03caa5', '6831fae6-c904-4e91-b0a9-3eba4b7f3b73', 'b6f3a48e-f597-4428-9153-aaa52e519a5a'],
+  places: ['1rVBJnzQ8onOOR-qQHUzuK6zr_dMd_vHN', '1z_OKuttSBnZOehYvPVa774CillJuylnh', '4d3d6298-7f64-401f-9646-719a39440b6c', 'aca2de8a-0836-448a-a61d-45bead7fb4ed']
 });
 let activeExperiencePath = null;
 
@@ -1189,12 +1189,12 @@ function getLightboxUrl(url) {
 // Short, catalog-grounded editorial captions for a limited visual pilot.
 // No personal shooting memories, invented locations, prices or extra photo API calls.
 const EXPERIENCE_EDITORIAL_CAPTIONS = Object.freeze({
-  '1c_MjQDRqBDKXXUs8J2IRYpUtq68hF0d5': { he: "מקרוב, האבקנים הצהובים הופכים את מרכז הפרח לעולם בפני עצמו. עומק השדה הרדוד מזמין להתעכב על פרט אחד קטן.", en: "Up close, the yellow stamens become a world of their own. Shallow depth of field invites a closer look at one small detail." },
-  '1T_sZuDJIECAtqscPBtZ1qoi7KECxxmLu': { he: "שכבות של ורוד, שמנת וזהב נפגשות בפריים צפוף ועדין. לפעמים היופי נמצא דווקא במה שמגלים כשמתקרבים.", en: "Layers of pink, cream and gold meet in a delicate close-up. Sometimes beauty reveals itself when we come closer." },
-  '1qAYmV4wg-5I8isvUTrP1kZnT1leAHkvA': { he: "ורד ורוד בפריחה מלאה ממלא את הפריים ברכות של עלי הכותרת. הזמנה להתבונן בצבע ובמרקם בלי למהר.", en: "A pink rose in full bloom fills the frame with the softness of its petals. An invitation to linger over color and texture." },
-  '1WZUI8vzx_VBpg6yfXb_mAth6guweU2JH': { he: "זרעים עדינים ותאורה רכה יוצרים כמעט רישום של הטבע. לפעמים הפרטים הקטנים הם הסיפור כולו.", en: "Delicate seeds in soft light look almost like a drawing made by nature. Sometimes the smallest details tell the whole story." },
-  '19Q-SGNEyuCzAc8cbmMMeXeSzVpaFJazV': { he: "האגם משקף את היער ואת גוני הסתיו, והנוף כולו נדמה שקט. רגע שאפשר לשוב אליו במבט.", en: "The lake reflects the forest and its autumn colors in a quiet scene. A moment to return to, even with just a glance." },
-  '1DKV8fePHvPbFLArxDDCRuGsX9eT48ZKd': { he: "ערפל בוקר עוטף את השדה, וקרני שמש חודרות מבעד לעננים. האור מגלה רק חלק מהנוף ומשאיר מקום לדמיון.", en: "Morning mist wraps around a field as sunlight filters through the clouds. The light reveals only part of the scene, leaving room for imagination." },
+  '1fb50756-c5db-4885-9923-a933b44d4064': { he: "מקרוב, האבקנים הצהובים הופכים את מרכז הפרח לעולם בפני עצמו. עומק השדה הרדוד מזמין להתעכב על פרט אחד קטן.", en: "Up close, the yellow stamens become a world of their own. Shallow depth of field invites a closer look at one small detail." },
+  '656e9748-85cc-4f86-9784-0a8fec03caa5': { he: "שכבות של ורוד, שמנת וזהב נפגשות בפריים צפוף ועדין. לפעמים היופי נמצא דווקא במה שמגלים כשמתקרבים.", en: "Layers of pink, cream and gold meet in a delicate close-up. Sometimes beauty reveals itself when we come closer." },
+  '6831fae6-c904-4e91-b0a9-3eba4b7f3b73': { he: "ורד ורוד בפריחה מלאה ממלא את הפריים ברכות של עלי הכותרת. הזמנה להתבונן בצבע ובמרקם בלי למהר.", en: "A pink rose in full bloom fills the frame with the softness of its petals. An invitation to linger over color and texture." },
+  'b6f3a48e-f597-4428-9153-aaa52e519a5a': { he: "זרעים עדינים ותאורה רכה יוצרים כמעט רישום של הטבע. לפעמים הפרטים הקטנים הם הסיפור כולו.", en: "Delicate seeds in soft light look almost like a drawing made by nature. Sometimes the smallest details tell the whole story." },
+  '20d72bb3-e052-4338-aa68-2d95133cbb08': { he: "האגם משקף את היער ואת גוני הסתיו, והנוף כולו נדמה שקט. רגע שאפשר לשוב אליו במבט.", en: "The lake reflects the forest and its autumn colors in a quiet scene. A moment to return to, even with just a glance." },
+  '749ce210-a5a6-45c3-8c7f-e45a13b925b6': { he: "ערפל בוקר עוטף את השדה, וקרני שמש חודרות מבעד לעננים. האור מגלה רק חלק מהנוף ומשאיר מקום לדמיון.", en: "Morning mist wraps around a field as sunlight filters through the clouds. The light reveals only part of the scene, leaving room for imagination." },
   '1TCAfgJ9pl3T0G8RRtIAa5_0FOoxXrjso': { he: "מעגל של אור זהוב נרשם בחשכת הלילה מתנועת צמר פלדה. כאן התנועה עצמה הופכת לציור.", en: "A golden circle of light is drawn into the night by spinning steel wool. Here, movement becomes the artwork." },
   '1rVBJnzQ8onOOR-qQHUzuK6zr_dMd_vHN': { he: "חווה כפרית, בעלי חיים ושדות ירוקים בגאורגיה נפרשים לאורך העמק. נוף שאפשר לתת למבט לשוטט בו.", en: "A rural farm, animals and green fields stretch across a valley in Georgia. A landscape where the eye can wander." }
 });

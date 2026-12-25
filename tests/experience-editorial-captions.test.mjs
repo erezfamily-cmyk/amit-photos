@@ -10,6 +10,17 @@ const css = read('assets/css/style.css');
 const i18n = read('assets/js/i18n.js');
 const catalog = JSON.parse(read('data/photos.json'));
 const photos = new Map(catalog.map(p => [String(p.id), p]));
+// photos.json lists Drive IDs only. After duplicate hiding (PR #274) these captions
+// sit on the copy that stayed published; the hidden Drive copy is the same photo.
+const SAME_PHOTO_DRIVE_ID = {
+  '20d72bb3-e052-4338-aa68-2d95133cbb08': '19Q-SGNEyuCzAc8cbmMMeXeSzVpaFJazV',
+  '749ce210-a5a6-45c3-8c7f-e45a13b925b6': '1DKV8fePHvPbFLArxDDCRuGsX9eT48ZKd',
+  '1fb50756-c5db-4885-9923-a933b44d4064': '1c_MjQDRqBDKXXUs8J2IRYpUtq68hF0d5',
+  '656e9748-85cc-4f86-9784-0a8fec03caa5': '1T_sZuDJIECAtqscPBtZ1qoi7KECxxmLu',
+  '6831fae6-c904-4e91-b0a9-3eba4b7f3b73': '1qAYmV4wg-5I8isvUTrP1kZnT1leAHkvA',
+  'b6f3a48e-f597-4428-9153-aaa52e519a5a': '1WZUI8vzx_VBpg6yfXb_mAth6guweU2JH',
+};
+const catalogPhoto = id => photos.get(id) || photos.get(SAME_PHOTO_DRIVE_ID[id]);
 
 const matched = js.match(/const EXPERIENCE_EDITORIAL_CAPTIONS = Object\.freeze\((\{[\s\S]*?\})\);/);
 assert.ok(matched, 'Editorial pilot is an explicit, finite photo allowlist');
@@ -20,12 +31,12 @@ test('eight bilingual editorial captions point to real catalog photographs', () 
   assert.equal(ids.length, 8);
   assert.equal(new Set(ids).size, 8);
   for (const id of ids) {
-    assert.ok(photos.has(id), 'missing catalog photo ' + id);
+    assert.ok(catalogPhoto(id), 'missing catalog photo ' + id);
     assert.equal(typeof captions[id].he, 'string');
     assert.equal(typeof captions[id].en, 'string');
     assert.ok(captions[id].he.length >= 65 && captions[id].he.length <= 240);
     assert.ok(captions[id].en.length >= 70 && captions[id].en.length <= 270);
-    assert.ok(photos.get(id).thumbnail, 'no preview for photo ' + id);
+    assert.ok(catalogPhoto(id).thumbnail, 'no preview for photo ' + id);
   }
 });
 
