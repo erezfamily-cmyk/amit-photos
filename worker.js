@@ -6673,7 +6673,7 @@ async function autoPostPhotoToPinterest(photoId, photo, env) {
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           link, title: titleEn || `${englishCategory} | Amit Erez`,
-          description: `Fine art photography by Israeli photographer Amit Erez.\n${englishCategory}. Available as high-quality prints at amitphotos.com.\n#photography #fineartphotography #israeliphotographer #amiterezphotography`,
+          description: pinterestDescriptionEn(photo, englishCategory, paymentsEnabled(env)),
           board_id: boardIdEn,
           media_source: { source_type: 'image_url', url: photoUrl },
         }),
@@ -6829,7 +6829,7 @@ async function handlePinterestSyncEn(request, env) {
         body: JSON.stringify({
           link: pinterestCampaignLink(photo.id),
           title: titleEn || `${englishCategory} | Amit Erez`,
-          description: `Fine art photography by Israeli photographer Amit Erez.\n${englishCategory}. Available as high-quality prints at amitphotos.com.\n#photography #${englishCategory.replace(/ /g, '').toLowerCase()} #fineartphotography #israeliphotographer #amiterezphotography`,
+          description: pinterestDescriptionEn(photo, englishCategory, paymentsEnabled(env)),
           board_id: boardIdEn,
           media_source: { source_type: 'image_url', url: photoUrl },
         }),
@@ -9216,7 +9216,7 @@ async function runWelcomeSequenceCron(env) {
     console.error('[welcome cron] error:', e.message);
   }
 }
-export { runWelcomeSequenceCron, welcomeEmail3, pinterestDescriptionEn };
+export { runWelcomeSequenceCron, welcomeEmail3, pinterestDescriptionEn, autoPostPhotoToPinterest, handlePinterestSyncEn };
 
 // English pin text: the photo's own English description when it has one, and a print offer
 // only while sales are open (Pinterest pins outlive the moment they were posted).
