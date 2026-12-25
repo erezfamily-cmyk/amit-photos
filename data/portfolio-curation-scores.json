@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T10:27:07.251672+00:00",
+  "generated_at": "2026-12-25T14:42:56.074916+00:00",
   "version": "portfolio-v1",
   "scope": "all_galleries",
   "policy": {
@@ -8186,41 +8186,6 @@
       "owner_review_required": false,
       "recommended_action": "KEEP_CANDIDATE",
       "visual_reviewed_at": "2026-11-14T14:07:45.119082+00:00"
-    },
-    {
-      "photo_id": "1-YTdelBgyCaKynpa0axlZjbCAnVoSHP1",
-      "title": "DSC_4981",
-      "category": "ישראל",
-      "filename": "DSC_4981.jpg",
-      "thumbnail": "https://drive.google.com/thumbnail?id=1-YTdelBgyCaKynpa0axlZjbCAnVoSHP1&sz=w600",
-      "width": 8256,
-      "height": 5504,
-      "score": 84,
-      "score_kind": "visual_complete",
-      "confidence": "high",
-      "technical_score": 94,
-      "components": {
-        "sharpness": 88,
-        "composition": 82,
-        "light_color": 90,
-        "resolution": 100,
-        "uniqueness": 100,
-        "category_fit": 45,
-        "metadata": 60
-      },
-      "flags": [
-        "missing_description"
-      ],
-      "visual_flags": [
-        "category_mismatch",
-        "minor_dust_on_bucket",
-        "slight_haze_in_mountains"
-      ],
-      "visual_note": "Well-executed industrial equipment photograph with excellent lighting and color, but categorized as Israel with no visible contextual indicators supporting that location.",
-      "material_problem": false,
-      "owner_review_required": true,
-      "recommended_action": "OWNER_REVIEW",
-      "visual_reviewed_at": "2026-11-14T14:05:51.234962+00:00"
     },
     {
       "photo_id": "1MQ7BrJCgaDZ2aQpdk9qxy2pnBaadvNq-",
@@ -45686,10 +45651,10 @@
     }
   ],
   "summary": {
-    "total": 1383,
-    "visual_complete": 1383,
+    "total": 1382,
+    "visual_complete": 1382,
     "pending_visual": 0,
-    "owner_review_required": 592,
+    "owner_review_required": 591,
     "auto_clear_above_85": 791,
     "critical_low_resolution": 0,
     "current_gallery": null,
@@ -45711,10 +45676,10 @@
         "completed": true
       },
       "ישראל": {
-        "total": 160,
-        "visual_complete": 160,
+        "total": 159,
+        "visual_complete": 159,
         "pending_visual": 0,
-        "owner_review_required": 67,
+        "owner_review_required": 66,
         "completed": true
       },
       "צילום מופשט": {
