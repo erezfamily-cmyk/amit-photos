@@ -3207,6 +3207,32 @@ async function getRelatedPhotos(env, category, photoId) {
   return others.slice(0, 6);
 }
 
+// ===== DUPLICATE ALIASES =====
+// 25.12.2026: ~900 תמונות נכנסו פעמיים (העלאה ידנית + סנכרון Drive). העותק העודף מוסתר
+// (published=0) ו-duplicate_of מצביע על העותק שנשאר, כדי שפינים, פוסטים ודפים מאונדקסים
+// שמקשרים למזהה הישן יגיעו לתמונה במקום לדף ריק. מחזיר null אם אין כינוי או שהיעד לא מפורסם.
+async function photoAliasTarget(env, photoId) {
+  if (!photoId) return null;
+  try {
+    const row = await env.DB.prepare(
+      `SELECT t.id FROM photos d JOIN photos t ON t.id = d.duplicate_of AND t.published = 1
+       WHERE d.id = ? AND d.published = 0 AND d.duplicate_of IS NOT NULL AND d.duplicate_of != d.id`
+    ).bind(photoId).first();
+    return row?.id || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function handlePhotoAlias(request, env) {
+  const id = new URL(request.url).searchParams.get('id') || '';
+  const target = await photoAliasTarget(env, id);
+  return new Response(JSON.stringify({ id: target }), {
+    status: 200,
+    headers: { ...corsHeaders(request), 'Cache-Control': 'public, max-age=3600' },
+  });
+}
+
 // ===== SERVE PHOTO FROM R2 =====
 async function servePhotoPage(photoId, env) {
   // נסה לשלוף תמונה מ-D1
@@ -3217,6 +3243,12 @@ async function servePhotoPage(photoId, env) {
     ).bind(photoId).first();
     if (row) photo = row;
   } catch (_) {}
+
+  // עותק כפול שהוסתר: הפניה קבועה לעותק שנשאר (לפני photos.json, שעדיין מכיל את עותק ה-Drive)
+  if (!photo) {
+    const target = await photoAliasTarget(env, photoId);
+    if (target) return Response.redirect(`https://amitphotos.com/photo/${encodeURIComponent(target)}`, 301);
+  }
 
   // אם לא נמצא ב-D1 (או חסום) — שלוף מ-photos.json, חוץ מתמונות חסומות
   if (!photo && !BLOCKED_PHOTO_IDS.has(photoId)) {
@@ -3406,7 +3438,7 @@ async function servePhotoPage(photoId, env) {
 
   return htmlRes(html, 200, 'no-cache, no-store, must-revalidate');
 }
-export { servePhotoPage };
+export { servePhotoPage, photoAliasTarget, handlePhotoAlias };
 
 // ===== CATEGORY PAGE =====
 async function handleCategoryPage(category, env) {
@@ -5615,6 +5647,8 @@ async function handleLearnAnalysis(env, photoId) {
   ).bind(photoId).first().catch(() => null);
 
   if (!row || !photo) {
+    const target = !photo ? await photoAliasTarget(env, photoId) : null;
+    if (target) return Response.redirect(`https://amitphotos.com/learn/${encodeURIComponent(target)}`, 301);
     return htmlRes(`<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>לא נמצא</title><style>body{background:#f5f1e9;color:#302d28;font-family:'Heebo',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:1rem}</style></head><body><h1 style="color:var(--accent);font-size:2rem">404</h1><p>הניתוח לא נמצא</p><a href="/learn/" style="color:var(--accent)">← חזרה לניתוח תמונות</a></body></html>`, 404);
   }
 
@@ -8668,6 +8702,7 @@ export default {
     if (path === '/api/customers')         return handleCustomers(request, env);
     if (path === '/api/experience-preview-photos') return handleExperiencePreviewPublicPhotos(request, env);
     if (path === '/api/photos')            return handlePhotos(request, env);
+    if (path === '/api/photo-alias' && request.method === 'GET') return handlePhotoAlias(request, env);
     if (path === '/api/quiz-photos')       return handleQuizPhotos(request, env);
     if (path === '/api/sale-photos')       return handleSalePhotos(request, env);
     if (path === '/api/sale/rotate' && request.method === 'POST') return handleSaleRotate(request, env);

@@ -1571,9 +1571,27 @@ function navigateLightbox(dir) {
 }
 
 // ===== DEEP LINK — פתיחה לפי hash =====
+// תמונה כפולה שהוסתרה (photos.duplicate_of ב-D1) עדיין מקושרת מפינים ופוסטים ישנים.
+// אם המזהה לא בגלריה, שואלים את השרת לאיזה עותק הוא הפך ופותחים אותו במקומו.
+let photoAliasTried = false;
 function handleInitialHash() {
   // Puzzle discount: ?photo=ID&discount=puzzle
   const urlParams = new URLSearchParams(window.location.search);
+  const linkedId = urlParams.get('photo');
+  if (linkedId && !photoAliasTried && !allPhotos.some(p => String(p.id) === linkedId)) {
+    photoAliasTried = true;
+    fetch('/api/photo-alias?id=' + encodeURIComponent(linkedId))
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (data && data.id) {
+          urlParams.set('photo', data.id);
+          history.replaceState(null, '', `${location.pathname}?${urlParams}${location.hash}`);
+        }
+      })
+      .catch(() => {})
+      .finally(() => handleInitialHash());
+    return;
+  }
   if (urlParams.get('discount') === 'puzzle') {
     const photoId = urlParams.get('photo');
     if (photoId) {
