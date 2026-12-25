@@ -3274,6 +3274,14 @@ async function servePhotoPage(photoId, env) {
   const rawUrl   = photo?.url || photo?.thumbnail || '';
   const imageUrl = rawUrl.startsWith('/') ? `https://amitphotos.com${rawUrl}` : rawUrl || 'https://amitphotos.com/assets/images/og-default.jpg';
   const pageUrl  = `https://amitphotos.com/photo/${photoId}`;
+  // title/desc/category מגיעים מ-DB (admin/Drive-pipeline) — לא קלט ציבורי ישיר, אבל כמו בכל
+  // דף אחר שמציג שדות תמונה (handleCategoryPage, handleNlIssue) חייבים escXml() לפני הכנסה ל-HTML
+  const safeTitle = escXml(title);
+  const safeDesc = escXml(desc);
+  const safeCategory = escXml(category);
+  const safeImageUrl = escXml(imageUrl);
+  const safePageUrl = escXml(pageUrl);
+  const safePhotoId = escXml(photoId);
 
   const schema = JSON.stringify({
     "@context": "https://schema.org",
@@ -3288,7 +3296,7 @@ async function servePhotoPage(photoId, env) {
     "copyrightNotice": "© עמית ארז. כל הזכויות שמורות.",
     "creator": { "@type": "Person", "name": "עמית ארז", "url": "https://amitphotos.com" },
     ...(category ? { "about": category } : {}),
-  });
+  }).replace(/</g, '\\u003c'); // מונע פריצה מ-<script> אם title/description מכילים "</script>"
 
   // photo_view לעמוד עצמאי (servePhotoPage אין לו gallery.js/openLightbox בכלל) —
   // בלי זה, כניסה ישירה מחיפוש/סושיאל לעולם לא נספרת במשפך, רק כניסה דרך הגלריה ב-SPA.
@@ -3299,31 +3307,31 @@ async function servePhotoPage(photoId, env) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${title} | Amit Erez Photography</title>
-  <meta name="description" content="${desc}" />
+  <title>${safeTitle} | Amit Erez Photography</title>
+  <meta name="description" content="${safeDesc}" />
   <meta property="og:site_name" content="Amit Erez Photography" />
-  <meta property="og:title" content="${title} | Amit Erez Photography" />
+  <meta property="og:title" content="${safeTitle} | Amit Erez Photography" />
   <meta property="og:description" content="Fine art digital photography print — instant download after purchase. Nature, macro & Israel landscapes by Amit Erez." />
   <meta property="og:type" content="og:product" />
-  <meta property="og:url" content="${pageUrl}" />
-  <meta property="og:image" content="${imageUrl}" />
+  <meta property="og:url" content="${safePageUrl}" />
+  <meta property="og:image" content="${safeImageUrl}" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="${title}" />
+  <meta property="og:image:alt" content="${safeTitle}" />
   <meta property="og:locale" content="en_US" />
   <meta property="product:price:amount" content="5.00" />
   <meta property="product:price:currency" content="USD" />
   <meta property="product:availability" content="in stock" />
-  <meta property="product:retailer_item_id" content="${photoId}" />
+  <meta property="product:retailer_item_id" content="${safePhotoId}" />
   <meta property="product:brand" content="Amit Erez Photography" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@amite" />
-  <meta name="twitter:title" content="${title} | Amit Erez Photography" />
-  <meta name="twitter:description" content="${desc}" />
-  <meta name="twitter:image" content="${imageUrl}" />
-  <meta name="twitter:image:alt" content="${title}" />
+  <meta name="twitter:title" content="${safeTitle} | Amit Erez Photography" />
+  <meta name="twitter:description" content="${safeDesc}" />
+  <meta name="twitter:image" content="${safeImageUrl}" />
+  <meta name="twitter:image:alt" content="${safeTitle}" />
   <meta name="pinterest-rich-pin" content="true" />
-  <link rel="canonical" href="${pageUrl}" />
+  <link rel="canonical" href="${safePageUrl}" />
   <script type="application/ld+json">${schema}</script>
   ${GA_SNIPPET}
   <script>gtag('event','photo_view',${photoViewEvent});</script>
@@ -3371,13 +3379,13 @@ async function servePhotoPage(photoId, env) {
   <a class="back" href="https://amitphotos.com">← חזרה לגלריה</a>
   <main>
   <div class="photo-wrap">
-    <img src="${imageUrl}" alt="${title}" loading="lazy" />
+    <img src="${safeImageUrl}" alt="${safeTitle}" loading="lazy" />
   </div>
   <div class="info">
-    <h1>${title}</h1>
-    ${category ? `<p class="category"><a href="https://amitphotos.com/category/${encodeURIComponent(category)}" class="cat-link">← כל תמונות ${category}</a></p>` : ''}
-    ${desc ? `<p class="desc">${desc}</p>` : ''}
-    <a class="buy" href="https://amitphotos.com/#photo-${photoId}">לרכישת התמונה</a>
+    <h1>${safeTitle}</h1>
+    ${category ? `<p class="category"><a href="https://amitphotos.com/category/${encodeURIComponent(category)}" class="cat-link">← כל תמונות ${safeCategory}</a></p>` : ''}
+    ${desc ? `<p class="desc">${safeDesc}</p>` : ''}
+    <a class="buy" href="https://amitphotos.com/#photo-${safePhotoId}">לרכישת התמונה</a>
   </div>
   ${(() => {
     let rbProducts = [], zzProducts = [];
@@ -3395,9 +3403,9 @@ async function servePhotoPage(photoId, env) {
     <div class="shop-store">
       <div class="shop-store-label"><img src="https://www.redbubble.com/favicon.ico" alt="" width="16" height="16">Redbubble</div>
       <div class="rb-grid">
-        ${rbProducts.map(p => `<a class="rb-item" href="${p.url}" target="_blank" rel="noopener sponsored">
-          <img src="${p.image}" alt="${p.name || ''}" loading="lazy">
-          <div class="rb-label">${p.name || ''}</div>
+        ${rbProducts.map(p => `<a class="rb-item" href="${escXml(p.url)}" target="_blank" rel="noopener sponsored">
+          <img src="${escXml(p.image)}" alt="${escProductName(p.name)}" loading="lazy">
+          <div class="rb-label">${escProductName(p.name)}</div>
         </a>`).join('')}
       </div>
       <a class="rb-cta" href="${rbIndexUrl}" target="_blank" rel="noopener sponsored">כל המוצרים של התמונה הזו ב-Redbubble ←</a>
@@ -3407,9 +3415,9 @@ async function servePhotoPage(photoId, env) {
     <div class="shop-store">
       <div class="shop-store-label"><img src="https://www.zazzle.com/favicon.ico" alt="" width="16" height="16">Zazzle</div>
       <div class="zz-grid">
-        ${zzProducts.map(p => `<a class="zz-item" href="${p.url}" target="_blank" rel="noopener sponsored">
-          <img src="${p.image}" alt="${p.name || ''}" loading="lazy">
-          <div class="zz-label">${p.name || ''}</div>
+        ${zzProducts.map(p => `<a class="zz-item" href="${escXml(p.url)}" target="_blank" rel="noopener sponsored">
+          <img src="${escXml(p.image)}" alt="${escProductName(p.name)}" loading="lazy">
+          <div class="zz-label">${escProductName(p.name)}</div>
         </a>`).join('')}
       </div>
       <a class="zz-cta" href="https://www.zazzle.com/store/amitphotos/products" target="_blank" rel="noopener sponsored">כל המוצרים בחנות Zazzle ←</a>
@@ -3424,11 +3432,11 @@ async function servePhotoPage(photoId, env) {
   })()}
   ${relatedPhotos.length ? `
   <div class="related">
-    <h2>תמונות נוספות מ${category}</h2>
+    <h2>תמונות נוספות מ${safeCategory}</h2>
     <div class="rel-grid">
       ${relatedPhotos.map(r => {
         const rImg = (r.thumbnail||'').startsWith('/') ? `https://amitphotos.com${r.thumbnail}` : r.thumbnail||'';
-        return `<a href="https://amitphotos.com/photo/${r.id}"><img src="${rImg}" alt="${r.title||''}" loading="lazy" /></a>`;
+        return `<a href="https://amitphotos.com/photo/${escXml(r.id)}"><img src="${escXml(rImg)}" alt="${escXml(r.title||'')}" loading="lazy" /></a>`;
       }).join('')}
     </div>
   </div>` : ''}
@@ -3460,6 +3468,10 @@ async function handleCategoryPage(category, env) {
   const pageTitle = `צילומי ${category} | עמית ארז`;
   const pageDesc = `${photos.length} תמונות צילום מ${category} מאת הצלם עמית ארז. כל התמונות זמינות לרכישה ולהורדה דיגיטלית.`;
   const ogImage = photos[0]?.thumbnail?.startsWith('/') ? `${base}${photos[0].thumbnail}` : photos[0]?.thumbnail || '';
+  // pageTitle/pageDesc/category גולמיים כאן זה בסדר (JSON.stringify עושה escaping ל-JSON בעצמו) —
+  // אבל חייבים escXml() בכל מקום שבו הם מוכנסים ל-HTML למטה (כמו ב-h1, שכבר היה עם escXml)
+  const safePageTitle = escXml(pageTitle);
+  const safePageDesc = escXml(pageDesc);
 
   const schema = JSON.stringify({
     "@context": "https://schema.org",
@@ -3475,13 +3487,13 @@ async function handleCategoryPage(category, env) {
       "url": `${base}/photo/${p.id}`,
       "contentUrl": p.thumbnail?.startsWith('/') ? `${base}${p.thumbnail}` : p.thumbnail,
     })),
-  });
+  }).replace(/</g, '\\u003c'); // מונע פריצה מ-<script> אם title/category מכילים "</script>"
 
   const cards = photos.map(p => {
     const img = p.thumbnail?.startsWith('/') ? `${base}${p.thumbnail}` : p.thumbnail || '';
     const title = p.title || category;
-    return `<a href="${base}/photo/${p.id}" class="card">
-      <img src="${img}" alt="${escXml(title)}" loading="lazy" />
+    return `<a href="${base}/photo/${escXml(p.id)}" class="card">
+      <img src="${escXml(img)}" alt="${escXml(title)}" loading="lazy" />
       <span>${escXml(title)}</span>
     </a>`;
   }).join('\n');
@@ -3491,19 +3503,19 @@ async function handleCategoryPage(category, env) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${pageTitle}</title>
-  <meta name="description" content="${pageDesc}" />
+  <title>${safePageTitle}</title>
+  <meta name="description" content="${safePageDesc}" />
   <meta property="og:site_name" content="עמית ארז צילום" />
-  <meta property="og:title" content="${pageTitle}" />
-  <meta property="og:description" content="${pageDesc}" />
+  <meta property="og:title" content="${safePageTitle}" />
+  <meta property="og:description" content="${safePageDesc}" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="${pageUrl}" />
-  ${ogImage ? `<meta property="og:image" content="${ogImage}" /><meta property="og:image:alt" content="${escXml(category)}" />` : ''}
+  ${ogImage ? `<meta property="og:image" content="${escXml(ogImage)}" /><meta property="og:image:alt" content="${escXml(category)}" />` : ''}
   <meta property="og:locale" content="he_IL" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="${pageTitle}" />
-  <meta name="twitter:description" content="${pageDesc}" />
-  ${ogImage ? `<meta name="twitter:image" content="${ogImage}" />` : ''}
+  <meta name="twitter:title" content="${safePageTitle}" />
+  <meta name="twitter:description" content="${safePageDesc}" />
+  ${ogImage ? `<meta name="twitter:image" content="${escXml(ogImage)}" />` : ''}
   <link rel="canonical" href="${pageUrl}" />
   <script type="application/ld+json">${schema}</script>
   ${GA_SNIPPET}
@@ -3787,6 +3799,12 @@ function escXml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
+}
+
+// Product names scraped from Redbubble are stored already encoded (&quot;Title&quot;), so escape
+// everything and then restore those entities. Entities are text in HTML and cannot open a tag.
+function escProductName(name) {
+  return escXml(name).replace(/&amp;(quot|amp|apos|lt|gt|#\d+|#x[0-9a-f]+);/gi, '&$1;');
 }
 
 // ===== LOCATION SPOT PAGE — SERVER-SIDE OG INJECTION =====
