@@ -3269,7 +3269,12 @@ async function servePhotoPage(photoId, env) {
   }
 
   const title    = photo?.title       || 'עמית ארז | צילום אמנותי';
-  const desc     = photo?.description || 'תמונות אמנותיות דיגיטליות לרכישה — טבע, פורטרט, נופי ישראל ועוד.';
+  // While sales are closed nothing here may present the photo as a product for sale. Metadata follows
+  // PAYMENTS_ENABLED; the visible button follows assets/css/sales-mode.css, like the rest of the site.
+  const salesOpen = paymentsEnabled(env);
+  const desc     = photo?.description || (salesOpen
+    ? 'תמונות אמנותיות דיגיטליות לרכישה — טבע, פורטרט, נופי ישראל ועוד.'
+    : 'צילום אמנותי של עמית ארז — טבע, פורטרט, נופי ישראל ועוד.');
   const category = photo?.category    || '';
   const rawUrl   = photo?.url || photo?.thumbnail || '';
   const imageUrl = rawUrl.startsWith('/') ? `https://amitphotos.com${rawUrl}` : rawUrl || 'https://amitphotos.com/assets/images/og-default.jpg';
@@ -3291,7 +3296,7 @@ async function servePhotoPage(photoId, env) {
     "contentUrl": imageUrl,
     "url": pageUrl,
     "license": "https://amitphotos.com/privacy/",
-    "acquireLicensePage": `https://amitphotos.com/?photo=${photoId}`,
+    ...(salesOpen ? { "acquireLicensePage": `https://amitphotos.com/?photo=${photoId}` } : {}),
     "creditText": "עמית ארז",
     "copyrightNotice": "© עמית ארז. כל הזכויות שמורות.",
     "creator": { "@type": "Person", "name": "עמית ארז", "url": "https://amitphotos.com" },
@@ -3311,19 +3316,19 @@ async function servePhotoPage(photoId, env) {
   <meta name="description" content="${safeDesc}" />
   <meta property="og:site_name" content="Amit Erez Photography" />
   <meta property="og:title" content="${safeTitle} | Amit Erez Photography" />
-  <meta property="og:description" content="Fine art digital photography print — instant download after purchase. Nature, macro & Israel landscapes by Amit Erez." />
-  <meta property="og:type" content="og:product" />
+  <meta property="og:description" content="${salesOpen ? 'Fine art digital photography print — instant download after purchase. Nature, macro & Israel landscapes by Amit Erez.' : safeDesc}" />
+  <meta property="og:type" content="${salesOpen ? 'og:product' : 'website'}" />
   <meta property="og:url" content="${safePageUrl}" />
   <meta property="og:image" content="${safeImageUrl}" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="${safeTitle}" />
   <meta property="og:locale" content="en_US" />
-  <meta property="product:price:amount" content="5.00" />
+  ${salesOpen ? `<meta property="product:price:amount" content="5.00" />
   <meta property="product:price:currency" content="USD" />
   <meta property="product:availability" content="in stock" />
   <meta property="product:retailer_item_id" content="${safePhotoId}" />
-  <meta property="product:brand" content="Amit Erez Photography" />
+  <meta property="product:brand" content="Amit Erez Photography" />` : ''}
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@amite" />
   <meta name="twitter:title" content="${safeTitle} | Amit Erez Photography" />
@@ -3372,6 +3377,7 @@ async function servePhotoPage(photoId, env) {
     .rb-cta{display:inline-block;margin-top:1rem;font-size:.82rem;color:#c9a96e}
     .zz-cta{display:inline-block;margin-top:1rem;font-size:.82rem;color:#4a6cf7}
   </style>
+  <link rel="stylesheet" href="/assets/css/sales-mode.css?v=810c59f4">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600&display=swap" rel="stylesheet">
 </head>
@@ -3385,7 +3391,8 @@ async function servePhotoPage(photoId, env) {
     <h1>${safeTitle}</h1>
     ${category ? `<p class="category"><a href="https://amitphotos.com/category/${encodeURIComponent(category)}" class="cat-link">← כל תמונות ${safeCategory}</a></p>` : ''}
     ${desc ? `<p class="desc">${safeDesc}</p>` : ''}
-    <a class="buy" href="https://amitphotos.com/#photo-${safePhotoId}">לרכישת התמונה</a>
+    <a class="buy sales-only" href="https://amitphotos.com/#photo-${safePhotoId}">לרכישת התמונה</a>
+    <a class="buy presale-only" href="https://amitphotos.com/#photo-${safePhotoId}">לצילום בגלריה</a>
   </div>
   ${(() => {
     let rbProducts = [], zzProducts = [];
@@ -3466,7 +3473,7 @@ async function handleCategoryPage(category, env) {
   const base = 'https://amitphotos.com';
   const pageUrl = `${base}/category/${encodeURIComponent(category)}`;
   const pageTitle = `צילומי ${category} | עמית ארז`;
-  const pageDesc = `${photos.length} תמונות צילום מ${category} מאת הצלם עמית ארז. כל התמונות זמינות לרכישה ולהורדה דיגיטלית.`;
+  const pageDesc = `${photos.length} תמונות צילום מ${category} מאת הצלם עמית ארז.${paymentsEnabled(env) ? ' כל התמונות זמינות לרכישה ולהורדה דיגיטלית.' : ''}`;
   const ogImage = photos[0]?.thumbnail?.startsWith('/') ? `${base}${photos[0].thumbnail}` : photos[0]?.thumbnail || '';
   // pageTitle/pageDesc/category גולמיים כאן זה בסדר (JSON.stringify עושה escaping ל-JSON בעצמו) —
   // אבל חייבים escXml() בכל מקום שבו הם מוכנסים ל-HTML למטה (כמו ב-h1, שכבר היה עם escXml)
