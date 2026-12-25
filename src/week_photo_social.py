@@ -11,6 +11,7 @@ import sys
 import anthropic
 import requests
 import claude_api
+from sales_mode import sales_open
 
 SITE_URL   = "https://amitphotos.com"
 GRAPH_API  = "https://graph.facebook.com/v21.0"
@@ -356,7 +357,8 @@ def post_to_instagram(photo, caption, image_url, hashtags):
         print("⚠️  חסרים INSTAGRAM_USER_ID / INSTAGRAM_PAGE_TOKEN — מדלג")
         return
 
-    full_caption = f"{caption}\n\n{SHARE_CTA}\n\n🛍️ זמין לרכישה — amitphotos.com (link in bio)\n\n{hashtags}"
+    site_line = "🛍️ זמין לרכישה" if sales_open() else "📷 עוד צילומים באתר"
+    full_caption = f"{caption}\n\n{SHARE_CTA}\n\n{site_line} — amitphotos.com (link in bio)\n\n{hashtags}"
     alt_text = photo.get("description") or photo.get("title") or ""
     location_id = get_location_id(photo.get("category", ""), IG_TOKEN)
 
@@ -419,8 +421,9 @@ def post_to_facebook(photo, caption, image_url, hashtags):
         print("⚠️  חסרים FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN — מדלג")
         return
 
-    buy_link     = f"{SITE_URL}/photo/{photo['id']}"
-    full_caption = f"{caption}\n\n{SHARE_CTA}\n\n🛍️ לרכישת התמונה: {buy_link}\n\n{hashtags}"
+    photo_link   = f"{SITE_URL}/photo/{photo['id']}"
+    link_label   = "🛍️ לרכישת התמונה" if sales_open() else "📷 לצילום באתר"
+    full_caption = f"{caption}\n\n{SHARE_CTA}\n\n{link_label}: {photo_link}\n\n{hashtags}"
 
     resp = requests.post(f"{GRAPH_API}/{FB_PAGE_ID}/photos", data={
         "url": image_url, "message": full_caption, "access_token": FB_TOKEN,
