@@ -14,6 +14,7 @@ Weekly: one album per video, ~5 min, intro card + location overlay + outro.
 import os, sys, json, random, requests, subprocess, tempfile, shutil, base64, datetime
 from pathlib import Path
 from collections import defaultdict
+from sales_mode import sales_open
 from videos_utils import append_video
 
 GRAPH_API  = "https://graph.facebook.com/v21.0"
@@ -616,9 +617,10 @@ def build_metadata(category, n_photos, exif_summary=None):
         "🌐 Full gallery:",
         SITE_URL,
         "",
-        "🖼️  Fine art prints available:",
-        SITE_URL + "/sale/",
-        "",
+    ]
+    if sales_open():
+        lines += ["🖼️  Fine art prints available:", SITE_URL + "/sale/", ""]
+    lines += [
         f"#{category.replace(' ', '')} #photography #AmitErez #amitphotos #Israel #fineart",
     ]
 
