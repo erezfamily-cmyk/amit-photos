@@ -121,6 +121,17 @@ class CaptionTests(unittest.TestCase):
         self.assertNotIn("https://", instagram)
         self.assertIn("#חוקהשליש", facebook)
         self.assertIn("#amitphotos", instagram)
+        self.assertIn("בקישור בביו", instagram)
+        self.assertIn("ספרו בתגובות", facebook)
+        self.assertIn("ספרו בתגובות", instagram)
+
+    def test_instagram_has_five_fixed_tags_and_at_most_three_topic_tags(self):
+        _, instagram = gate.build_captions("t", "lead", None, "https://amitphotos.com/learn/x",
+                                           ["צילום", "פרח", "שחור לבן", "בוקה", "מאקרו"], "מרחב שלילי")
+        tags = instagram.splitlines()[-1].split()
+        self.assertEqual(tags[:5], gate.FIXED_TAGS)
+        self.assertEqual(tags[5:], ["#פרח", "#שחורלבן", "#בוקה"])
+        self.assertEqual(len(tags), len(set(tags)))
 
     def test_no_exif_line_means_no_camera_numbers(self):
         facebook, instagram = gate.build_captions("t", "lead", None, "https://amitphotos.com/learn/x", [], "חוק השליש")
