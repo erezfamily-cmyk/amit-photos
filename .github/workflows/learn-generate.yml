@@ -130,7 +130,7 @@ jobs:
           python-version: '3.11'
 
       - name: התקנת חבילות
-        run: pip install requests pillow
+        run: pip install requests pillow python-bidi
 
       - name: הורדת הטיוטה שאושרה
         uses: actions/download-artifact@v4
