@@ -5316,6 +5316,15 @@ async function handleLearnIndex(env, request) {
     ? '<p style="text-align:center;color:var(--muted);padding:4rem" data-he="הניתוח הראשון יפורסם בקרוב — חזרו מחר!" data-en="First analysis coming soon — check back tomorrow!">הניתוח הראשון יפורסם בקרוב — חזרו מחר!</p>'
     : '';
 
+  // Share preview: the newest analysis on this page that has an image
+  const shareItem = (analyses || []).find(a => a.thumbnail);
+  const shareImage = shareItem ? new URL(shareItem.thumbnail, 'https://amitphotos.com').href : '';
+  const shareTags = shareItem ? `
+<meta property="og:image" content="${escXml(shareImage)}">
+<meta property="og:image:alt" content="${escXml(shareItem.title)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${escXml(shareImage)}">` : '';
+
   const canonicalUrl = currentPage === 1 ? 'https://amitphotos.com/learn/' : `https://amitphotos.com/learn/?page=${currentPage}`;
   const prevLink = currentPage > 1 ? `<link rel="prev" href="https://amitphotos.com/learn/${currentPage === 2 ? '' : `?page=${currentPage - 1}`}">` : '';
   const nextLink = currentPage < totalPages ? `<link rel="next" href="https://amitphotos.com/learn/?page=${currentPage + 1}">` : '';
@@ -5339,7 +5348,7 @@ async function handleLearnIndex(env, request) {
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://amitphotos.com/learn/">
 <meta property="og:locale" content="he_IL">
-<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="en_US">${shareTags}
 <link rel="canonical" href="${canonicalUrl}">
 ${prevLink}
 ${nextLink}
