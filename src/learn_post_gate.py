@@ -285,13 +285,29 @@ def verify_composition(rule, text, measurement, secondary=()):
 # --------------------------------------------------------------- captions ------------------------------------------------------
 
 
+# Instagram: 5 fixed tags around #amitphotos + up to 3 from the analysis (Muse's review of 90 days, Dec 2026).
+FIXED_TAGS = ["#amitphotos", "#צילום", "#קומפוזיציה", "#טיפיםלצילום", "#photography"]
+
+
+def topic_tags(tags, limit):
+    out = []
+    for tag in tags:
+        tag = hashtag(tag)
+        if tag != "#" and tag not in FIXED_TAGS and tag not in out:
+            out.append(tag)
+    return out[:limit]
+
+
 def build_captions(title, lead, exif_line, learn_url, tags, rule_label):
-    tag_line = " ".join(["#צילום"] + [hashtag(t) for t in tags[:4] if hashtag(t) != "#"])
+    # A light question at the end: comments and saves were near zero on the analysis posts.
+    question = f"❓ {rule_label} — אתם חושבים על זה לפני שאתם לוחצים, או מגלים אחר כך? ספרו בתגובות 👇"
     body = [f"📸 {title}", "", lead]
     if exif_line:
         body += ["", f"📏 {exif_line}"]
-    facebook = "\n".join(body + ["", f"👉 הניתוח המלא: {learn_url}", "", tag_line])
-    instagram = "\n".join(body + ["", f"{rule_label} · ניתוח מלא באתר amitphotos.com", "", tag_line + " #amitphotos #photography"])
+    body += ["", question]
+    facebook = "\n".join(body + ["", f"👉 הניתוח המלא: {learn_url}", "", " ".join(["#צילום", *topic_tags(tags, 2), "#amitphotos"])])
+    # A link in an Instagram caption is not clickable: point to the link in the bio.
+    instagram = "\n".join(body + ["", "👉 הניתוח המלא — בקישור בביו", "", " ".join(FIXED_TAGS + topic_tags(tags, 3))])
     return facebook, instagram
 
 
@@ -340,6 +356,7 @@ def build_approval_email(draft, run_url):
     action = (
         f'<p><b>לאישור:</b> פתח את <a href="{esc(run_url)}">ההרצה ב-GitHub</a> ולחץ Review deployments ← social-approval ← Approve and deploy. '
         "בלי אישור שלך שום דבר לא מתפרסם.</p>"
+        "<p>⏰ הפרסום יוצא ברגע האישור. הזמן הכי טוב לאשר: 19:00–20:30, במיוחד בשישי–ראשון.</p>"
         if ready
         else (
             f'<p style="color:#b00020"><b>הבדיקות מצאו בעיות (מסומנות באדום למטה).</b> אם אתה מסכים לפרסם בכל זאת, פתח את '
