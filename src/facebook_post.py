@@ -17,6 +17,7 @@ from social_photo_map import save_social_photo_mapping
 from social_caption_quality import (compose_caption, generated_body, photo_fallback, require_caption)
 from social_optimization import guidance_for_prompt
 from social_content_strategy import EDITORIAL_RULES_HE, angle_instruction_he, publication_angle
+import claude_api
 
 # ===== הגדרות =====
 POSTED_FILE = Path(__file__).parent.parent / "data" / "facebook_posted.json"
@@ -138,8 +139,8 @@ def generate_pdf_promo_caption(photo, client, image_content):
 אל תשתמש ב"שיתוף" / "הנה" / "חשוב לי לספר". פשוט תכתוב.
 עברית בלבד. רק הפוסט."""
 
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=700,
         system=system_prompt,
         messages=[{"role": "user", "content": image_content + [{"type": "text", "text": prompt}]}],
@@ -234,8 +235,8 @@ def generate_caption(photo):
         print("🎁 פוסט פרומו PDF (תמהיל קבוע של 1/4)")
         return generate_pdf_promo_caption(photo, client, image_content)
 
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=700,
         system=system_prompt,
         messages=[{"role": "user", "content": user_content}],

@@ -22,6 +22,7 @@ from social_caption_quality import analyze_caption_set
 from social_decision_engine import build_decision_support, latest_ga_snapshot, load_json
 from social_business_audit import facebook_duplicates, build_social_business_audit
 from social_optimization import build_optimization_policy, load_policy, save_policy
+import claude_api
 
 ROOT = Path(__file__).parent.parent
 
@@ -622,8 +623,8 @@ Facebook pages:{fb_summary or ' none configured'}"""
 
     try:
         client = anthropic.Anthropic(api_key=ANTHROPIC_KEY)
-        msg = client.messages.create(
-            model="claude-haiku-4-5-20251001",
+        msg = claude_api.create(client,
+            model=claude_api.MODEL_FAST,
             max_tokens=800,
             messages=[{"role": "user", "content": f"""{summary}
 
@@ -636,7 +637,7 @@ When caption diagnostics show missing text or duplicate hashtags, address that d
 Return ONLY the 4 recommendations, each on its own line, separated by a line containing exactly "|||" and nothing else.
 No numbering, no markdown, no explanation before or after — just the 4 lines with the separator between them."""}],
         )
-        text = msg.content[0].text.strip()
+        text = claude_api.text(msg).strip()
         result = [part.strip() for part in text.split("|||") if part.strip()]
         if not result:
             raise ValueError("תוצאה לא תקינה מה-AI")

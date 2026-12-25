@@ -1,5 +1,5 @@
 {
-  "current_category_index": 17,
+  "current_category_index": 22,
   "used_ids_by_category": {
     "אבו דאבי": [
       "6c9e818c-bdd3-402f-b6f5-ee2e668507c9",
@@ -765,7 +765,15 @@
       "a2b3e49f-c116-402d-9f9d-c514d16d04fe",
       "a82eba6e-1f94-421a-b9c9-25069d13c399",
       "1QuTWrTFpwq2o3p-5gyCXxW7oyY3UzEtb",
-      "1xP3s71xaGckWfDXDS7u_W_MI1jFxSZiM"
+      "1xP3s71xaGckWfDXDS7u_W_MI1jFxSZiM",
+      "384d63d8-b5dd-4be3-aa1a-9cf56d0d92a6",
+      "1SsFp99trIbo8w03i5Of037TrC9Gl9rD7",
+      "1Q-1ORDAZUwjGsYrrxuyDAYt2mo31oE9u",
+      "1YVvL0h_o1dG5oq6-AIlnmDBsXVOmR0Kd",
+      "1JRUTvuZD8LBVi5wfL-lVvr9WwYkmTNSA",
+      "07ea1886-5f13-4211-9147-7acf2c89e461",
+      "163KXUyFH6ns-2K4Ij8brc0aEm8WTuWu7",
+      "1N21nlofFQaInC6Tb79YK6x5nmsQHEGgn"
     ],
     "סן דיאגו - ארה\"ב": [
       "a712f192-e2ec-4273-83f5-0d1ec8fe47d6",
@@ -799,7 +807,15 @@
       "aa1fb44d-26d0-4ade-96d4-38df994e5a10",
       "14fhOGSAvX5XTYXwKeb2KwF3RcXgdcHwY",
       "1NPGLoMF3MkwlqMC92vv-ahdbEOcdyVQk",
-      "4ef3d840-622b-4adf-aff7-57f2675961a5"
+      "4ef3d840-622b-4adf-aff7-57f2675961a5",
+      "cc100928-a0a4-4a47-9449-a88ab063febb",
+      "1x8E70QmiNqLWqV9He8Rvm_YcEIjfpirh",
+      "710353f6-809b-4f41-a1ab-0da73589d9e3",
+      "f05f4007-df7c-4be5-8238-7ee4698a54ea",
+      "1SDM1mg7ObLLf42hHv01wnMspnzciajxt",
+      "1c03zokZDFwes8Pin4DVkWRrX6zh5S0ss",
+      "1x07eaDfbA77Qkq19mgnSWZE-1dHRxYQU",
+      "bccc916a-4785-463a-86d9-d23a4d604443"
     ],
     "ספרד ואנדורה": [
       "a7b44436-2a0e-4077-9a9e-4714d5f5ebea",
@@ -857,17 +873,25 @@
       "971e195b-6fa3-4445-bdfc-ffc6021ec9ff",
       "1uYgAa6QFy-BcqjYlbnGYQtCm5e-5myox",
       "d39d5055-e1a8-4bb8-afff-9b64e4ae2202",
-      "e311136f-b675-4985-bd43-21eca0898f51"
+      "e311136f-b675-4985-bd43-21eca0898f51",
+      "1lyMYHtR3jmJlYG0SxTIdbSP5eoNSSToG",
+      "f51f49b0-c22e-4abf-adff-d4eeffa51e2a",
+      "10NNAocj5QrHhVp5SUOSvaVjls6ScfJBe",
+      "9424d21a-8f29-422a-9b64-38755a98a47f",
+      "ed99d9b5-bbae-499e-8876-59f8879958fa",
+      "34c61191-4208-4667-92f6-2f0ed6226ed1",
+      "1NlwVeMPWUuN0j8F2aPRNEyx0EpXIiKP4",
+      "70ad3510-be78-4430-928f-6155d3892855"
     ],
     "פורטרטים": [
-      "b94a0678-18f5-47c4-9eeb-ba47e9ca2377",
-      "1XIRbGx9bv3sGCWtJb2NOv4z2LD-ftgaQ",
-      "1iGsR7oUKjZ75jOxcqdw-plYU72f1LbEp",
-      "0b46bc8f-7467-486a-ab8f-e47a8c56b594",
-      "95ed5293-6d01-4056-872d-a9cd8351a36b",
       "1a106WxbbnFsP2vaBmmLBDBY1MMTjx8Gs",
+      "1XIRbGx9bv3sGCWtJb2NOv4z2LD-ftgaQ",
       "1RjFGWvrl1yWW_lEUTViC-UBe3tN8KLSI",
-      "b75ad1df-a1bf-4b65-8884-9b1fd82eb9b0"
+      "b94a0678-18f5-47c4-9eeb-ba47e9ca2377",
+      "b75ad1df-a1bf-4b65-8884-9b1fd82eb9b0",
+      "0b46bc8f-7467-486a-ab8f-e47a8c56b594",
+      "1iGsR7oUKjZ75jOxcqdw-plYU72f1LbEp",
+      "95ed5293-6d01-4056-872d-a9cd8351a36b"
     ],
     "פרחים וצמחים": [
       "6ee77552-1756-46b9-8542-8c51fcfd8c1c",
@@ -925,7 +949,15 @@
       "b74c1cd7-68c1-4e56-aa04-1a8cb0a3577c",
       "f154e154-29a5-421d-9d25-3388e1c9e7c2",
       "1nIuCtbbsKr5GUu-qQ5T-7cO3iFYJSnsV",
-      "73d5de26-a63a-4206-9147-b007823893e8"
+      "73d5de26-a63a-4206-9147-b007823893e8",
+      "0023748e-e45c-4362-bfb0-bd3ec8e641f8",
+      "fce0857a-590c-4e70-ad74-05592d85442e",
+      "e7af6e3b-f251-4243-9cc7-4586adf454ca",
+      "1WsDtgO0Tb0s5_mMjQHedTsqdY08T5lGg",
+      "9b2fe26e-ca1d-46ad-9cad-f02f2dd37da8",
+      "8b8b45d6-816b-4b49-8212-115d3a20b1e2",
+      "b49dea72-8211-48e9-b356-13f202f73de0",
+      "8959505d-3678-4c39-bd9b-44cacdf51fc7"
     ],
     "צילום מופשט": [
       "e5949a96-1c67-4394-b929-c6eca351e2a5",

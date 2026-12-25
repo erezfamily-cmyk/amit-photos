@@ -14,13 +14,28 @@ assert.ok(match, 'Experience paths must use a static allowlist');
 const paths = JSON.parse(JSON.stringify(vm.runInNewContext('(' + match[1] + ')')));
 const byId = new Map(catalog.map(photo => [String(photo.id), photo]));
 
+// photos.json lists Drive IDs only. These paths point to the copy that stayed
+// published after duplicate hiding (PR #274); the hidden Drive copy is the same photo.
+const SAME_PHOTO_DRIVE_ID = {
+  '20d72bb3-e052-4338-aa68-2d95133cbb08': '19Q-SGNEyuCzAc8cbmMMeXeSzVpaFJazV',
+  '749ce210-a5a6-45c3-8c7f-e45a13b925b6': '1DKV8fePHvPbFLArxDDCRuGsX9eT48ZKd',
+  'fce8588d-061f-43f0-bf80-2cebb748cb15': '1M0MNq47h_rck94IU0GlqlX9yIA5_6MMe',
+  '1fb50756-c5db-4885-9923-a933b44d4064': '1c_MjQDRqBDKXXUs8J2IRYpUtq68hF0d5',
+  '656e9748-85cc-4f86-9784-0a8fec03caa5': '1T_sZuDJIECAtqscPBtZ1qoi7KECxxmLu',
+  '6831fae6-c904-4e91-b0a9-3eba4b7f3b73': '1qAYmV4wg-5I8isvUTrP1kZnT1leAHkvA',
+  'b6f3a48e-f597-4428-9153-aaa52e519a5a': '1WZUI8vzx_VBpg6yfXb_mAth6guweU2JH',
+  '4d3d6298-7f64-401f-9646-719a39440b6c': '1xwICPgKQr7IAa7BFcEZRX5D1XtXzwKI6',
+  'aca2de8a-0836-448a-a61d-45bead7fb4ed': '1ySQLVxa-NZVG-WGwcTi6eMp_aHR80vo8',
+};
+const lookup = id => byId.get(id) || byId.get(SAME_PHOTO_DRIVE_ID[id]);
+
 test('four paths exist with 4 unique known photo candidates per path', () => {
   assert.deepEqual(Object.keys(paths).sort(), ['details', 'places', 'quiet', 'wonder']);
   const ids = Object.values(paths).flat();
   assert.equal(ids.length, 16);
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ids) {
-    const photo = byId.get(id);
+    const photo = lookup(id);
     assert.ok(photo, 'Unknown photo ID: ' + id);
     assert.ok(Math.min(photo.width, photo.height) >= 1000, 'Low resolution: ' + id);
     assert.ok(photo.thumbnail, 'Missing preview: ' + id);
@@ -29,14 +44,14 @@ test('four paths exist with 4 unique known photo candidates per path', () => {
 
 test('details collection highlights subtle floral macro photography', () => {
   assert.deepEqual(paths.details, [
-    '1c_MjQDRqBDKXXUs8J2IRYpUtq68hF0d5',
-    '1T_sZuDJIECAtqscPBtZ1qoi7KECxxmLu',
-    '1qAYmV4wg-5I8isvUTrP1kZnT1leAHkvA',
-    '1WZUI8vzx_VBpg6yfXb_mAth6guweU2JH',
+    '1fb50756-c5db-4885-9923-a933b44d4064',
+    '656e9748-85cc-4f86-9784-0a8fec03caa5',
+    '6831fae6-c904-4e91-b0a9-3eba4b7f3b73',
+    'b6f3a48e-f597-4428-9153-aaa52e519a5a',
   ]);
-  assert.equal(byId.get(paths.details[1]).title, 'פרחים ורודים בתקריב');
-  assert.equal(byId.get(paths.details[2]).title, 'ורד ורוד עדין');
-  assert.equal(byId.get(paths.details[3]).title, 'עדינות של טבע');
+  assert.equal(lookup(paths.details[1]).title, 'פרחים ורודים בתקריב');
+  assert.equal(lookup(paths.details[2]).title, 'ורד ורוד עדין');
+  assert.equal(lookup(paths.details[3]).title, 'עדינות של טבע');
   assert.match(i18n, /'experience\.details\.desc': 'עדינות של הטבע'/);
   assert.match(i18n, /'experience\.details\.desc': 'The delicate beauty of nature'/);
   assert.match(html, /data-i18n="experience\.details\.desc">עדינות של הטבע/);

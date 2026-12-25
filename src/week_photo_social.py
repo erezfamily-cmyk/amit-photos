@@ -10,6 +10,7 @@ import sys
 
 import anthropic
 import requests
+import claude_api
 
 SITE_URL   = "https://amitphotos.com"
 GRAPH_API  = "https://graph.facebook.com/v21.0"
@@ -52,6 +53,7 @@ HASHTAGS_BY_CATEGORY = {
     "יוון":              "#greece #hellas #travel #travelphotography #amitphotos",
     "מונטנגרו":          "#montenegro #balkans #travel #travelphotography #amitphotos",
     "סלובקיה":           "#slovakia #europe #travel #travelphotography #amitphotos",
+    "סלובקיה, סלובניה וקרואטיה": "#slovakia #slovenia #croatia #europe #travel #travelphotography #amitphotos",
     'סן דיאגו - ארה"ב':  "#sandiego #california #usa #travel #travelphotography #amitphotos",
     "ספרד ואנדורה":      "#spain #espana #andorra #travel #travelphotography #amitphotos",
     "צכיה":              "#czechrepublic #prague #europe #travel #amitphotos",
@@ -69,6 +71,7 @@ CATEGORY_TO_LOCATION_SEARCH = {
     "יוון":              "Greece",
     "מונטנגרו":          "Montenegro",
     "סלובקיה":           "Slovakia",
+    "סלובקיה, סלובניה וקרואטיה": "Slovakia, Slovenia & Croatia",
     'סן דיאגו - ארה"ב':  "San Diego",
     "ספרד ואנדורה":      "Spain",
     "צכיה":              "Czech Republic",
@@ -192,12 +195,12 @@ Rules:
 - Be specific and factual — no metaphors, no emotional language.
 - Output only the post text, no titles or extra explanations."""
 
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=600,
         messages=[{"role": "user", "content": image_content + [{"type": "text", "text": prompt}]}],
     )
-    caption = msg.content[0].text.strip()
+    caption = claude_api.text(msg).strip()
     print(f"✍️  כיתוב נוצר ({len(caption)} תווים)")
     return caption
 
@@ -205,12 +208,12 @@ Rules:
 def translate_caption(caption_he):
     """מתרגם את הכיתוב העברי לאנגלית."""
     client = get_anthropic_client()
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=600,
         messages=[{"role": "user", "content": f"Translate the following Hebrew photo caption to English. Keep the first-person voice, personal tone, and authentic feel. Output only the translated text.\n\n{caption_he}"}],
     )
-    caption_en = msg.content[0].text.strip()
+    caption_en = claude_api.text(msg).strip()
     print(f"🌐 תרגום לאנגלית ({len(caption_en)} chars)")
     return caption_en
 

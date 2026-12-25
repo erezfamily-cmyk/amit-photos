@@ -27,6 +27,7 @@ import json
 import os
 import sys
 from pathlib import Path
+import claude_api
 
 # ===== PATHS =====
 ROOT = Path(__file__).parent.parent
@@ -203,8 +204,8 @@ def generate_title_ai(session, file_id, category):
         img_b64 = base64.standard_b64encode(res.content).decode("utf-8")
 
         client = anthropic.Anthropic()
-        message = client.messages.create(
-            model="claude-sonnet-4-6",
+        message = claude_api.create(client,
+            model=claude_api.MODEL_SONNET,
             max_tokens=30,
             messages=[{
                 "role": "user",
@@ -224,7 +225,7 @@ def generate_title_ai(session, file_id, category):
                 ],
             }],
         )
-        return message.content[0].text.strip().strip('"').strip("'")
+        return claude_api.text(message).strip().strip('"').strip("'")
     except Exception as e:
         print(f" ⚠️({e})", end="", flush=True)
         return None

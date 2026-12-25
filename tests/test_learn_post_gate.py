@@ -1,5 +1,7 @@
 import json
 import os
+
+os.environ.setdefault("LEARN_CAROUSEL", "0")  # publish tests never build slides over the network
 import sys
 import tempfile
 import unittest
@@ -121,6 +123,17 @@ class CaptionTests(unittest.TestCase):
         self.assertNotIn("https://", instagram)
         self.assertIn("#חוקהשליש", facebook)
         self.assertIn("#amitphotos", instagram)
+        self.assertIn("בקישור בביו", instagram)
+        self.assertIn("ספרו בתגובות", facebook)
+        self.assertIn("ספרו בתגובות", instagram)
+
+    def test_instagram_has_five_fixed_tags_and_at_most_three_topic_tags(self):
+        _, instagram = gate.build_captions("t", "lead", None, "https://amitphotos.com/learn/x",
+                                           ["צילום", "פרח", "שחור לבן", "בוקה", "מאקרו"], "מרחב שלילי")
+        tags = instagram.splitlines()[-1].split()
+        self.assertEqual(tags[:5], gate.FIXED_TAGS)
+        self.assertEqual(tags[5:], ["#פרח", "#שחורלבן", "#בוקה"])
+        self.assertEqual(len(tags), len(set(tags)))
 
     def test_no_exif_line_means_no_camera_numbers(self):
         facebook, instagram = gate.build_captions("t", "lead", None, "https://amitphotos.com/learn/x", [], "חוק השליש")
@@ -225,6 +238,109 @@ class EmailAndPublishTests(unittest.TestCase):
             fb.assert_called_once_with("https://www.amitphotos.com/photos/thumb/p1.webp", "fb <b>text</b>")
             ig.assert_called_once_with("https://www.amitphotos.com/photos/thumb/p1.webp", "ig text")
         self.assertEqual(order, ["save", "fb", "ig"])
+
+    def test_publish_reports_the_post_links_in_the_summary_and_a_published_email(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path, summary = os.path.join(folder, "draft.json"), os.path.join(folder, "summary.md")
+            draft = self.draft(True)
+            draft["analysis"] = {"photo_id": "p1", "composition_rule": "rule_of_thirds"}
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(draft, handle)
+            with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": summary}), \
+                    mock.patch.object(gate, "save_analysis", return_value=True), \
+                    mock.patch.object(gate, "post_to_facebook", return_value="https://www.facebook.com/123_456"), \
+                    mock.patch.object(gate, "post_to_instagram", return_value=""), \
+                    mock.patch.object(gate, "send_email", return_value=True) as mail:
+                gate.publish(path)
+            with open(summary, encoding="utf-8") as handle:
+                text = handle.read()
+        self.assertIn("https://www.facebook.com/123_456", text)
+        self.assertIn("https://amitphotos.com/learn/p1", text)
+        self.assertIn("אינסטגרם: לא פורסם", text)
+        subject, html = mail.call_args.args
+        self.assertTrue(subject.startswith("פורסם:"))
+        self.assertIn('href="https://www.facebook.com/123_456"', html)
+        self.assertEqual(mail.call_args.kwargs["label"], "published e-mail")
+
+    def test_facebook_returns_the_post_permalink_and_falls_back_to_the_id_link(self):
+        posted = mock.Mock(ok=True, status_code=200, json=lambda: {"id": "9", "post_id": "123_456"})
+        link = mock.Mock(ok=True, json=lambda: {"permalink_url": "https://www.facebook.com/page/posts/456"})
+        env = {"FACEBOOK_PAGE_ID": "123", "FACEBOOK_PAGE_TOKEN": "fb_secret"}
+        with mock.patch.dict(os.environ, env), mock.patch("requests.post", return_value=posted), \
+                mock.patch("requests.get", return_value=link) as get, mock.patch("builtins.print") as printed:
+            self.assertEqual(gate.post_to_facebook("https://x/i.webp", "m"), "https://www.facebook.com/page/posts/456")
+        self.assertTrue(get.call_args.args[0].endswith("/123_456"))
+        self.assertNotIn("fb_secret", " ".join(str(c) for c in printed.call_args_list))
+        with mock.patch.dict(os.environ, env), mock.patch("requests.post", return_value=posted), \
+                mock.patch("requests.get", side_effect=RuntimeError("down")), mock.patch("builtins.print"):
+            self.assertEqual(gate.post_to_facebook("https://x/i.webp", "m"), "https://www.facebook.com/123_456",
+                             "a post that went up is still reported, with a link built from its id")
+        with mock.patch.dict(os.environ, env), mock.patch("requests.post", return_value=mock.Mock(ok=False, status_code=400)), \
+                mock.patch("builtins.print"):
+            self.assertEqual(gate.post_to_facebook("https://x/i.webp", "m"), "")
+
+    def test_instagram_returns_the_media_permalink(self):
+        container = mock.Mock(ok=True, json=lambda: {"id": "c1"})
+        published = mock.Mock(ok=True, json=lambda: {"id": "m1"})
+        status = mock.Mock(ok=True, json=lambda: {"status_code": "FINISHED"})
+        link = mock.Mock(ok=True, json=lambda: {"permalink": "https://www.instagram.com/p/ABC/"})
+        env = {"INSTAGRAM_USER_ID": "u", "INSTAGRAM_PAGE_TOKEN": "ig_secret"}
+        with mock.patch.dict(os.environ, env), mock.patch.object(gate.time, "sleep"), \
+                mock.patch("requests.post", side_effect=[container, published]), \
+                mock.patch("requests.get", side_effect=[status, link]), mock.patch("builtins.print"):
+            self.assertEqual(gate.post_to_instagram("https://x/i.webp", "c"), "https://www.instagram.com/p/ABC/")
+
+    def test_instagram_posts_a_carousel_of_the_photo_and_the_extra_slides(self):
+        ids = iter(["k1", "k2", "k3", "car", "m1"])
+        posts = []
+
+        def post(url, data=None, timeout=None):
+            posts.append(dict(data or {}))
+            return mock.Mock(ok=True, status_code=200, json=lambda: {"id": next(ids)})
+
+        finished = mock.Mock(ok=True, json=lambda: {"status_code": "FINISHED", "permalink": "https://www.instagram.com/p/C/"})
+        env = {"INSTAGRAM_USER_ID": "u", "INSTAGRAM_PAGE_TOKEN": "t"}
+        with mock.patch.dict(os.environ, env), mock.patch.object(gate.time, "sleep"), mock.patch("requests.post", side_effect=post), \
+                mock.patch("requests.get", return_value=finished), mock.patch("builtins.print"):
+            link = gate.post_to_instagram("https://x/1.webp", "cap", ["https://x/2.jpg", "https://x/3.jpg"])
+        self.assertEqual(link, "https://www.instagram.com/p/C/")
+        self.assertEqual([p.get("image_url") for p in posts[:3]], ["https://x/1.webp", "https://x/2.jpg", "https://x/3.jpg"])
+        self.assertTrue(all(p.get("is_carousel_item") == "true" for p in posts[:3]))
+        self.assertEqual(posts[3]["media_type"], "CAROUSEL")
+        self.assertEqual(posts[3]["children"], "k1,k2,k3")
+        self.assertEqual(posts[3]["caption"], "cap")
+        self.assertEqual(posts[4]["creation_id"], "car")
+
+    def test_a_failed_carousel_falls_back_to_the_single_photo(self):
+        posts = []
+
+        def post(url, data=None, timeout=None):
+            posts.append(dict(data or {}))
+            if data.get("is_carousel_item"):
+                return mock.Mock(ok=False, status_code=400, json=lambda: {})
+            return mock.Mock(ok=True, status_code=200, json=lambda: {"id": "x"})
+
+        finished = mock.Mock(ok=True, json=lambda: {"status_code": "FINISHED"})
+        with mock.patch.dict(os.environ, {"INSTAGRAM_USER_ID": "u", "INSTAGRAM_PAGE_TOKEN": "t"}), mock.patch.object(gate.time, "sleep"), \
+                mock.patch("requests.post", side_effect=post), mock.patch("requests.get", return_value=finished), mock.patch("builtins.print"):
+            self.assertTrue(gate.post_to_instagram("https://x/1.webp", "cap", ["https://x/2.jpg"]))
+        self.assertEqual(posts[1], {"image_url": "https://x/1.webp", "caption": "cap", "access_token": "t"})
+
+    def test_carousel_problems_never_stop_the_post(self):
+        with mock.patch("requests.get", side_effect=RuntimeError("down")), mock.patch("builtins.print"):
+            self.assertEqual(gate.build_carousel({"image_url": "https://x/1.webp"}), [])
+
+    def test_slides_are_drawn_from_the_photo_and_the_draft(self):
+        from PIL import Image
+
+        photo = Image.new("RGB", (1080, 720), (40, 40, 40))
+        analysis = {"composition_rule": "negative_space", "secondary_rules": ["rule_of_thirds"],
+                    "annotations": [{"x_pct": 69, "y_pct": 49, "label": "מרכז הפרח\nהנושא הראשי"}]}
+        marks = gate.marks_slide(photo, analysis)
+        self.assertEqual(marks.size, photo.size)
+        self.assertNotEqual(marks.getpixel((745, 353)), (40, 40, 40), "a mark is drawn at the annotation")
+        card = gate.camera_slide(photo.size, {"title": "גרברה", "rule_label": "מרחב שלילי", "exif_line": "f/3.2 · 1/1000s · ISO 125 · 105mm"})
+        self.assertEqual(card.size, photo.size)
 
     def test_if_the_analysis_cannot_be_saved_nothing_is_posted(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -519,6 +635,118 @@ class WeeklyPickTests(unittest.TestCase):
         self.assertEqual(gate.generate_request_body({"PHOTO_ID": "PhotoB_123456", "RULE": "leading_lines"}), {"dry_run": True, "photo_id": "PhotoB_123456", "rule": "leading_lines"})
         self.assertEqual(gate.generate_request_body({"PHOTO_ID": "PhotoB_123456", "RULE": "spiral"}), {"dry_run": True, "photo_id": "PhotoB_123456"})
         self.assertEqual(gate.generate_request_body({"PHOTO_ID": "../etc", "RULE": "framing"}), {"dry_run": True})
+
+
+class CombinedRulesTests(unittest.TestCase):
+    """A photo can combine rules: e.g. negative space (main) with the rule of thirds."""
+
+    candidates = [
+        {"photo_id": "PhotoA_123456", "title": "סירה", "thumbnail": "/photos/thumb/a.webp", "rule": "negative_space",
+         "secondary_rules": ["rule_of_thirds"], "clarity": 0.9, "reason": "ים ריק, הסירה על קו השליש"},
+        {"photo_id": "PhotoB_123456", "title": "מסילה", "thumbnail": "/photos/thumb/b.webp", "rule": "leading_lines", "clarity": 0.88, "reason": "קווים"},
+    ]
+
+    def data(self, **extra):
+        return {"photo_id": "p1", "title": "סירה", "composition_rule": "negative_space", "secondary_rules": ["rule_of_thirds"],
+                "composition_html": "<p><strong>מרחב שלילי:</strong> הים הריק.</p><p><strong>יחד:</strong> הסירה על קו השליש.</p>",
+                "thumbnail": "/photos/thumb/p1.webp", "tags": [], "annotations": [], **extra}
+
+    def test_a_pick_can_name_several_rules_main_first(self):
+        for text, expected in (("2 מרחב שליש", (2, "negative_space,rule_of_thirds")),
+                               ("2 מרחב שלילי + חוק השליש", (2, "negative_space,rule_of_thirds")),
+                               ("1 מרחב ושליש", (1, "negative_space,rule_of_thirds")),
+                               ("1 שליש, מסגור", (1, "rule_of_thirds,framing")),
+                               ("1 שליש שליש", (1, "rule_of_thirds")),
+                               ("1 מרחב שליש סימטריה קווים", (1, "negative_space,rule_of_thirds,symmetry")),
+                               ("2 מרחב שליש בבקשה", None)):
+            self.assertEqual(gate.parse_pick(text, 3), expected, repr(text))
+
+    def test_the_issue_shows_and_carries_the_combined_rules(self):
+        title, body = gate.build_pick_issue(self.candidates)
+        self.assertIn("מרחב שלילי + חוק השליש", body)
+        self.assertIn("2 מרחב שליש", body)
+        parsed = gate.parse_candidates(body)
+        self.assertEqual(parsed[0]["secondary_rules"], ["rule_of_thirds"])
+        self.assertEqual(parsed[1]["secondary_rules"], [])
+
+    def write_event(self, folder, comment):
+        path = os.path.join(folder, "event.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump({"issue": {"number": 7, "body": gate.build_pick_issue(self.candidates)[1]}, "comment": {"body": comment}}, handle)
+        return path
+
+    def test_pick_passes_the_screened_combination_on(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = os.path.join(folder, "out.txt")
+            with mock.patch.dict(os.environ, {"GITHUB_OUTPUT": out}), mock.patch.object(gate, "github_api") as api:
+                gate.pick(self.write_event(folder, "1"))
+            self.assertEqual(open(out, encoding="utf-8").read(), "photo_id=PhotoA_123456\nrule=negative_space,rule_of_thirds\n")
+            self.assertIn("מרחב שלילי + חוק השליש", api.call_args_list[0].args[2]["body"])
+
+    def test_the_owner_combination_overrides_the_screened_one(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = os.path.join(folder, "out.txt")
+            with mock.patch.dict(os.environ, {"GITHUB_OUTPUT": out}), mock.patch.object(gate, "github_api"):
+                chosen = gate.pick(self.write_event(folder, "2 שליש מרחב"))
+            self.assertEqual((chosen["rule"], chosen["secondary_rules"]), ("rule_of_thirds", ["negative_space"]))
+            self.assertIn("rule=rule_of_thirds,negative_space", open(out, encoding="utf-8").read())
+
+    def test_prepare_sends_the_main_and_secondary_rules(self):
+        body = gate.generate_request_body({"PHOTO_ID": "PhotoA_123456", "RULE": "negative_space,rule_of_thirds"})
+        self.assertEqual(body, {"dry_run": True, "photo_id": "PhotoA_123456", "rule": "negative_space", "secondary_rules": ["rule_of_thirds"]})
+        body = gate.generate_request_body({"PHOTO_ID": "PhotoA_123456", "RULE": "negative_space,spiral,negative_space"})
+        self.assertEqual(body, {"dry_run": True, "photo_id": "PhotoA_123456", "rule": "negative_space"})
+        self.assertEqual(gate.generate_request_body({"PHOTO_ID": "PhotoA_123456", "RULE": "spiral,rule_of_thirds"}), {"dry_run": True, "photo_id": "PhotoA_123456"})
+
+    def test_the_draft_and_captions_name_every_rule(self):
+        draft = gate.make_draft(self.data(), {}, None, None)
+        self.assertEqual(draft["analysis"]["secondary_rules"], ["rule_of_thirds"])
+        self.assertIn("מרחב שלילי + חוק השליש", draft["instagram"])
+        self.assertIn("חוקי הקומפוזיציה:</b> מרחב שלילי + חוק השליש", gate.page_preview_html(draft["analysis"]))
+
+    def test_an_absent_secondary_rule_is_a_problem_unless_the_owner_chose_it(self):
+        verification = {"claims": [{"claim": "ים ריק", "verdict": "supported", "reason": "r"}], "rule_fits": True,
+                        "secondary_check": [{"rule": "rule_of_thirds", "fits": False, "reason": "הסירה במרכז"}]}
+        problems, _ = gate.second_check_findings(verification, "negative_space")
+        self.assertTrue(any("חוק השליש" in p for p in problems))
+        problems, notes = gate.second_check_findings(verification, "negative_space", rule_locked=True)
+        self.assertEqual(problems, [])
+        self.assertTrue(any("a rule you chose" in n for n in notes))
+        unjudged = {**verification, "secondary_check": [{"rule": "rule_of_thirds", "fits": None, "reason": ""}]}
+        problems, notes = gate.second_check_findings(unjudged, "negative_space")
+        self.assertEqual(problems, [])
+        self.assertTrue(any("did not judge" in n for n in notes))
+
+    def test_the_repair_round_may_drop_a_secondary_rule_but_not_the_owner_ones(self):
+        bad = {"claims": [{"claim": "c", "verdict": "supported", "reason": "r"}], "rule_fits": True,
+               "secondary_check": [{"rule": "rule_of_thirds", "fits": False, "reason": "x"}]}
+        good = {"claims": [{"claim": "c", "verdict": "supported", "reason": "r"}], "rule_fits": True, "secondary_check": []}
+        revised = {"composition_rule": "negative_space", "secondary_rules": [], "composition_html": "<p><strong>מרחב:</strong> ים.</p>", "annotations": [], "tags": []}
+        checks = iter([bad, good])
+        data, _, revision = gate.review_with_revision(self.data(), lambda d: next(checks), lambda d, v: revised)
+        self.assertTrue(revision["revised"])
+        self.assertEqual(data["secondary_rules"], [])
+        data, _, revision = gate.review_with_revision(self.data(), lambda d: bad, mock.Mock(), rule_locked=True)
+        self.assertIsNone(revision, "the owner's rules trigger no rewrite")
+        self.assertEqual(data["secondary_rules"], ["rule_of_thirds"])
+
+    def test_requests_to_the_site_carry_the_secondary_rules(self):
+        response = mock.Mock(ok=True, status_code=200)
+        response.json.return_value = {"claims": []}
+        verification = {"claims": [], "rule_fits": True, "secondary_check": [{"rule": "rule_of_thirds", "fits": False, "reason": "x"}]}
+        with mock.patch.dict(os.environ, {"ADMIN_TOKEN": "t"}), mock.patch("requests.post", return_value=response) as post:
+            gate.run_second_check(self.data())
+            self.assertEqual(post.call_args.kwargs["json"]["secondary_rules"], ["rule_of_thirds"])
+            gate.run_revision(self.data(), verification)
+            payload = post.call_args.kwargs["json"]
+        self.assertEqual(payload["secondary_rules"], ["rule_of_thirds"])
+        self.assertEqual(payload["secondary_check"], verification["secondary_check"])
+
+    def test_the_measurement_checks_a_secondary_rule_too(self):
+        centred = {"confidence": 0.9, "center": (0.5, 0.5), "bbox": (0.45, 0.4, 0.55, 0.6)}
+        notes = gate.verify_composition("negative_space", "ים ריק", centred, ["rule_of_thirds"])
+        self.assertTrue(any("rule of thirds" in n for n in notes))
+        self.assertEqual(gate.verify_composition("negative_space", "ים ריק", centred), [])
 
 
 class RuleLockAndApproveAnywayTests(unittest.TestCase):

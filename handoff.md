@@ -1,5 +1,15 @@
 # Handoff — amit-photos
 
+## CURRENT RESUME POINT — 2026-12-23
+
+Current open items and the payment-lock evidence are at the top of [TODO.md](TODO.md). Sections below are historical snapshots.
+
+- Payments remain locked: `PAYMENTS_ENABLED="false"`; do not enable PayPal, Gelato or real purchases without explicit owner approval.
+- Merged since the last entry: cream design for locations, `/learn/`, `/gear/`, `/videos/` and 404 (#224-#226), homepage rooms (#242-#245), GA4 source fix (#241), D1 read reductions (#234, #250, #251), social publishing fixes (#247-#249, #254), weekly analysis improvements (#259, #261).
+- Next: PR #262, then GA4 bot filtering.
+
+---
+
 ## CURRENT RESUME POINT — 2026-10-27 (evening): site-wide design unification (cream shell) — ALL 24 /camera/ guides + index MERGED and LIVE
 
 Supersedes the status of the earlier 2026-10-27 sections below. Source of truth: GitHub `main` (HEAD at write time: `744bb89` + later docs). Payments still locked: `PAYMENTS_ENABLED=false`, live `/api/payments-status` = `{"enabled":false}` (checked after the last deploy).

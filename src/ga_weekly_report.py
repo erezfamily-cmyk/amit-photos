@@ -9,6 +9,7 @@ from social_business_audit import QUALIFIED_EVENTS
 from datetime import date, timedelta
 import requests
 import anthropic
+import claude_api
 
 # ===== הגדרות =====
 GA4_PROPERTY_ID  = os.environ.get("GA4_PROPERTY_ID", "")
@@ -790,8 +791,8 @@ def build_business_review(data):
 
 def generate_analysis(data_summary):
     client = anthropic.Anthropic(api_key=ANTHROPIC_KEY)
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=2000,
         system="""אתה יועץ SEO ושיווק דיגיטלי לאתר amitphotos.com — גלריית fine art photography של עמית ארז.
 האתר מוכר הדפסות אמנות ותמונות דיגיטליות להורדה, ומציע מדריכי צילום חינוכיים.
@@ -822,7 +823,7 @@ b2b_contact_start ו-guide_request_success.
 
 כתוב בעברית, ישיר."""}],
     )
-    return msg.content[0].text.strip()
+    return claude_api.text(msg).strip()
 
 
 def build_business_review_html(review):

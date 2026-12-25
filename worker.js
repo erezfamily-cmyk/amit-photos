@@ -1730,6 +1730,7 @@ const HE_TO_EN_CATEGORY = {
   'טנזניה': 'Tanzania Photography',
   'מונטנגרו': 'Montenegro Photography',
   'סלובקיה': 'Slovakia Photography',
+  'סלובקיה, סלובניה וקרואטיה': 'Slovakia, Slovenia & Croatia Photography',
   'סן דיאגו - ארה"ב': 'San Diego Photography',
   'ספרד ואנדורה': 'Spain & Andorra Photography',
   'צכיה': 'Czech Republic Photography',
@@ -1750,7 +1751,7 @@ Hebrew title: "${title}"
 Category: "${HE_TO_EN_CATEGORY[category] || category}"
 ${description ? `Description hint (Hebrew): "${description}"` : ''}
 Return ONLY the English title, nothing else.`;
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'x-api-key': env.ANTHROPIC_API_KEY,
@@ -1813,7 +1814,7 @@ ${photo.description ? `Description (Hebrew): "${photo.description}"` : ''}
 
 Return ONLY valid JSON, no markdown, in this exact shape:
 {"title":"4-8 word English title","mainTag":"one word/phrase","tags":["tag1","tag2","tag3","tag4","tag5"],"description":"1-2 sentence English description for a print listing"}`;
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'x-api-key': env.ANTHROPIC_API_KEY,
@@ -1999,7 +2000,7 @@ async function findOrCreateBoardEn(categoryName, env, token) {
 async function generateHebrewTitle(imageUrl, category, env) {
   if (!env.ANTHROPIC_API_KEY) return null;
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'x-api-key': env.ANTHROPIC_API_KEY,
@@ -2040,7 +2041,7 @@ async function handleGenerateAlt(request, env) {
   const results = [];
   for (const { id, url, category } of urls) {
     try {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
+      const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
           'x-api-key': env.ANTHROPIC_API_KEY,
@@ -2091,7 +2092,7 @@ async function handleFillTitles(request, env) {
   for (const photo of toFill) {
     try {
       const imageUrl = `${origin}/photos/${photo.r2_key}`;
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
+      const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
           'x-api-key': env.ANTHROPIC_API_KEY,
@@ -3207,6 +3208,32 @@ async function getRelatedPhotos(env, category, photoId) {
   return others.slice(0, 6);
 }
 
+// ===== DUPLICATE ALIASES =====
+// 25.12.2026: ~900 תמונות נכנסו פעמיים (העלאה ידנית + סנכרון Drive). העותק העודף מוסתר
+// (published=0) ו-duplicate_of מצביע על העותק שנשאר, כדי שפינים, פוסטים ודפים מאונדקסים
+// שמקשרים למזהה הישן יגיעו לתמונה במקום לדף ריק. מחזיר null אם אין כינוי או שהיעד לא מפורסם.
+async function photoAliasTarget(env, photoId) {
+  if (!photoId) return null;
+  try {
+    const row = await env.DB.prepare(
+      `SELECT t.id FROM photos d JOIN photos t ON t.id = d.duplicate_of AND t.published = 1
+       WHERE d.id = ? AND d.published = 0 AND d.duplicate_of IS NOT NULL AND d.duplicate_of != d.id`
+    ).bind(photoId).first();
+    return row?.id || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function handlePhotoAlias(request, env) {
+  const id = new URL(request.url).searchParams.get('id') || '';
+  const target = await photoAliasTarget(env, id);
+  return new Response(JSON.stringify({ id: target }), {
+    status: 200,
+    headers: { ...corsHeaders(request), 'Cache-Control': 'public, max-age=3600' },
+  });
+}
+
 // ===== SERVE PHOTO FROM R2 =====
 async function servePhotoPage(photoId, env) {
   // נסה לשלוף תמונה מ-D1
@@ -3217,6 +3244,12 @@ async function servePhotoPage(photoId, env) {
     ).bind(photoId).first();
     if (row) photo = row;
   } catch (_) {}
+
+  // עותק כפול שהוסתר: הפניה קבועה לעותק שנשאר (לפני photos.json, שעדיין מכיל את עותק ה-Drive)
+  if (!photo) {
+    const target = await photoAliasTarget(env, photoId);
+    if (target) return Response.redirect(`https://amitphotos.com/photo/${encodeURIComponent(target)}`, 301);
+  }
 
   // אם לא נמצא ב-D1 (או חסום) — שלוף מ-photos.json, חוץ מתמונות חסומות
   if (!photo && !BLOCKED_PHOTO_IDS.has(photoId)) {
@@ -3411,7 +3444,7 @@ async function servePhotoPage(photoId, env) {
 
   return htmlRes(html, 200, 'no-cache, no-store, must-revalidate');
 }
-export { servePhotoPage };
+export { servePhotoPage, photoAliasTarget, handlePhotoAlias };
 
 // ===== CATEGORY PAGE =====
 async function handleCategoryPage(category, env) {
@@ -3999,7 +4032,7 @@ Hebrew caption: ${photo.description}
 
 Return ONLY the English translation text, no quotes, no markdown, no explanation.`;
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 500, messages: [{ role: 'user', content: prompt }] })
@@ -4038,6 +4071,23 @@ async function handleUploadStory(request, env) {
   await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType } });
   const url = `${new URL(request.url).origin}/photos/${key}`;
   return jsonRes({ url }, 200, request);
+}
+
+// Extra Instagram carousel slides for a /learn post (composition marks, camera card). Admin only; the key is
+// fixed per photo and slide, so a re-run overwrites instead of piling up files.
+async function handleLearnSlideUpload(request, env) {
+  if (request.method !== 'POST') return jsonRes({ error: 'method not allowed' }, 405, request);
+  if (!await checkAuth(request, env)) return unauth(request);
+  const url = new URL(request.url);
+  const photo = url.searchParams.get('photo') || '';
+  const n = url.searchParams.get('n') || '';
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(photo) || !/^[2-9]$/.test(n)) return jsonRes({ error: 'bad photo or slide number' }, 400, request);
+  if ((request.headers.get('Content-Type') || '') !== 'image/jpeg') return jsonRes({ error: 'image/jpeg only' }, 415, request);
+  const bytes = await request.arrayBuffer();
+  if (!bytes.byteLength || bytes.byteLength > 8 * 1024 * 1024) return jsonRes({ error: 'empty or larger than 8MB' }, 400, request);
+  const key = `learn/${photo}-${n}.jpg`;
+  await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: 'image/jpeg' } });
+  return jsonRes({ url: `${url.origin}/photos/${key}` }, 200, request);
 }
 
 async function handleAdminFeatured(request, env) {
@@ -4223,6 +4273,7 @@ async function handleMigrateAnalyses(request, env) {
       CREATE TABLE IF NOT EXISTS photo_analyses (
         photo_id TEXT PRIMARY KEY,
         composition_rule TEXT NOT NULL,
+        secondary_rules_json TEXT NOT NULL DEFAULT '[]',
         annotations_json TEXT NOT NULL DEFAULT '[]',
         camera_json TEXT NOT NULL DEFAULT '{}',
         composition_html TEXT NOT NULL DEFAULT '',
@@ -4241,8 +4292,9 @@ async function handleMigrateAnalyses(request, env) {
 async function handleAnalysesList(request, env) {
   if (!await checkAuth(request, env)) return unauth(request);
   try {
+    await ensureAnalysisColumns(env);
     const { results } = await env.DB.prepare(
-      `SELECT a.photo_id, a.title, a.title_en, a.composition_rule, a.published_at,
+      `SELECT a.photo_id, a.title, a.title_en, a.composition_rule, a.secondary_rules_json, a.published_at,
               a.composition_html, a.camera_json,
               p.thumbnail
        FROM photo_analyses a
@@ -4290,6 +4342,10 @@ async function handleAnalysesUpdate(request, env, photoId) {
   const fields = [];
   const values = [];
   if (body.composition_rule !== undefined)    { fields.push('composition_rule = COALESCE(?, composition_rule)'); values.push(body.composition_rule || null); }
+  if (body.secondary_rules !== undefined) {
+    await ensureAnalysisColumns(env);
+    fields.push('secondary_rules_json = ?'); values.push(JSON.stringify(cleanSecondaryRules(body.secondary_rules, body.composition_rule)));
+  }
   if (body.composition_html !== undefined)    { fields.push('composition_html = ?');    values.push(body.composition_html); }
   if (body.tags_json !== undefined)           { fields.push('tags_json = ?');           values.push(body.tags_json); }
   if (body.camera_json !== undefined)         { fields.push('camera_json = ?');         values.push(body.camera_json); }
@@ -4420,15 +4476,17 @@ Return ONLY valid JSON, no markdown:
   "tags_en": ["tag1", "tag2", "tag3"]` : ''}
 }`;
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  // The English page is public: same model as the Hebrew analysis, low effort (translation, not analysis).
+  const res = await anthropicFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 2000, messages: [{ role: 'user', content: prompt }] })
+    body: JSON.stringify({ model: LEARN_MODEL, max_tokens: 3000, output_config: { effort: 'low' }, messages: [{ role: 'user', content: prompt }] })
   });
   if (!res.ok) return jsonRes({ error: 'Claude API נכשל', status: res.status }, 502, request);
 
   const data = await res.json();
-  const text = (data.content?.[0]?.text || '').trim();
+  if (data.stop_reason === 'refusal') return jsonRes({ error: 'Claude declined the translation' }, 502, request);
+  const text = claudeText(data);
   let parsed;
   try { parsed = JSON.parse(text); } catch {
     const match = text.match(/\{[\s\S]*\}/);
@@ -4486,6 +4544,8 @@ async function handleAnalysesGenerate(request, env) {
   const dryRun = body?.dry_run === true;
   // rule: chosen in advance (the owner picked a photo that was screened for this rule); the model explains it, it does not choose.
   const forcedRule = ANALYSIS_RULES.has(body?.rule) ? body.rule : null;
+  // secondary_rules: further rules the owner chose with it (e.g. negative space + the rule of thirds); only with a chosen rule.
+  const forcedSecondary = forcedRule ? cleanSecondaryRules(body?.secondary_rules, forcedRule) : [];
 
   let candidates;
   if (requestedPhotoId) {
@@ -4553,9 +4613,12 @@ ${EXIF_KEYS.map(k => `- ${EXIF_LABELS_HE[k]}: ${exif[k] || UNKNOWN_EXIF_VALUE}`)
 כותרת: ${chosen.title || ''}
 תיאור: ${chosen.description || ''}
 
-${forcedRule
-  ? `החוק שהתמונה מדגימה כבר נקבע: ${forcedRule}. הסבר את התמונה לפי החוק הזה בלבד, ב-composition_rule כתוב בדיוק "${forcedRule}", ואם יש סטיות מהחוק — תאר אותן בכנות.`
-  : 'בחר את חוק הצילום שהתמונה מדגימה הכי ברור מתוך: rule_of_thirds, symmetry, leading_lines, golden_ratio, framing, negative_space'}
+${forcedRule && forcedSecondary.length
+  ? `הצלם כבר קבע שהתמונה משלבת כמה חוקים: החוק המרכזי ${forcedRule}, ולצידו ${forcedSecondary.join(' ו-')}. הסבר את התמונה לפי החוקים האלה בלבד, ובעיקר איך הם עובדים יחד. ב-composition_rule כתוב בדיוק "${forcedRule}" וב-secondary_rules בדיוק ${JSON.stringify(forcedSecondary)}. אם חוק מתקיים רק בערך — תאר זאת בכנות.`
+  : forcedRule
+  ? `החוק שהתמונה מדגימה כבר נקבע: ${forcedRule}. הסבר את התמונה לפי החוק הזה בלבד, ב-composition_rule כתוב בדיוק "${forcedRule}", ב-secondary_rules כתוב [], ואם יש סטיות מהחוק — תאר אותן בכנות.`
+  : `בחר את חוק הצילום המרכזי שהתמונה מדגימה הכי ברור מתוך: rule_of_thirds, symmetry, leading_lines, golden_ratio, framing, negative_space.
+צלמים משלבים לעתים כמה חוקים בתמונה אחת (למשל מרחב שלילי רחב שבתוכו הנושא יושב על קו שליש). אם עוד חוק אחד או שניים מתקיימים בבירור ותורמים לתמונה — רשום אותם ב-secondary_rules (בלי החוק המרכזי). אם לא — השאר רשימה ריקה. אל תוסיף חוק רק כי הוא מתקיים בערך.`}
 
 נתח את התמונה לפי מה שמצולם בפועל. מיקום הנושא בפריים, סימטריה וקווי שליש — רק לפי מה שרואים בתמונה עצמה.
 
@@ -4571,6 +4634,7 @@ ${exifInstruction}
 החזר JSON בלבד (ללא markdown), בדיוק במבנה הזה:
 {
   "composition_rule": "שם_החוק",
+  "secondary_rules": [],
   "annotations": [
     {"x_pct": 0-100, "y_pct": 0-100, "label": "שורה1\\nשורה2", "anchor": "left|right|top|bottom"}
   ],
@@ -4585,8 +4649,9 @@ ${exifInstruction}
 }
 
 חוקים:
-- annotations: 3-5 נקודות שמדגימות את חוק הצילום. ב-leading_lines: זהה את נקודת המגוז — הנקודה שאליה מתכנסים קווי הפרספקטיבה בתמונה הזו (קו גג, קו מדרכה, קו תחתית בניינים). קבע את מיקומה לפי המקום שבו הקווים נפגשים בפועל, לא לפי הנחה מראש. אם הקווים לא מתכנסים לנקודה בתוך הפריים, אל תוסיף נקודת מגוז. אם יש נקודה כזו, הוסף אותה עם label "נקודת מגוז", והשאר 2-3 נקודות על אלמנטים חשובים. הקוד יצייר את קווי הפרספקטיבה אוטומטית. בחוקים אחרים: נקודות על אלמנטים רלוונטיים
-- composition_html: בדיוק 3 פסקאות עם <strong> בתחילת כל אחת — פסקה 1: מה חוק הקומפוזיציה ואיך הוא מופיע בתמונה הזו ספציפית; פסקה 2: מה עוד מעניין בתמונה מבחינה ויזואלית; פסקה 3: מה הצלמן המתחיל יכול ללמוד מזה
+- annotations: 3-5 נקודות שמדגימות את חוק הצילום. ב-leading_lines: זהה את נקודת המגוז — הנקודה שאליה מתכנסים קווי הפרספקטיבה בתמונה הזו (קו גג, קו מדרכה, קו תחתית בניינים). קבע את מיקומה לפי המקום שבו הקווים נפגשים בפועל, לא לפי הנחה מראש. אם הקווים לא מתכנסים לנקודה בתוך הפריים, אל תוסיף נקודת מגוז. אם יש נקודה כזו, הוסף אותה עם label "נקודת מגוז", והשאר 2-3 נקודות על אלמנטים חשובים. הקוד יצייר את קווי הפרספקטיבה אוטומטית. בחוקים אחרים: נקודות על אלמנטים רלוונטיים. כשיש secondary_rules: עד 6 נקודות, ולפחות נקודה אחת לכל חוק
+- composition_html כשיש חוק אחד בלבד: בדיוק 3 פסקאות עם <strong> בתחילת כל אחת — פסקה 1: מה חוק הקומפוזיציה ואיך הוא מופיע בתמונה הזו ספציפית; פסקה 2: מה עוד מעניין בתמונה מבחינה ויזואלית; פסקה 3: מה הצלמן המתחיל יכול ללמוד מזה
+- composition_html כשיש secondary_rules: בדיוק 4 פסקאות עם <strong> בתחילת כל אחת — פסקה 1: החוק המרכזי ואיך הוא מופיע בתמונה; פסקה 2: החוק או החוקים הנוספים — איפה כל אחד נראה בפריים, ואיך החוקים עובדים יחד: מה כל אחד תורם ולמה השילוב חזק יותר מכל חוק לבד (למשל: המרחב השלילי מבודד את הנושא, וקו השליש נותן לו מקום מאוזן בתוך המרחב במקום שיטבע במרכזו); פסקה 3: מה עוד מעניין בתמונה מבחינה ויזואלית; פסקה 4: מה הצלמן המתחיל יכול ללמוד מהשילוב ואיך לתרגל אותו
 - tags: 4-6 מילים קצרות בעברית
 - הכל בעברית` }
         ]
@@ -4617,7 +4682,8 @@ ${exifInstruction}
   if (forcedRule) analysis.composition_rule = forcedRule;
 
   // 4. Save to D1 (skipped for a dry run: the owner approves first)
-  const rule = analysis.composition_rule || 'rule_of_thirds';
+  const rule = ANALYSIS_RULES.has(analysis.composition_rule) ? analysis.composition_rule : 'rule_of_thirds';
+  const secondaryRules = forcedRule ? forcedSecondary : cleanSecondaryRules(analysis.secondary_rules, rule);
   if (dryRun) {
     return jsonRes({
       ok: true,
@@ -4626,6 +4692,7 @@ ${exifInstruction}
       title: chosen.title,
       thumbnail: chosen.thumbnail || chosen.url,
       composition_rule: rule,
+      secondary_rules: secondaryRules,
       tags: analysis.tags || [],
       composition_html: analysis.composition_html || '',
       annotations: analysis.annotations || [],
@@ -4634,14 +4701,16 @@ ${exifInstruction}
       learn_url: `https://amitphotos.com/learn/${chosen.id}`,
     }, 200, request);
   }
+  await ensureAnalysisColumns(env);
   const now = new Date().toISOString();
   await env.DB.prepare(`
     INSERT OR REPLACE INTO photo_analyses
-      (photo_id, composition_rule, annotations_json, camera_json, composition_html, tags_json, title, published_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      (photo_id, composition_rule, secondary_rules_json, annotations_json, camera_json, composition_html, tags_json, title, published_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).bind(
     chosen.id,
     rule,
+    JSON.stringify(secondaryRules),
     JSON.stringify(analysis.annotations || []),
     JSON.stringify(analysis.camera_analysis || {}),
     analysis.composition_html || '',
@@ -4657,6 +4726,7 @@ ${exifInstruction}
     title: chosen.title,
     thumbnail: chosen.thumbnail || chosen.url,
     composition_rule: rule,
+    secondary_rules: secondaryRules,
     tags: analysis.tags || [],
     composition_html: analysis.composition_html || '',
     learn_url: `https://amitphotos.com/learn/${chosen.id}`,
@@ -4669,20 +4739,23 @@ ${exifInstruction}
 const RULE_ENUM = ['rule_of_thirds', 'symmetry', 'leading_lines', 'golden_ratio', 'framing', 'negative_space'];
 const ANNOTATIONS_SCHEMA = { type: 'array', items: { type: 'object', properties: { x_pct: { type: 'number' }, y_pct: { type: 'number' }, label: { type: 'string' }, anchor: { type: 'string', enum: ['left', 'right', 'top', 'bottom'] } }, required: ['x_pct', 'y_pct', 'label', 'anchor'] } };
 const CAMERA_FIELD = { type: 'object', properties: { value: { type: 'string' }, explanation: { type: 'string' } }, required: ['value', 'explanation'] };
+const SECONDARY_RULES_SCHEMA = { type: 'array', items: { type: 'string', enum: RULE_ENUM } };
 const TOOL_ANALYSIS = { name: 'photo_analysis', description: 'The composition analysis of the photo', input_schema: { type: 'object', properties: {
-  composition_rule: { type: 'string', enum: RULE_ENUM }, annotations: ANNOTATIONS_SCHEMA,
+  composition_rule: { type: 'string', enum: RULE_ENUM }, secondary_rules: SECONDARY_RULES_SCHEMA, annotations: ANNOTATIONS_SCHEMA,
   camera_analysis: { type: 'object', properties: { aperture: CAMERA_FIELD, shutter: CAMERA_FIELD, iso: CAMERA_FIELD, focal: CAMERA_FIELD } },
   composition_html: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } },
-}, required: ['composition_rule', 'annotations', 'camera_analysis', 'composition_html', 'tags'] } };
+}, required: ['composition_rule', 'secondary_rules', 'annotations', 'camera_analysis', 'composition_html', 'tags'] } };
 const TOOL_VERIFY = { name: 'claim_check', description: 'Every visual claim judged against the photo', input_schema: { type: 'object', properties: {
   claims: { type: 'array', items: { type: 'object', properties: { claim: { type: 'string' }, verdict: { type: 'string', enum: ['supported', 'contradicted', 'uncertain'] }, reason: { type: 'string' } }, required: ['claim', 'verdict', 'reason'] } },
   rule_fits: { type: 'boolean' }, rule_reason: { type: 'string' }, suggested_rule: { type: ['string', 'null'] },
+  // one verdict per secondary rule of the analysis (empty when it has none)
+  secondary_check: { type: 'array', items: { type: 'object', properties: { rule: { type: 'string', enum: RULE_ENUM }, fits: { type: 'boolean' }, reason: { type: 'string' } }, required: ['rule', 'fits', 'reason'] } },
 }, required: ['claims', 'rule_fits', 'rule_reason'] } };
 const TOOL_REVISE = { name: 'revised_analysis', description: 'The rewritten analysis', input_schema: { type: 'object', properties: {
-  composition_rule: { type: 'string', enum: RULE_ENUM }, composition_html: { type: 'string' }, annotations: ANNOTATIONS_SCHEMA, tags: { type: 'array', items: { type: 'string' } },
+  composition_rule: { type: 'string', enum: RULE_ENUM }, secondary_rules: SECONDARY_RULES_SCHEMA, composition_html: { type: 'string' }, annotations: ANNOTATIONS_SCHEMA, tags: { type: 'array', items: { type: 'string' } },
 }, required: ['composition_rule', 'composition_html', 'annotations', 'tags'] } };
 const TOOL_SCREEN = { name: 'rule_screen', description: 'Whether the photo clearly demonstrates a composition rule', input_schema: { type: 'object', properties: {
-  rule: { type: ['string', 'null'] }, clarity: { type: 'number' }, reason: { type: 'string' },
+  rule: { type: ['string', 'null'] }, also: SECONDARY_RULES_SCHEMA, clarity: { type: 'number' }, reason: { type: 'string' },
 }, required: ['rule', 'clarity', 'reason'] } };
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504, 529]);
 // Models sometimes hand back an array or object field as a JSON STRING inside the tool input ("claims": "[{...}]").
@@ -4704,30 +4777,107 @@ function normalizeToolInput(value, schema) {
   return value;
 }
 
+// Current Claude models (Opus 5.5, Sonnet 5.5, Haiku 5.5) always think before they answer, and the thinking counts
+// toward max_tokens; temperature/top_p/top_k are rejected. This puts every request body in that shape: an explicit
+// effort, room for the thinking on top of the reply budget, and server-side fallback where the model has it.
+const CLAUDE_THINKING_ROOM = 8000;
+const CLAUDE_NON_STREAMING_CAP = 16000;
+const CLAUDE_FALLBACK_BETA = 'server-side-fallback-2026-07-01';
+function prepareClaudeBody(body, effort = 'medium') {
+  for (const key of ['temperature', 'top_p', 'top_k']) delete body[key];
+  if (body.thinking && body.thinking.type !== 'adaptive') delete body.thinking;
+  body.output_config = { ...(body.output_config || {}), effort: body.output_config?.effort || effort };
+  const reply = Number(body.max_tokens) || 4096;
+  body.max_tokens = Math.max(reply, Math.min(reply + CLAUDE_THINKING_ROOM, CLAUDE_NON_STREAMING_CAP));
+  const fallback = !String(body.model || '').startsWith('claude-haiku');
+  if (fallback) body.fallbacks = 'default';
+  return fallback;
+}
+// Text blocks only: an answer can open with thinking blocks, which carry no text.
+function claudeText(data) {
+  return ((data?.content || []).filter(c => c && (c.type === 'text' || c.type === undefined) && typeof c.text === 'string').map(c => c.text).join('\n')).trim();
+}
+function jsonError(error, status = 502) {
+  return new Response(JSON.stringify({ error }), { status, headers: { 'content-type': 'application/json' } });
+}
+
 async function anthropicFetch(url, init, tool) {
-  let body = init.body;
+  const parsed = JSON.parse(init.body);
   if (tool) {
-    const parsed = JSON.parse(init.body);
+    // A forced tool_choice is rejected by the current models: offer the one tool and ask for it in the prompt.
     parsed.tools = [tool];
-    parsed.tool_choice = { type: 'tool', name: tool.name };
-    body = JSON.stringify(parsed);
+    parsed.tool_choice = { type: 'auto' };
+    const last = [...(parsed.messages || [])].reverse().find(m => m && m.role === 'user');
+    const ask = `Answer only by calling the ${tool.name} tool.`;
+    if (last && Array.isArray(last.content)) last.content.push({ type: 'text', text: ask });
+    else if (last) last.content = `${last.content}\n\n${ask}`;
   }
+  const headers = { ...(init.headers || {}) };
+  if (prepareClaudeBody(parsed)) headers['anthropic-beta'] = CLAUDE_FALLBACK_BETA;
+  const body = JSON.stringify(parsed);
+  let res, data, use;
+  // auto does not guarantee the tool call: one more request when the answer has neither the call nor any text
+  // (a JSON answer written as text is still parsed and validated by the caller, as before).
+  for (let call = 0; call < (tool ? 2 : 1); call++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      res = await fetch(url, { ...init, headers, body });
+      if (!RETRYABLE_STATUS.has(res.status) || attempt === 1) break;
+      await new Promise(resolve => setTimeout(resolve, 1500));
+    }
+    if (!res.ok || !tool) return res;
+    data = await res.json().catch(() => null);
+    // An answer cut off by the token limit is incomplete: report it instead of using a half-filled object.
+    if (data?.stop_reason === 'max_tokens') return jsonError('max_tokens');
+    if (data?.stop_reason === 'refusal') return jsonError(`refusal: ${data?.stop_details?.category || 'unknown'}`);
+    use = (data?.content || []).find(c => c && c.type === 'tool_use' && c.name === tool.name);
+    if (use || claudeText(data)) break;
+  }
+  const text = use ? JSON.stringify(normalizeToolInput(use.input, tool.input_schema)) : claudeText(data);
+  return new Response(JSON.stringify({ ...(data || {}), content: [{ type: 'text', text }] }), { status: res.status, headers: { 'content-type': 'application/json' } });
+}
+
+// Every other Claude call in the worker (locations, newsletter, translations, Pinterest titles) goes through
+// claudeFetch. Each caller names a tier (haiku / sonnet / opus, often an old model id); it runs on the current
+// model of that tier, so a model change is one line here. The answer comes back in the shape the callers read:
+// thinking blocks removed (so content[0] is the text or tool call), a refusal or an empty answer as an error status.
+const CLAUDE_MODELS = { opus: 'claude-opus-5-5', sonnet: 'claude-sonnet-5-5', haiku: 'claude-haiku-5-5' };
+function currentClaudeModel(model) {
+  const id = String(model || '');
+  const tier = ['haiku', 'sonnet', 'opus'].find(t => id.includes(t));
+  return tier ? CLAUDE_MODELS[tier] : id;
+}
+async function claudeFetch(url, init) {
+  const parsed = JSON.parse(init.body);
+  parsed.model = currentClaudeModel(parsed.model);
+  if (parsed.tool_choice && ['tool', 'any'].includes(parsed.tool_choice.type)) {
+    // Forced tool_choice is rejected by the current models: auto, and the tool named in the prompt.
+    const name = parsed.tool_choice.name || parsed.tools?.[0]?.name;
+    parsed.tool_choice = { type: 'auto' };
+    const last = [...(parsed.messages || [])].reverse().find(m => m && m.role === 'user');
+    const ask = `Answer only by calling the ${name} tool.`;
+    if (last && Array.isArray(last.content)) last.content.push({ type: 'text', text: ask });
+    else if (last) last.content = `${last.content}\n\n${ask}`;
+  }
+  const headers = { ...(init.headers || {}) };
+  if (prepareClaudeBody(parsed, parsed.model.startsWith('claude-haiku') ? 'low' : 'medium')) {
+    headers['anthropic-beta'] = [headers['anthropic-beta'], CLAUDE_FALLBACK_BETA].filter(Boolean).join(',');
+  }
+  const body = JSON.stringify(parsed);
   let res;
   for (let attempt = 0; attempt < 2; attempt++) {
-    res = await fetch(url, { ...init, body });
+    res = await fetch(url, { ...init, headers, body });
     if (!RETRYABLE_STATUS.has(res.status) || attempt === 1) break;
     await new Promise(resolve => setTimeout(resolve, 1500));
   }
-  if (!res.ok || !tool) return res;
+  if (!res.ok) return res;
   const data = await res.json().catch(() => null);
-  // An answer cut off by the token limit is incomplete: report it instead of using a half-filled object.
-  if (data?.stop_reason === 'max_tokens') {
-    return new Response(JSON.stringify({ error: 'max_tokens' }), { status: 502, headers: { 'content-type': 'application/json' } });
-  }
-  const use = (data?.content || []).find(c => c && c.type === 'tool_use' && c.name === tool.name);
-  const text = use ? JSON.stringify(normalizeToolInput(use.input, tool.input_schema)) : ((data?.content || []).find(c => c && typeof c.text === 'string')?.text ?? '');
-  return new Response(JSON.stringify({ ...(data || {}), content: [{ type: 'text', text }] }), { status: res.status, headers: { 'content-type': 'application/json' } });
+  if (!data) return jsonError('invalid Claude response');
+  if (data.stop_reason === 'refusal') return jsonError(`refusal: ${data.stop_details?.category || 'unknown'}`);
+  const content = (data.content || []).filter(c => c && c.type !== 'thinking' && c.type !== 'redacted_thinking');
+  if (!content.length) return jsonError(`empty Claude answer (stop_reason: ${data.stop_reason})`);
+  return new Response(JSON.stringify({ ...data, content }), { status: res.status, headers: { 'content-type': 'application/json' } });
 }
+export { claudeFetch, currentClaudeModel };
 
 // ----- real EXIF for the learn analyses (data/photos.json is a public static asset) -----
 const EXIF_KEYS = ['aperture', 'shutter', 'iso', 'focal'];
@@ -4769,11 +4919,46 @@ function enforceExifValues(camera, exif) {
 // could carry script or markup beyond simple paragraphs is stored.
 const ANALYSIS_RULES = new Set(['rule_of_thirds', 'symmetry', 'leading_lines', 'golden_ratio', 'framing', 'negative_space']);
 const ANNOTATION_ANCHORS = new Set(['left', 'right', 'top', 'bottom']);
+
+// A photo often uses more than one rule (a wide negative space in which the subject sits on a third line).
+// composition_rule stays the MAIN rule; secondary_rules holds up to two more, each valid and different from it.
+const MAX_SECONDARY_RULES = 2;
+function cleanSecondaryRules(value, primary) {
+  const list = Array.isArray(value) ? value : (typeof value === 'string' && value.trim() ? value.split(',') : []);
+  const out = [];
+  for (const item of list) {
+    const rule = String(item ?? '').trim();
+    if (ANALYSIS_RULES.has(rule) && rule !== primary && !out.includes(rule)) out.push(rule);
+  }
+  return out.slice(0, MAX_SECONDARY_RULES);
+}
+function parseSecondaryRules(json) {
+  try { const list = JSON.parse(json || '[]'); return Array.isArray(list) ? list.filter(r => ANALYSIS_RULES.has(r)) : []; } catch (_) { return []; }
+}
+// "מרחב שלילי + חוק השליש": the main rule first.
+function analysisRuleLabel(row, labels) {
+  return [row.composition_rule, ...parseSecondaryRules(row.secondary_rules_json)].filter(Boolean).map(r => labels[r] || r).join(' + ');
+}
+// Columns added after the table was created. Tried once per database binding; "duplicate column" means it is there.
+const analysisColumnsReady = new WeakSet();
+async function ensureAnalysisColumns(env) {
+  if (!env?.DB || analysisColumnsReady.has(env.DB)) return;
+  for (const sql of [
+    "ALTER TABLE photo_analyses ADD COLUMN tags_json_en TEXT DEFAULT '[]'",
+    "ALTER TABLE photo_analyses ADD COLUMN secondary_rules_json TEXT NOT NULL DEFAULT '[]'",
+  ]) {
+    try { await env.DB.prepare(sql).run(); } catch (_) { /* already there */ }
+  }
+  analysisColumnsReady.add(env.DB);
+}
 function validateAnalysisPayload(body) {
   const fail = reason => ({ ok: false, reason });
   if (!body || typeof body !== 'object') return fail('BODY_INVALID');
   if (typeof body.photo_id !== 'string' || !/^[A-Za-z0-9_-]{6,80}$/.test(body.photo_id)) return fail('PHOTO_ID_INVALID');
   if (!ANALYSIS_RULES.has(body.composition_rule)) return fail('RULE_INVALID');
+  const secondary = body.secondary_rules ?? [];
+  if (!Array.isArray(secondary) || secondary.length > MAX_SECONDARY_RULES ||
+      cleanSecondaryRules(secondary, body.composition_rule).length !== secondary.length) return fail('SECONDARY_RULES_INVALID');
   const html = body.composition_html;
   if (typeof html !== 'string' || html.length < 20 || html.length > 6000) return fail('HTML_LENGTH');
   if (/<\s*(script|iframe|object|embed|style|link|img|svg|form)|javascript:/i.test(html)) return fail('HTML_UNSAFE');
@@ -4793,7 +4978,7 @@ function validateAnalysisPayload(body) {
     if (!['aperture', 'shutter', 'iso', 'focal'].includes(key) || !c || typeof c.value !== 'string' || c.value.length > 20 ||
         (c.explanation !== undefined && (typeof c.explanation !== 'string' || c.explanation.length > 500))) return fail('CAMERA_INVALID');
   }
-  return { ok: true, annotations, camera };
+  return { ok: true, annotations, camera, secondary };
 }
 
 async function handleAnalysesSave(request, env) {
@@ -4804,13 +4989,14 @@ async function handleAnalysesSave(request, env) {
   if (!check.ok) return jsonRes({ error: 'ANALYSIS_INVALID', reason: check.reason }, 400, request);
   const photo = await env.DB.prepare('SELECT id, title FROM photos WHERE id = ?').bind(body.photo_id).first();
   if (!photo) return jsonRes({ error: 'PHOTO_NOT_FOUND' }, 404, request);
+  await ensureAnalysisColumns(env);
   const now = new Date().toISOString();
   await env.DB.prepare(`
     INSERT OR REPLACE INTO photo_analyses
-      (photo_id, composition_rule, annotations_json, camera_json, composition_html, tags_json, title, published_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      (photo_id, composition_rule, secondary_rules_json, annotations_json, camera_json, composition_html, tags_json, title, published_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).bind(
-    photo.id, body.composition_rule, JSON.stringify(check.annotations), JSON.stringify(check.camera),
+    photo.id, body.composition_rule, JSON.stringify(check.secondary), JSON.stringify(check.annotations), JSON.stringify(check.camera),
     body.composition_html, JSON.stringify(body.tags), photo.title || '', now
   ).run();
   return jsonRes({ ok: true, photo_id: photo.id, learn_url: `https://amitphotos.com/learn/${photo.id}` }, 200, request);
@@ -4820,10 +5006,10 @@ async function handleAnalysesSave(request, env) {
 // Nothing is saved. Used by the approval gate before the owner is asked, and usable for a corrected analysis too.
 const CLAIM_VERDICTS = new Set(['supported', 'contradicted', 'uncertain']);
 // One model for the weekly /learn flow (screen, write, check, repair): reading where things sit in a photo is the
-// hard part, and the weekly volume is a handful of calls. It keeps the forced tool_choice that anthropicFetch sends.
-const LEARN_MODEL = 'claude-opus-4-8';
-// The second check ran on this model before LEARN_MODEL; it is the retry when LEARN_MODEL returns no claims.
-const VERIFY_FALLBACK_MODEL = 'claude-sonnet-4-6';
+// hard part, and the weekly volume is a handful of calls. anthropicFetch offers each call its one tool (tool_choice auto).
+const LEARN_MODEL = 'claude-opus-5-5';
+// A second model for the retry when LEARN_MODEL returns no claims.
+const VERIFY_FALLBACK_MODEL = 'claude-sonnet-5-5';
 
 // Claude rejects an image over 8000px on a side or over 5 MB; base64 adds a third, so 3.75 MB of file is the most that fits.
 const CLAUDE_IMAGE_MAX_BYTES = 3.75 * 1024 * 1024;
@@ -4885,17 +5071,21 @@ async function handleAnalysesVerify(request, env) {
   const image = await loadPhotoImageSource(env, request, photo);
   if (!image) return jsonRes({ error: 'IMAGE_NOT_AVAILABLE' }, 502, request);
 
+  const secondary = cleanSecondaryRules(body.secondary_rules, body.composition_rule);
   const text = body.composition_html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   const prompt = 'אתה עורך צילום ספקן. תפקידך למצוא טעויות בניתוח שנכתב על התמונה הזו, לא לשבח אותו.\n\n'
-    + 'חוק הקומפוזיציה שנבחר: ' + body.composition_rule + '\n'
+    + 'חוק הקומפוזיציה המרכזי שנבחר: ' + body.composition_rule + '\n'
+    + (secondary.length ? 'חוקים נוספים שהניתוח טוען שמשתלבים בתמונה: ' + secondary.join(', ') + '\n' : '')
     + 'טקסט הניתוח:\n' + text + '\n\n'
     + 'פרק את הטקסט לטענות עובדתיות על מה שרואים בתמונה (מיקום הנושא בפריים, סימטריה, השתקפות, קווים, אור, צבע, עומק, חלוקת הפריים). '
     + 'לכל טענה קבע לפי התמונה בלבד: supported (נכון בבירור), contradicted (שגוי או מוגזם באופן מהותי), uncertain (אי אפשר לקבוע). '
     + 'היה מחמיר: "משתקף בשלמות" כשרוב החלק התחתון אינו השתקפות הוא contradicted; "במרכז" כשהנושא בצד הוא contradicted. '
-    + 'קבע גם אם החוק שנבחר באמת מתאים לתמונה.\n\n'
-    + 'החזר JSON בלבד, בלי markdown:\n'
+    + 'קבע גם אם החוק המרכזי באמת מתאים לתמונה (rule_fits).'
+    + (secondary.length ? ' ובנפרד, לכל אחד מהחוקים הנוספים, קבע ב-secondary_check אם הוא באמת מתקיים בתמונה ותורם לה — חוק שמתקיים רק בערך מקבל fits false.' : '')
+    + '\n\nהחזר JSON בלבד, בלי markdown:\n'
     + '{"claims":[{"claim":"הטענה בקצרה","verdict":"supported|contradicted|uncertain","reason":"נימוק קצר לפי מה שרואים"}],'
-    + '"rule_fits":true,"rule_reason":"נימוק קצר","suggested_rule":"rule_of_thirds|symmetry|leading_lines|golden_ratio|framing|negative_space"}';
+    + '"rule_fits":true,"rule_reason":"נימוק קצר","suggested_rule":"rule_of_thirds|symmetry|leading_lines|golden_ratio|framing|negative_space"'
+    + (secondary.length ? ',"secondary_check":[{"rule":"...","fits":true,"reason":"נימוק קצר"}]' : '') + '}';
   const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
   // An empty or unreadable answer is retried once on the model this check used before LEARN_MODEL.
   let parsed, claims = [], failure = null;
@@ -4924,6 +5114,12 @@ async function handleAnalysesVerify(request, env) {
   }
   if (!claims.length) return jsonRes(failure, 502, request);
   const ruleFits = parsed.rule_fits === true;
+  // Only verdicts on the rules the analysis claims; a claimed rule the check skipped stays unjudged (fits: null).
+  const verdicts = Array.isArray(parsed.secondary_check) ? parsed.secondary_check : [];
+  const secondaryCheck = secondary.map(rule => {
+    const v = verdicts.find(item => item && item.rule === rule);
+    return { rule, fits: v ? v.fits === true : null, reason: clip(v?.reason, 240) };
+  });
   return jsonRes({
     ok: true,
     photo_id: photo.id,
@@ -4933,6 +5129,7 @@ async function handleAnalysesVerify(request, env) {
     rule_fits: ruleFits,
     rule_reason: clip(parsed.rule_reason, 240),
     suggested_rule: ANALYSIS_RULES.has(parsed.suggested_rule) ? parsed.suggested_rule : null,
+    secondary_check: secondaryCheck,
   }, 200, request);
 }
 
@@ -4952,7 +5149,12 @@ async function handleAnalysesRevise(request, env) {
   // lock_rule: the owner chose the rule; the rewrite keeps it whatever the second check suggested.
   const lockRule = body.lock_rule === true;
   const ruleProblem = body.rule_fits === false && !lockRule;
-  if (!problems.length && !ruleProblem) return jsonRes({ error: 'NOTHING_TO_REVISE' }, 400, request);
+  const secondary = cleanSecondaryRules(body.secondary_rules, body.composition_rule);
+  // Secondary rules the second check found absent: dropped by the rewrite unless the owner chose them.
+  const unfitSecondary = lockRule ? [] : (Array.isArray(body.secondary_check) ? body.secondary_check : [])
+    .filter(v => v && v.fits === false && secondary.includes(v.rule))
+    .map(v => ({ rule: v.rule, reason: String(v.reason || '').slice(0, 240) }));
+  if (!problems.length && !ruleProblem && !unfitSecondary.length) return jsonRes({ error: 'NOTHING_TO_REVISE' }, 400, request);
   const photo = await env.DB.prepare('SELECT id, title, r2_key, thumbnail, url, width, height FROM photos WHERE id = ?').bind(body.photo_id).first();
   if (!photo) return jsonRes({ error: 'PHOTO_NOT_FOUND' }, 404, request);
   const image = await loadPhotoImageSource(env, request, photo);
@@ -4960,17 +5162,22 @@ async function handleAnalysesRevise(request, env) {
 
   const suggested = ANALYSIS_RULES.has(body.suggested_rule) ? body.suggested_rule : null;
   const text = body.composition_html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const keptSecondary = secondary.filter(rule => !unfitSecondary.some(v => v.rule === rule));
   const prompt = 'אתה מורה לצילום. ניתוח שנכתב על התמונה הזו נבדק מולה, ונמצאו בו טעויות. כתוב אותו מחדש כך שכל טענה תהיה נכונה לפי מה שרואים בתמונה.\n\n'
-    + 'חוק הקומפוזיציה שנבחר: ' + body.composition_rule + '\n'
-    + (lockRule ? 'החוק הזה נקבע על ידי הצלם — אסור לשנות אותו. ב-composition_rule כתוב בדיוק ' + body.composition_rule + '.\n' : '')
-    + (ruleProblem ? 'החוק הזה אינו מתאים לתמונה' + (body.rule_reason ? ' (' + String(body.rule_reason).slice(0, 240) + ')' : '') + '. בחר חוק שבאמת מתאים' + (suggested ? ' — ההמלצה היא ' + suggested : '') + '.\n' : '')
+    + 'חוק הקומפוזיציה המרכזי שנבחר: ' + body.composition_rule + '\n'
+    + (secondary.length ? 'חוקים נוספים שהניתוח משלב: ' + secondary.join(', ') + '\n' : '')
+    + (lockRule && secondary.length ? 'החוקים האלה נקבעו על ידי הצלם — אסור לשנות אותם. ב-composition_rule כתוב בדיוק ' + body.composition_rule + ' וב-secondary_rules בדיוק ' + JSON.stringify(secondary) + '.\n' : '')
+    + (lockRule && !secondary.length ? 'החוק הזה נקבע על ידי הצלם — אסור לשנות אותו. ב-composition_rule כתוב בדיוק ' + body.composition_rule + '.\n' : '')
+    + (ruleProblem ? 'החוק המרכזי אינו מתאים לתמונה' + (body.rule_reason ? ' (' + String(body.rule_reason).slice(0, 240) + ')' : '') + '. בחר חוק שבאמת מתאים' + (suggested ? ' — ההמלצה היא ' + suggested : '') + '.\n' : '')
+    + (unfitSecondary.length ? 'החוקים הנוספים האלה לא נמצאו בתמונה — הסר אותם מ-secondary_rules ומהטקסט: ' + unfitSecondary.map(v => v.rule + (v.reason ? ' (' + v.reason + ')' : '')).join('; ') + '.\n' : '')
     + 'הטקסט הקודם:\n' + text + '\n\n'
-    + 'הטענות שנמצאו שגויות:\n' + problems.map(p => '- ' + p.claim + ' — ' + p.reason).join('\n') + '\n\n'
+    + (problems.length ? 'הטענות שנמצאו שגויות:\n' + problems.map(p => '- ' + p.claim + ' — ' + p.reason).join('\n') + '\n\n' : '')
     + 'כללים: אל תחזור על הטענות השגויות ואל תנסח אותן מחדש באופן אחר; אם אינך בטוח — אל תטען. אל תכתוב מספרי מצלמה. '
     + 'מיקום, סימטריה, השתקפויות, שמיים ואור — רק לפי מה שגלוי בתמונה. '
-    + 'composition_html: בדיוק 3 פסקאות <p><strong>כותרת:</strong> טקסט</p>, בעברית, רק התגים p ו-strong. '
-    + 'annotations: 3-5 נקודות שמדגימות את החוק (x_pct, y_pct בין 0 ל-100, label קצר, anchor אחד מ-left|right|top|bottom). tags: 4-6 מילים בעברית.\n\n'
-    + 'החזר JSON בלבד, בלי markdown: {"composition_rule":"...","composition_html":"<p>...</p>","annotations":[...],"tags":[...]}';
+    + 'composition_html: בעברית, רק התגים p ו-strong, כל פסקה <p><strong>כותרת:</strong> טקסט</p>. '
+    + 'כשנשאר חוק אחד בלבד — בדיוק 3 פסקאות; כשנשארו חוקים נוספים — בדיוק 4 פסקאות, והשנייה מסבירה איך החוקים עובדים יחד. '
+    + 'annotations: 3-6 נקודות שמדגימות את החוקים (x_pct, y_pct בין 0 ל-100, label קצר, anchor אחד מ-left|right|top|bottom). tags: 4-6 מילים בעברית.\n\n'
+    + 'החזר JSON בלבד, בלי markdown: {"composition_rule":"...","secondary_rules":' + JSON.stringify(lockRule ? secondary : keptSecondary) + ',"composition_html":"<p>...</p>","annotations":[...],"tags":[...]}';
   const res = await anthropicFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
@@ -4985,9 +5192,12 @@ async function handleAnalysesRevise(request, env) {
   } catch (_) {
     return jsonRes({ error: 'REVISE_PARSE_FAILED' }, 502, request);
   }
+  const revisedRule = lockRule ? body.composition_rule : revised.composition_rule;
   const candidate = {
     photo_id: photo.id,
-    composition_rule: lockRule ? body.composition_rule : revised.composition_rule,
+    composition_rule: revisedRule,
+    // never a rule the check found absent, never one the analysis did not have before
+    secondary_rules: lockRule ? secondary : cleanSecondaryRules(revised.secondary_rules ?? keptSecondary, revisedRule).filter(r => keptSecondary.includes(r)),
     composition_html: revised.composition_html,
     tags: Array.isArray(revised.tags) ? revised.tags.slice(0, 8) : [],
     annotations: Array.isArray(revised.annotations) ? revised.annotations.slice(0, 8) : [],
@@ -4999,6 +5209,7 @@ async function handleAnalysesRevise(request, env) {
     ok: true,
     photo_id: photo.id,
     composition_rule: candidate.composition_rule,
+    secondary_rules: candidate.secondary_rules,
     composition_html: candidate.composition_html,
     annotations: check.annotations,
     tags: candidate.tags,
@@ -5028,7 +5239,9 @@ async function handleAnalysesCandidates(request, env) {
     + 'אם אף חוק לא מודגם בבירור (למשל הנושא קרוב למרכז בלי סימטריה אמיתית), החזר rule null. clarity בין 0 ל-1: 0.9 ומעלה רק כשתלמיד מתחיל יזהה את החוק מיד. '
     + 'שפוט לפי הנושא הראשי (לאן העין הולכת ראשונה) ומיקומו בפריים, לא לפי תחושה כללית. חוק שמתקיים רק בערך מקבל clarity מתחת ל-0.7. '
     + 'reason: משפט אחד בעברית שמתאר מה בדיוק בתמונה מדגים את החוק (מיקום, קווים, מסגרת). '
-    + 'החזר JSON בלבד: {"rule":"..."|null,"clarity":0.0,"reason":"..."}';
+    + 'also: אם בנוסף לחוק המרכזי מתקיימים בבירור עוד חוק אחד או שניים מהרשימה (למשל מרחב שלילי יחד עם חוק השליש) — רשום אותם, בלי החוק המרכזי; '
+    + 'רק חוק שתלמיד מתחיל יזהה מיד. אחרת רשימה ריקה. כשיש כמה חוקים, ה-reason מתאר גם איך הם משתלבים. '
+    + 'החזר JSON בלבד: {"rule":"..."|null,"also":[],"clarity":0.0,"reason":"..."}';
   const screened = [];
   for (const photo of results || []) {
     const image = await loadPhotoImageSource(env, request, photo);
@@ -5049,6 +5262,7 @@ async function handleAnalysesCandidates(request, env) {
         title: photo.title || '',
         thumbnail: photo.thumbnail || photo.url || '',
         rule: parsed.rule,
+        secondary_rules: cleanSecondaryRules(parsed.also, parsed.rule),
         clarity: Math.round(Math.min(clarity, 1) * 100) / 100,
         reason: String(parsed.reason || '').replace(/\s+/g, ' ').trim().slice(0, 240),
       });
@@ -5077,8 +5291,8 @@ const RULE_LABELS_EN = {
 };
 
 async function handleLearnIndex(env, request) {
-  // Ensure tags_json_en column exists
-  try { await env.DB.prepare('ALTER TABLE photo_analyses ADD COLUMN tags_json_en TEXT DEFAULT \'[]\'').run(); } catch (_) {}
+  // Ensure the later columns (tags_json_en, secondary_rules_json) exist
+  await ensureAnalysisColumns(env);
 
   const PAGE_SIZE = 12;
   const page = Math.max(1, parseInt(new URL(request.url).searchParams.get('page') || '1', 10));
@@ -5092,7 +5306,7 @@ async function handleLearnIndex(env, request) {
   const currentPage = Math.min(page, totalPages);
 
   const { results: analyses } = await env.DB.prepare(
-    `SELECT a.photo_id, a.title, a.title_en, a.composition_rule, a.tags_json, a.tags_json_en, a.published_at,
+    `SELECT a.photo_id, a.title, a.title_en, a.composition_rule, a.secondary_rules_json, a.tags_json, a.tags_json_en, a.published_at,
             p.thumbnail
      FROM photo_analyses a
      JOIN photos p ON p.id = a.photo_id AND p.published = 1
@@ -5102,8 +5316,8 @@ async function handleLearnIndex(env, request) {
 
   const cards = (analyses || []).map(a => {
     const thumb = a.thumbnail || '';
-    const ruleLabelHe = RULE_LABELS[a.composition_rule] || a.composition_rule;
-    const ruleLabelEn = RULE_LABELS_EN[a.composition_rule] || a.composition_rule;
+    const ruleLabelHe = analysisRuleLabel(a, RULE_LABELS);
+    const ruleLabelEn = analysisRuleLabel(a, RULE_LABELS_EN);
     const titleEn = a.title_en || a.title;
     const tagsHe = JSON.parse(a.tags_json || '[]').slice(0, 3);
     const tagsEn = JSON.parse(a.tags_json_en || '[]').slice(0, 3);
@@ -5129,6 +5343,15 @@ async function handleLearnIndex(env, request) {
     ? '<p style="text-align:center;color:var(--muted);padding:4rem" data-he="הניתוח הראשון יפורסם בקרוב — חזרו מחר!" data-en="First analysis coming soon — check back tomorrow!">הניתוח הראשון יפורסם בקרוב — חזרו מחר!</p>'
     : '';
 
+  // Share preview: the newest analysis on this page that has an image
+  const shareItem = (analyses || []).find(a => a.thumbnail);
+  const shareImage = shareItem ? new URL(shareItem.thumbnail, 'https://amitphotos.com').href : '';
+  const shareTags = shareItem ? `
+<meta property="og:image" content="${escXml(shareImage)}">
+<meta property="og:image:alt" content="${escXml(shareItem.title)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${escXml(shareImage)}">` : '';
+
   const canonicalUrl = currentPage === 1 ? 'https://amitphotos.com/learn/' : `https://amitphotos.com/learn/?page=${currentPage}`;
   const prevLink = currentPage > 1 ? `<link rel="prev" href="https://amitphotos.com/learn/${currentPage === 2 ? '' : `?page=${currentPage - 1}`}">` : '';
   const nextLink = currentPage < totalPages ? `<link rel="next" href="https://amitphotos.com/learn/?page=${currentPage + 1}">` : '';
@@ -5152,7 +5375,7 @@ async function handleLearnIndex(env, request) {
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://amitphotos.com/learn/">
 <meta property="og:locale" content="he_IL">
-<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="en_US">${shareTags}
 <link rel="canonical" href="${canonicalUrl}">
 ${prevLink}
 ${nextLink}
@@ -5450,6 +5673,7 @@ function buildAnnotations(annotations) {
 }
 
 async function handleLearnAnalysis(env, photoId) {
+  await ensureAnalysisColumns(env);
   const row = await env.DB.prepare(
     'SELECT * FROM photo_analyses WHERE photo_id = ?'
   ).bind(photoId).first().catch(() => null);
@@ -5459,6 +5683,8 @@ async function handleLearnAnalysis(env, photoId) {
   ).bind(photoId).first().catch(() => null);
 
   if (!row || !photo) {
+    const target = !photo ? await photoAliasTarget(env, photoId) : null;
+    if (target) return Response.redirect(`https://amitphotos.com/learn/${encodeURIComponent(target)}`, 301);
     return htmlRes(`<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>לא נמצא</title><style>body{background:#f5f1e9;color:#302d28;font-family:'Heebo',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:1rem}</style></head><body><h1 style="color:var(--accent);font-size:2rem">404</h1><p>הניתוח לא נמצא</p><a href="/learn/" style="color:var(--accent)">← חזרה לניתוח תמונות</a></body></html>`, 404);
   }
 
@@ -5466,7 +5692,7 @@ async function handleLearnAnalysis(env, photoId) {
   const [prevRow, nextRow, moreRows] = await Promise.all([
     env.DB.prepare(`SELECT a.photo_id, a.title, a.title_en FROM photo_analyses a JOIN photos p ON p.id = a.photo_id AND p.published = 1 WHERE a.published_at > ? AND a.published_at IS NOT NULL ORDER BY a.published_at ASC LIMIT 1`).bind(row.published_at || '').first().catch(() => null),
     env.DB.prepare(`SELECT a.photo_id, a.title, a.title_en FROM photo_analyses a JOIN photos p ON p.id = a.photo_id AND p.published = 1 WHERE a.published_at < ? AND a.published_at IS NOT NULL ORDER BY a.published_at DESC LIMIT 1`).bind(row.published_at || '').first().catch(() => null),
-    env.DB.prepare(`SELECT a.photo_id, a.title, a.title_en, a.composition_rule, p.thumbnail, p.url FROM photo_analyses a JOIN photos p ON p.id = a.photo_id AND p.published = 1 WHERE a.photo_id != ? AND a.published_at IS NOT NULL ORDER BY RANDOM() LIMIT 4`).bind(photoId).all().catch(() => ({ results: [] })),
+    env.DB.prepare(`SELECT a.photo_id, a.title, a.title_en, a.composition_rule, a.secondary_rules_json, p.thumbnail, p.url FROM photo_analyses a JOIN photos p ON p.id = a.photo_id AND p.published = 1 WHERE a.photo_id != ? AND a.published_at IS NOT NULL ORDER BY RANDOM() LIMIT 4`).bind(photoId).all().catch(() => ({ results: [] })),
   ]);
   const moreAnalyses = moreRows?.results || [];
 
@@ -5526,8 +5752,10 @@ async function handleLearnAnalysis(env, photoId) {
   try { camera = JSON.parse(row.camera_json || '{}'); } catch (_) { camera = {}; }
   try { cameraEn = JSON.parse(row.camera_json_en || '{}'); } catch (_) { cameraEn = {}; }
   try { tags = JSON.parse(row.tags_json || '[]'); } catch (_) { tags = []; }
-  const ruleLabelHe = RULE_LABELS[row.composition_rule] || row.composition_rule;
-  const ruleLabelEn = RULE_LABELS_EN[row.composition_rule] || row.composition_rule;
+  const ruleLabelHe = analysisRuleLabel(row, RULE_LABELS);
+  const ruleLabelEn = analysisRuleLabel(row, RULE_LABELS_EN);
+  // every rule the photo combines is drawn on it, the main one first
+  const allRules = [row.composition_rule, ...parseSecondaryRules(row.secondary_rules_json)].filter(Boolean);
   const titleEn = row.title_en || row.title;
   const imgUrl = (photo.url || photo.thumbnail || '') + '?w=900';
   const buyUrl = `https://amitphotos.com/?photo=${encodeURIComponent(photoId)}`;
@@ -5647,6 +5875,7 @@ body{font-family:'Heebo',sans-serif;background:var(--bg);color:var(--text);direc
 .shop-cta-btn:hover{background:rgba(122,92,63,.1)}
 </style>
 <link rel="stylesheet" href="/assets/css/guide-cream.css?v=645d1432">
+<link rel="stylesheet" href="/assets/css/sales-mode.css?v=810c59f4">
 <script src="/assets/js/nav.js" defer></script>
 <script src="/assets/js/share.js" defer></script>
 </head>
@@ -5656,13 +5885,14 @@ body{font-family:'Heebo',sans-serif;background:var(--bg);color:var(--text);direc
     <h1 class="page-title" data-he="${escXml(row.title)}" data-en="${escXml(titleEn)}">${escXml(row.title)}</h1>
     <span class="rule-badge" data-he="${escXml(ruleLabelHe)}" data-en="${escXml(ruleLabelEn)}">${escXml(ruleLabelHe)}</span>
   </div>
-  <a class="buy-btn" href="${escXml(buyUrl)}" data-he="רכוש תמונה זו ←" data-en="Buy This Photo ←">רכוש תמונה זו ←</a>
+  <a class="buy-btn sales-only" href="${escXml(buyUrl)}" data-he="רכוש תמונה זו ←" data-en="Buy This Photo ←">רכוש תמונה זו ←</a>
+  <a class="buy-btn presale-only" href="${escXml(buyUrl)}" data-he="לצילום בגלריה ←" data-en="View in Gallery →">לצילום בגלריה ←</a>
 </div>
 
 <div class="photo-wrap">
   <img src="${escXml(imgUrl)}" alt="${escXml(row.title)}">
   <svg class="rule-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-    ${buildRuleOverlay(row.composition_rule, annotations)}
+    ${allRules.map(rule => buildRuleOverlay(rule, annotations)).join('')}
     ${buildAnnotationSVGLines(annotations)}
   </svg>
   ${buildAnnotations(annotations)}
@@ -5697,8 +5927,8 @@ ${moreAnalyses.length > 0 ? `
   <div class="more-grid">
     ${moreAnalyses.map(a => {
       const thumb = (a.thumbnail || a.url || '') + '?w=300';
-      const labelHe = RULE_LABELS[a.composition_rule] || a.composition_rule || '';
-      const labelEn = RULE_LABELS_EN[a.composition_rule] || a.composition_rule || '';
+      const labelHe = analysisRuleLabel(a, RULE_LABELS);
+      const labelEn = analysisRuleLabel(a, RULE_LABELS_EN);
       const aTitleEn = a.title_en || a.title;
       return `<a class="more-card" href="/learn/${escXml(a.photo_id)}">
         <img src="${escXml(thumb)}" alt="${escXml(a.title)}" loading="lazy">
@@ -5717,7 +5947,7 @@ ${photo.category ? `<div class="shop-cta">
   <div class="shop-cta-inner">
     <div>
       <div class="shop-cta-title" data-he="אהבת את הסגנון?" data-en="Love this style?">אהבת את הסגנון?</div>
-      <div class="shop-cta-desc" data-he="גלה עוד תמונות מקטגוריית &quot;${escXml(photo.category)}&quot; הזמינות לרכישה" data-en="Discover more ${escXml(catLabelEn)} photos available for purchase">גלה עוד תמונות מקטגוריית &quot;${escXml(photo.category)}&quot; הזמינות לרכישה</div>
+      <div class="shop-cta-desc" data-he="גלה עוד תמונות מקטגוריית &quot;${escXml(photo.category)}&quot; בגלריה" data-en="Discover more ${escXml(catLabelEn)} photos in the gallery">גלה עוד תמונות מקטגוריית &quot;${escXml(photo.category)}&quot; בגלריה</div>
     </div>
     <a class="shop-cta-btn" href="${escXml(shopUrl)}" data-he="לתמונות נוספות ←" data-en="Browse More →">לתמונות נוספות ←</a>
   </div>
@@ -5725,7 +5955,7 @@ ${photo.category ? `<div class="shop-cta">
 
 <div class="nav-row nav-prev">
   <a href="/learn/" data-he="← כל הניתוחים" data-en="← All Analyses">← כל הניתוחים</a>
-  <a href="${escXml(buyUrl)}" data-he="רכוש תמונה זו" data-en="Buy This Photo">רכוש תמונה זו</a>
+  <a class="sales-only" href="${escXml(buyUrl)}" data-he="רכוש תמונה זו" data-en="Buy This Photo">רכוש תמונה זו</a>
   <a href="https://amitphotos.com" data-he="לגלריה" data-en="Gallery">לגלריה</a>
 </div>
 <script>
@@ -5903,7 +6133,7 @@ For the location "${locationName}", return a JSON object with these fields:
 Return ONLY valid JSON, no markdown fences, no extra text.`;
 
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'x-api-key': env.ANTHROPIC_API_KEY,
@@ -6154,7 +6384,7 @@ Rules:
 - For recommended_gear_en: keep the exact same "primary" boolean values, translate gear names to standard English photography terminology (e.g. "עדשה רחבה 16-35mm" becomes "Wide-angle 16-35mm").
 - If a field is empty or null in Hebrew, return an empty string for its English version.`;
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
       'x-api-key': env.ANTHROPIC_API_KEY,
@@ -6936,7 +7166,7 @@ async function nlGenerateContent(env, heroPhoto, guide, location, type) {
   let res;
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt > 0) await new Promise(r => setTimeout(r, attempt * 3000));
-    res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: reqHeaders, body: reqBody });
+    res = await claudeFetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: reqHeaders, body: reqBody });
     if (res.status !== 529) break;
   }
 
@@ -8207,7 +8437,7 @@ async function handleAdminNlSwapPhoto(request, env, id) {
   const userPrompt = issue.type === 'full'
     ? `כתוב תוכן לניוזלטר צילום. החזר JSON בלבד:\n{"hero_text_he": "פסקה קצרה (2-3 משפטים) בעברית על התמונה", "hero_text_en": "same in English"}\n\nתמונה: "${newPhoto.title}" (קטגוריה: ${newPhoto.category || 'טבע'})`
     : `כתוב תוכן להבזק. החזר JSON בלבד:\n{"hero_text_he": "1-2 משפטים אישיים על התמונה", "hero_text_en": "same in English"}\n\nתמונה: "${newPhoto.title}" (קטגוריה: ${newPhoto.category || 'טבע'})`;
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -8245,7 +8475,7 @@ async function handleAdminNlRegenTip(request, env, id) {
   const apiKey = env.ANTHROPIC_API_KEY;
   if (!apiKey) return jsonRes({ error: 'ANTHROPIC_API_KEY not set' }, 500, request);
   const userPrompt = `כתוב טיפ צילום מקורי ופרקטי. החזר JSON בלבד:\n{"tip_title_he": "כותרת קצרה (5-7 מילים)", "tip_title_en": "short tip title", "tip_text_he": "טיפ מקורי ופרקטי, 2-3 משפטים, לא גנרי", "tip_text_en": "same in English"}\n\nהקשר: תמונה "${c.hero?.title_he || ''}" (קטגוריה: ${c.hero?.category || 'טבע'})`;
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -8508,6 +8738,7 @@ export default {
     if (path === '/api/customers')         return handleCustomers(request, env);
     if (path === '/api/experience-preview-photos') return handleExperiencePreviewPublicPhotos(request, env);
     if (path === '/api/photos')            return handlePhotos(request, env);
+    if (path === '/api/photo-alias' && request.method === 'GET') return handlePhotoAlias(request, env);
     if (path === '/api/quiz-photos')       return handleQuizPhotos(request, env);
     if (path === '/api/sale-photos')       return handleSalePhotos(request, env);
     if (path === '/api/sale/rotate' && request.method === 'POST') return handleSaleRotate(request, env);
@@ -8577,6 +8808,7 @@ export default {
     if (path === '/api/admin/toggle-photo-new' && request.method === 'POST') return handleTogglePhotoNew(request, env);
     if (path === '/api/admin/featured') return handleAdminFeatured(request, env);
     if (path === '/api/admin/upload-story' && request.method === 'POST') return handleUploadStory(request, env);
+    if (path === '/api/admin/learn-slide') return handleLearnSlideUpload(request, env);
     if (path.startsWith('/api/admin/replace-photo/') && request.method === 'POST') return handleAdminReplacePhoto(request, env, path.slice('/api/admin/replace-photo/'.length));
     if (path === '/api/admin/photo-dimensions' && request.method === 'POST') return handleAdminPhotoDimensions(request, env);
     if (path.startsWith('/api/photos/') && path.endsWith('/generate-description-en') && request.method === 'POST')
@@ -8894,7 +9126,16 @@ function welcomeEmail2(sub, en) {
   };
 }
 
-function welcomeEmail3(sub, en) {
+// salesOpen = paymentsEnabled(env): while sales are closed the email must not offer prints.
+function welcomeEmail3(sub, en, salesOpen = false) {
+  const gallery = '<a href="https://amitphotos.com" style="color:#c8a96e">';
+  const printNote = en
+    ? (salesOpen
+      ? `And if a photo ever catches your eye — every piece in the ${gallery}gallery</a> is available as a print, shipped from a local printer near you.`
+      : `Prints and personal-use files are coming soon. If a photo in the ${gallery}gallery</a> catches your eye, you'll hear about it here first.`)
+    : (salesOpen
+      ? `ואם תמונה תופסת לך את העין — כל תמונה ב${gallery}גלריה</a> זמינה כהדפס איכותי עם משלוח.`
+      : `הדפסים וקבצים לשימוש אישי ייפתחו בקרוב. אם תמונה ב${gallery}גלריה</a> תופסת לך את העין, כאן תשמע על זה ראשון.`);
   const socials = `<div style="text-align:center;margin:1.2rem 0">
     <a href="https://www.instagram.com/amite" style="color:#c8a96e;text-decoration:none;margin:0 .6rem;font-weight:700">Instagram</a> ·
     <a href="https://www.threads.com/@amite" style="color:#c8a96e;text-decoration:none;margin:0 .6rem;font-weight:700">Threads</a> ·
@@ -8907,12 +9148,12 @@ function welcomeEmail3(sub, en) {
        <p style="color:#ccc">Hi${safeName ? ' ' + safeName : ''}, I'm Amit — an Israeli photographer. Everything on the site, from Tanzania to night skies, was shot on real trips with a lot of patience (and a lot of deleted frames).</p>
        <p style="color:#ccc">Between newsletters, I share new photos, locations and behind-the-scenes on social — that's where things happen first:</p>
        ${socials}
-       <p style="color:#aaa;font-size:.9rem">And if a photo ever catches your eye — every piece in the <a href="https://amitphotos.com" style="color:#c8a96e">gallery</a> is available as a print, shipped from a local printer near you.</p>`
+       <p style="color:#aaa;font-size:.9rem">${printNote}</p>`
     : `<h3>מאחורי העדשה 👋</h3>
        <p style="color:#ccc">היי${safeName ? ' ' + safeName : ''}, אני עמית — צלם ישראלי. כל מה שבאתר, מטנזניה ועד שמי הלילה, צולם בטיולים אמיתיים עם המון סבלנות (והמון פריימים שנמחקו).</p>
        <p style="color:#ccc">בין ניוזלטר לניוזלטר אני משתף תמונות חדשות, מקומות לצילום ומאחורי הקלעים ברשתות — שם הדברים קורים קודם:</p>
        ${socials}
-       <p style="color:#aaa;font-size:.9rem">ואם תמונה תופסת לך את העין — כל תמונה ב<a href="https://amitphotos.com" style="color:#c8a96e">גלריה</a> זמינה כהדפס איכותי עם משלוח.</p>`;
+       <p style="color:#aaa;font-size:.9rem">${printNote}</p>`;
   return {
     subject: en ? 'Behind the lens — let\'s stay in touch 👋' : 'מאחורי העדשה — בוא נישאר בקשר 👋',
     html: welcomeEmailShell(inner, sub.id, en),
@@ -8944,7 +9185,7 @@ async function runWelcomeSequenceCron(env) {
       if (!nextStage) continue;
 
       const en = sub.lang === 'en';
-      const { subject, html } = nextStage === 2 ? welcomeEmail2(sub, en) : welcomeEmail3(sub, en);
+      const { subject, html } = nextStage === 2 ? welcomeEmail2(sub, en) : welcomeEmail3(sub, en, paymentsEnabled(env));
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
@@ -8959,7 +9200,18 @@ async function runWelcomeSequenceCron(env) {
     console.error('[welcome cron] error:', e.message);
   }
 }
-export { runWelcomeSequenceCron };
+export { runWelcomeSequenceCron, welcomeEmail3, pinterestDescriptionEn };
+
+// English pin text: the photo's own English description when it has one, and a print offer
+// only while sales are open (Pinterest pins outlive the moment they were posted).
+function pinterestDescriptionEn(photo, englishCategory, salesOpen) {
+  const own = String(photo.description_en || '').trim().split(/\n\n+/).filter(Boolean);
+  // description_en sometimes starts with a short heading line ("Street Art in London"): skip it.
+  const body = own.length > 1 && own[0].length < 60 ? own.slice(1).join(' ') : own.join(' ');
+  const lead = body ? body.slice(0, 300) : `Fine art photography by Israeli photographer Amit Erez.\n${englishCategory}.`;
+  const offer = salesOpen ? 'Available as high-quality prints at amitphotos.com.' : 'More at amitphotos.com.';
+  return `${lead}\n${offer}\n#photography #fineartphotography #israeliphotographer #amiterezphotography`;
+}
 
 async function runPinterestCronSync(env) {
   try {
@@ -9018,7 +9270,7 @@ async function runPinterestCronSync(env) {
           body: JSON.stringify({
             link: pinterestCampaignLink(photo.id),
             title: titleEn || `${englishCategory} | Amit Erez`,
-            description: `Fine art photography by Israeli photographer Amit Erez.\n${englishCategory}. Available as high-quality prints at amitphotos.com.\n#photography #fineartphotography #israeliphotographer #amiterezphotography`,
+            description: pinterestDescriptionEn(photo, englishCategory, paymentsEnabled(env)),
             board_id: boardIdEn,
             media_source: { source_type: 'image_url', url: toAbsolutePhotoUrl(photo.url) },
           }),

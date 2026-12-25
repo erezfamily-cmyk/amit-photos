@@ -26,7 +26,7 @@ on:
         required: false
         default: ''
       rule:
-        description: 'optional: the composition rule chosen in advance for that photo'
+        description: 'optional: the composition rule chosen in advance for that photo; several rules comma-separated, main first (negative_space,rule_of_thirds)'
         required: false
         default: ''
   issue_comment:
@@ -130,7 +130,7 @@ jobs:
           python-version: '3.11'
 
       - name: התקנת חבילות
-        run: pip install requests pillow
+        run: pip install requests pillow python-bidi
 
       - name: הורדת הטיוטה שאושרה
         uses: actions/download-artifact@v4
@@ -144,4 +144,6 @@ jobs:
           INSTAGRAM_PAGE_TOKEN: ${{ secrets.INSTAGRAM_PAGE_TOKEN }}
           FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
           FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          APPROVAL_EMAIL: ${{ secrets.APPROVAL_EMAIL }}
         run: python src/learn_post_gate.py publish

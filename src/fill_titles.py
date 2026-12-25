@@ -6,6 +6,7 @@ fill_titles.py
 """
 import json, re, base64, sys
 from pathlib import Path
+import claude_api
 
 ROOT = Path(__file__).parent.parent
 DATA_FILE = ROOT / "data" / "photos.json"
@@ -28,8 +29,8 @@ def generate_title(file_id, category):
             return None
         img_b64 = base64.standard_b64encode(res.content).decode("utf-8")
         client = anthropic.Anthropic()
-        msg = client.messages.create(
-            model="claude-opus-4-8",
+        msg = claude_api.create(client,
+            model=claude_api.MODEL,
             max_tokens=30,
             messages=[{"role": "user", "content": [
                 {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": img_b64}},
@@ -40,7 +41,7 @@ def generate_title(file_id, category):
                 )},
             ]}],
         )
-        raw = re.sub(r'[\*_`#\n\r]', '', msg.content[0].text)
+        raw = re.sub(r'[\*_`#\n\r]', '', claude_api.text(msg))
         return raw.strip().strip('"').strip("'")
     except Exception as e:
         print(f" ⚠️({e})", end="", flush=True)
