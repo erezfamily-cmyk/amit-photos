@@ -938,5 +938,96 @@ class WorkflowWiringTests(unittest.TestCase):
         self.assertNotIn("INSTAGRAM_PAGE_TOKEN", propose_job)
 
 
+
+class MarksCheckTests(unittest.TestCase):
+    """The marks were often beside what they name; a gridded check moves them before the owner is asked."""
+
+    marks = [
+        {"x_pct": 40, "y_pct": 40, "label": "לב הפרח", "anchor": "bottom", "label_en": "Flower heart"},
+        {"x_pct": 75, "y_pct": 40, "label": "אבקנים\nצד שני", "anchor": "left", "label_en": "Stamens"},
+    ]
+
+    def photo(self):
+        return Image.new("RGB", (1600, 1000), (200, 30, 30))
+
+    def test_the_grid_image_is_small_enough_and_keeps_the_shape(self):
+        image = gate.marks_grid_image(self.photo(), self.marks)
+        self.assertEqual(image.size, (gate.MARKS_GRID_WIDTH, 625))
+        # a mark is drawn where its percentages say (yellow at 75%,40%)
+        r, g, b = image.getpixel((750 - 6, 250))
+        self.assertTrue(r > 200 and g > 150 and b < 100, (r, g, b))
+
+    def test_only_marks_found_off_target_move_and_labels_stay(self):
+        result = {"marks": [
+            {"index": 1, "on_target": True, "x_pct": 40, "y_pct": 40, "reason": "על הלב"},
+            {"index": 2, "on_target": False, "x_pct": 58, "y_pct": 45, "reason": "העיגול על עלה הכותרת"},
+        ]}
+        fixed, moved = gate.apply_mark_fixes(self.marks, result)
+        self.assertEqual((fixed[1]["x_pct"], fixed[1]["y_pct"]), (58, 45))
+        self.assertEqual(fixed[1]["label"], "אבקנים\nצד שני")
+        self.assertEqual(fixed[1]["label_en"], "Stamens")
+        self.assertEqual(fixed[0], self.marks[0])
+        self.assertEqual(moved[0][0], 2)
+        self.assertEqual(self.marks[1]["x_pct"], 75, "the input is not changed in place")
+
+    def test_noise_and_nonsense_corrections_are_ignored(self):
+        result = {"marks": [
+            {"index": 1, "on_target": False, "x_pct": 41, "y_pct": 42, "reason": "קרוב"},
+            {"index": 2, "on_target": False, "x_pct": 150, "y_pct": 40, "reason": "מחוץ לתמונה"},
+            {"index": 9, "on_target": False, "x_pct": 10, "y_pct": 10, "reason": "אין כזה"},
+            {"index": "x", "on_target": False, "x_pct": 10, "y_pct": 10},
+        ]}
+        fixed, moved = gate.apply_mark_fixes(self.marks, result)
+        self.assertEqual(moved, [])
+        self.assertEqual(fixed, self.marks)
+
+    def test_check_moves_then_checks_once_more(self):
+        answers = iter([
+            {"marks": [{"index": 1, "on_target": True, "x_pct": 40, "y_pct": 40}, {"index": 2, "on_target": False, "x_pct": 58, "y_pct": 45, "reason": "על העלה"}]},
+            {"marks": [{"index": 1, "on_target": True}, {"index": 2, "on_target": True}]},
+        ])
+        seen = []
+
+        def check(photo, analysis):
+            seen.append([(a["x_pct"], a["y_pct"]) for a in analysis["annotations"]])
+            return next(answers)
+
+        fixed, notes = gate.check_marks(self.photo(), {"photo_id": "p1", "annotations": self.marks}, check)
+        self.assertEqual((fixed[1]["x_pct"], fixed[1]["y_pct"]), (58, 45))
+        self.assertEqual(seen, [[(40, 40), (75, 40)], [(40, 40), (58, 45)]], "the second check sees the moved marks")
+        self.assertTrue(any("mark 2" in n and "moved" in n for n in notes))
+        self.assertFalse(any("still looks off" in n for n in notes))
+
+    def test_a_mark_still_off_is_a_note_and_there_is_no_third_round(self):
+        off = {"marks": [{"index": 2, "on_target": False, "x_pct": 58, "y_pct": 45, "reason": "לא שם"}]}
+        calls = []
+        fixed, notes = gate.check_marks(self.photo(), {"photo_id": "p1", "annotations": self.marks}, lambda p, a: calls.append(1) or off)
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(any("still looks off" in n for n in notes))
+
+    def test_a_failed_check_keeps_the_marks_and_says_so(self):
+        for answer in ({"error": "HTTP 502"}, None, {"marks": []}):
+            fixed, notes = gate.check_marks(self.photo(), {"photo_id": "p1", "annotations": self.marks}, lambda p, a: answer)
+            self.assertEqual(fixed, self.marks)
+            self.assertTrue(any("could not run" in n for n in notes), answer)
+
+    def test_no_marks_or_no_picture(self):
+        self.assertEqual(gate.check_marks(self.photo(), {"annotations": []}, lambda p, a: self.fail("not called")), ([], []))
+        fixed, notes = gate.check_marks(None, {"annotations": self.marks}, lambda p, a: self.fail("not called"))
+        self.assertEqual(fixed, self.marks)
+        self.assertTrue(notes)
+
+    def test_the_approval_email_shows_the_marks_slide(self):
+        draft = gate.make_draft({"photo_id": "p1", "title": "אנמונה", "composition_rule": "symmetry", "composition_html": "<p><strong>סימטריה:</strong> הפרח.</p>",
+                                 "thumbnail": "/photos/thumb/p1.webp", "tags": [], "annotations": self.marks}, {}, None, None)
+        draft["marks_url"] = "https://www.amitphotos.com/photos/learn/p1-2.jpg"
+        _, html = gate.build_approval_email(draft, "https://github.com/run")
+        self.assertIn('src="https://www.amitphotos.com/photos/learn/p1-2.jpg"', html)
+        self.assertIn("הסימונים על התמונה", html)
+        draft["marks_url"] = ""
+        _, html = gate.build_approval_email(draft, "https://github.com/run")
+        self.assertIn("אין תמונת סימונים", html)
+
+
 if __name__ == "__main__":
     unittest.main()

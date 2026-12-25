@@ -366,10 +366,17 @@ def build_approval_email(draft, run_url):
             else f'<p><b>הפוסט נעצר.</b> אין מה לאשר (חסר ניתוח או תמונה). הפרטים ב<a href="{esc(run_url)}">הרצה</a>.</p>'
         )
     )
+    marks_image = (
+        f'<h3>הסימונים על התמונה</h3><p style="color:#555">כך ייראה שקף הסימונים. בדוק שכל מספר יושב על מה שכתוב לידו.</p>'
+        f'<img src="{esc(draft["marks_url"])}" alt="" style="max-width:100%;border-radius:8px">'
+        if draft.get("marks_url")
+        else ('<p style="color:#555">אין תמונת סימונים (לא נבנתה).</p>' if (draft.get("analysis") or {}).get("annotations") else "")
+    )
     html = f"""<div dir="rtl" style="font-family:Arial,sans-serif;max-width:640px">
 <h2>{esc(draft['title'])}</h2>
 <img src="{esc(draft['image_url'])}" alt="" style="max-width:100%;border-radius:8px">
 {action}
+{marks_image}
 <h3>בדיקות</h3><ul>{problems}</ul>
 <h4>הערות</h4><ul>{notes}</ul>
 <h4>בדיקה שנייה (כל טענה מול התמונה)</h4><ul>{claims}</ul>
@@ -581,6 +588,116 @@ def run_second_check(analysis):
         return {"error": "invalid JSON"}
 
 
+MARKS_GRID_WIDTH = 1000  # wide enough to read a mark against the grid, small enough for one request
+MARK_MIN_MOVE = 3  # percentage points: a correction smaller than this is noise, the mark stays
+
+
+def marks_grid_image(photo, annotations):
+    """The photo with a 10% grid (labelled in percent) and the numbered marks, for the marks check. No Hebrew on it."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    image = photo.convert("RGB")
+    if image.width > MARKS_GRID_WIDTH:
+        image = image.resize((MARKS_GRID_WIDTH, round(image.height * MARKS_GRID_WIDTH / image.width)), Image.LANCZOS)
+    else:
+        image = image.copy()
+    w, h = image.size
+    draw = ImageDraw.Draw(image, "RGBA")
+    small, big = ImageFont.load_default(size=max(12, w // 60)), ImageFont.load_default(size=max(16, w // 40))
+    for k in range(1, 10):
+        x, y = w * k / 10, h * k / 10
+        draw.line([(x, 0), (x, h)], fill=(0, 255, 255, 110), width=1)
+        draw.line([(0, y), (w, y)], fill=(0, 255, 255, 110), width=1)
+        draw.text((x + 3, 2), str(k * 10), font=small, fill=(0, 255, 255, 255), stroke_width=1, stroke_fill=(0, 0, 0, 255))
+        draw.text((3, y + 2), str(k * 10), font=small, fill=(0, 255, 255, 255), stroke_width=1, stroke_fill=(0, 0, 0, 255))
+    radius = max(12, w // 60)
+    for index, mark in enumerate(annotations, 1):
+        x, y = float(mark["x_pct"]) / 100 * w, float(mark["y_pct"]) / 100 * h
+        draw.ellipse([x - radius, y - radius, x + radius, y + radius], fill=(255, 196, 0, 230), outline=(0, 0, 0, 255), width=2)
+        label = str(index)
+        draw.text((x - draw.textlength(label, font=big) / 2, y - big.size * 0.6), label, font=big, fill=(0, 0, 0, 255))
+    return image
+
+
+def run_marks_check(photo, analysis):
+    """Asks the site to check every mark against the gridded picture. Returns its JSON or {"error": ...}; never raises."""
+    import base64
+    from io import BytesIO
+
+    import requests
+
+    marks = analysis.get("annotations") or []
+    try:
+        buffer = BytesIO()
+        marks_grid_image(photo, marks).save(buffer, "JPEG", quality=85)
+        payload = {"photo_id": analysis.get("photo_id"), "annotations": marks, "grid_image": base64.b64encode(buffer.getvalue()).decode()}
+        response = requests.post(
+            f"{SITE_URL}/api/analyses/check-marks", headers={"X-Admin-Password": os.environ.get("ADMIN_TOKEN", "")}, json=payload, timeout=300
+        )
+    except Exception as error:
+        return {"error": f"request failed ({type(error).__name__})"}
+    if not response.ok:
+        return {"error": f"HTTP {response.status_code} {server_error_text(response)}".strip()}
+    try:
+        return response.json()
+    except ValueError:
+        return {"error": "invalid JSON"}
+
+
+def apply_mark_fixes(annotations, result):
+    """Moves every mark the check found off target to where it says the named thing is.
+
+    Returns (new_annotations, moved): moved = [(number, label, (old_x, old_y), (new_x, new_y), reason)]. A correction under
+    MARK_MIN_MOVE points, or a position outside 0-100, leaves the mark where it is. Labels and anchors never change.
+    """
+    fixed = [dict(a) for a in annotations]
+    moved = []
+    for item in (result or {}).get("marks") or []:
+        if not isinstance(item, dict) or item.get("on_target") is not False:
+            continue
+        try:
+            number, x, y = int(item.get("index")), float(item.get("x_pct")), float(item.get("y_pct"))
+        except (TypeError, ValueError):
+            continue
+        if not 1 <= number <= len(fixed) or not (0 <= x <= 100 and 0 <= y <= 100):
+            continue
+        mark = fixed[number - 1]
+        old = (float(mark["x_pct"]), float(mark["y_pct"]))
+        if max(abs(x - old[0]), abs(y - old[1])) < MARK_MIN_MOVE:
+            continue
+        mark["x_pct"], mark["y_pct"] = round(x, 1), round(y, 1)
+        label = " ".join(str(mark.get("label", "")).split())
+        moved.append((number, label, old, (mark["x_pct"], mark["y_pct"]), str(item.get("reason", ""))))
+    return fixed, moved
+
+
+def check_marks(photo, analysis, check=run_marks_check):
+    """Mark check: one check, the moves it asks for, and one more check of the moved marks. Never loops further.
+
+    Returns (annotations, notes). A failed check keeps the marks and says so; a mark still off after the move is a note
+    for the human (the marks slide is in the approval e-mail), never a block.
+    """
+    marks = [a for a in (analysis.get("annotations") or []) if isinstance(a, dict) and "x_pct" in a and "y_pct" in a]
+    if not marks or photo is None:
+        return analysis.get("annotations") or [], ([] if not marks else ["marks check: no picture to check the marks on"])
+    first = check(photo, {**analysis, "annotations": marks})
+    if not isinstance(first, dict) or first.get("error") or not first.get("marks"):
+        reason = first.get("error") if isinstance(first, dict) else "no answer"
+        return marks, [f"marks check could not run ({reason}): look at the marks image before approving"]
+    fixed, moved = apply_mark_fixes(marks, first)
+    if not moved:
+        return marks, ["marks check: every mark sits on what its label names"]
+    notes = [f"mark {n} ({label}) moved from {old[0]:g},{old[1]:g} to {new[0]:g},{new[1]:g}: {reason}" for n, label, old, new, reason in moved]
+    second = check(photo, {**analysis, "annotations": fixed})
+    if not isinstance(second, dict) or second.get("error") or not second.get("marks"):
+        notes.append("the moved marks could not be checked again: look at the marks image before approving")
+        return fixed, notes
+    for item in second["marks"]:
+        if isinstance(item, dict) and item.get("on_target") is False:
+            notes.append(f"mark {item.get('index')} still looks off after the move ({item.get('reason', '')}): check it on the marks image")
+    return fixed, notes
+
+
 def server_error_text(response):
     """The server's own error code/message, shortened. The site never puts secrets in these messages."""
     try:
@@ -635,8 +752,10 @@ def prepare(out_path="draft.json"):
     exif = load_exif(data.get("photo_id", ""))
     measurement = None
     image_url = absolute(data.get("thumbnail") or data.get("url", ""))
+    image = None
     try:
         image = Image.open(BytesIO(requests.get(image_url, timeout=30).content))
+        image.load()
         measurement = measure_subject(image)
     except Exception:  # a failed measurement is reported, never silently ignored
         measurement = None
@@ -647,7 +766,12 @@ def prepare(out_path="draft.json"):
     rule_locked = split_rules(os.environ.get("RULE"))[0] is not None and bool(os.environ.get("PHOTO_ID"))
     revise = (lambda d, v: run_revision(d, v, lock_rule=True)) if rule_locked else run_revision
     data, verification, revision = review_with_revision(data, run_second_check, revise, rule_locked)
+    # after the repair round, which may have written new marks
+    annotations, marks_notes = check_marks(image, data)
+    data = {**data, "annotations": annotations}
     draft = make_draft(data, camera, exif, measurement, verification, rule_locked)
+    draft["notes"] += marks_notes
+    draft["marks_url"] = marks_preview_url(draft)
     if revision:
         if revision.get("revised"):
             draft["notes"].append("the first draft was revised once after the second check; first-round problems: " + " | ".join(revision["first_problems"]))
@@ -950,16 +1074,33 @@ def upload_slide(photo_id, number, image):
     return safe_json(response).get("url", "") if response.ok else ""
 
 
+def slide_photo(draft):
+    import requests
+    from io import BytesIO
+    from PIL import Image
+
+    photo = Image.open(BytesIO(requests.get(draft["image_url"], timeout=30).content)).convert("RGB")
+    if photo.width < SLIDE_WIDTH:  # Instagram shows 1080 px wide; the slides follow the photo's shape
+        photo = photo.resize((SLIDE_WIDTH, round(photo.height * SLIDE_WIDTH / photo.width)), Image.LANCZOS)
+    return photo
+
+
+def marks_preview_url(draft):
+    """The marks slide as it will be posted, for the approval e-mail (the same file publish overwrites), or ""."""
+    try:
+        photo_id = (draft.get("analysis") or {}).get("photo_id") or draft.get("photo_id", "")
+        if not (draft.get("analysis") or {}).get("annotations"):
+            return ""
+        return upload_slide(photo_id, 2, marks_slide(slide_photo(draft), draft.get("analysis") or {}))
+    except Exception as error:  # the e-mail then says there is no marks image
+        print(f"marks preview: skipped ({type(error).__name__})")
+        return ""
+
+
 def build_carousel(draft):
     """URLs of the extra slides, or [] (then the post is a single photo)."""
     try:
-        import requests
-        from io import BytesIO
-        from PIL import Image
-
-        photo = Image.open(BytesIO(requests.get(draft["image_url"], timeout=30).content)).convert("RGB")
-        if photo.width < SLIDE_WIDTH:  # Instagram shows 1080 px wide; the slides follow the photo's shape
-            photo = photo.resize((SLIDE_WIDTH, round(photo.height * SLIDE_WIDTH / photo.width)), Image.LANCZOS)
+        photo = slide_photo(draft)
         photo_id = (draft.get("analysis") or {}).get("photo_id") or draft.get("photo_id", "")
         slides = [marks_slide(photo, draft.get("analysis") or {}), camera_slide(photo.size, draft)]
         urls = [upload_slide(photo_id, n, slide) for n, slide in enumerate(slides, 2)]

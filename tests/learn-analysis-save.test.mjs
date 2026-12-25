@@ -712,3 +712,64 @@ test('current models: an answer with neither the tool call nor text is asked onc
     assert.equal((await call(env, '/api/analyses/generate', { photo_id: PHOTO, dry_run: true })).status, 502);
   } finally { globalThis.fetch = original; }
 });
+
+// ----- marks check (/api/analyses/check-marks) -------------------------------------------------------------------------------
+
+const GRID = '/9j/' + 'A'.repeat(40) + '==';
+const MARKS = [{ x_pct: 40, y_pct: 40, label: 'לב הפרח', anchor: 'bottom' }, { x_pct: 75, y_pct: 40, label: 'אבקנים\nצד שני', anchor: 'left' }];
+const marksBody = (extra = {}) => ({ photo_id: PHOTO, annotations: MARKS, grid_image: GRID, ...extra });
+
+test('check-marks: admin only, validates the marks and the gridded image, unknown photo is a 404', async () => {
+  const { env } = setup();
+  const net = fakeVerify({ marks: [] });
+  try {
+    assert.equal((await call(env, '/api/analyses/check-marks', marksBody(), {})).status, 401);
+    for (const [label, body] of [
+      ['id', marksBody({ photo_id: '../x' })], ['no marks', marksBody({ annotations: [] })],
+      ['bad mark', marksBody({ annotations: [{ x_pct: 'a', y_pct: 1, label: 'x' }] })],
+      ['not a jpeg', marksBody({ grid_image: 'iVBORw0KGgo=' })], ['not base64', marksBody({ grid_image: '/9j/<script>' })],
+    ]) {
+      assert.equal((await call(env, '/api/analyses/check-marks', body)).status, 400, label);
+    }
+    assert.equal((await call(env, '/api/analyses/check-marks', marksBody({ photo_id: 'NoSuchPhoto12345' }))).status, 404);
+    assert.equal(net.seen.length, 0, 'Claude is not called for refused requests');
+  } finally { net.restore(); }
+});
+
+test('check-marks: the gridded image and every label go to the model; only off-target marks get new positions', async () => {
+  const { sqlite, env } = setup();
+  const net = fakeVerify({ marks: [
+    { index: 1, on_target: true, x_pct: 10, y_pct: 10, reason: 'על הלב' },
+    { index: 2, on_target: false, x_pct: 58, y_pct: 145, reason: 'העיגול על עלה הכותרת' },
+  ] });
+  try {
+    const res = await call(env, '/api/analyses/check-marks', marksBody());
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.off_target, 1);
+    assert.deepEqual(body.marks[0], { index: 1, on_target: true, x_pct: 40, y_pct: 40, reason: 'על הלב' }, 'a mark on target keeps its place');
+    assert.deepEqual([body.marks[1].x_pct, body.marks[1].y_pct], [58, 100], 'a new position is clamped to the picture');
+    const content = net.seen[0].messages[0].content;
+    assert.deepEqual(content[0], { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: GRID } });
+    const prompt = content.find(c => c.type === 'text').text;
+    assert.ok(prompt.includes('1. (x=40, y=40) לב הפרח') && prompt.includes('2. (x=75, y=40) אבקנים צד שני'), prompt);
+    assert.deepEqual(rows(sqlite), [], 'nothing is saved');
+  } finally { net.restore(); }
+});
+
+test('check-marks: a skipped mark stays unjudged; failures are 502 with a clear code', async () => {
+  const { env } = setup();
+  let net = fakeVerify({ marks: [{ index: 2, on_target: true, x_pct: 75, y_pct: 40, reason: 'ok' }] });
+  try {
+    const body = await (await call(env, '/api/analyses/check-marks', marksBody())).json();
+    assert.deepEqual(body.marks[0], { index: 1, on_target: null, x_pct: 40, y_pct: 40, reason: '' });
+  } finally { net.restore(); }
+  for (const [reply, code] of [[529, 'CLAUDE_MARKS_FAILED'], ['not json', 'MARKS_PARSE_FAILED'], [{ marks: [] }, 'MARKS_EMPTY']]) {
+    net = fakeVerify(reply);
+    try {
+      const res = await call(env, '/api/analyses/check-marks', marksBody());
+      assert.equal(res.status, 502, code);
+      assert.equal((await res.json()).error, code);
+    } finally { net.restore(); }
+  }
+});
