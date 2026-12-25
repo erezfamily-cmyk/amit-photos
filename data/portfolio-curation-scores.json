@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T21:55:18.939970+00:00",
+  "generated_at": "2026-12-25T10:27:07.251672+00:00",
   "version": "portfolio-v1",
   "scope": "all_galleries",
   "policy": {
@@ -45766,13 +45766,6 @@
         "owner_review_required": 30,
         "completed": true
       },
-      "סלובקיה": {
-        "total": 76,
-        "visual_complete": 76,
-        "pending_visual": 0,
-        "owner_review_required": 32,
-        "completed": true
-      },
       "ספרד ואנדורה": {
         "total": 60,
         "visual_complete": 60,
@@ -45883,6 +45876,13 @@
         "visual_complete": 13,
         "pending_visual": 0,
         "owner_review_required": 0,
+        "completed": true
+      },
+      "סלובקיה": {
+        "total": 76,
+        "visual_complete": 76,
+        "pending_visual": 0,
+        "owner_review_required": 32,
         "completed": true
       }
     }
