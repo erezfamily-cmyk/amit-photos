@@ -45,6 +45,7 @@ HASHTAGS_BY_CATEGORY = {
     "צילום מופשט":       "#abstract #abstractphotography #art #fineart #amitphotos",
     "ישראל":             "#israel #israeliphotographer #visitisrael #amitphotos #ישראל",
     "אבו דאבי":          "#abudhabi #uae #travel #travelphotography #amitphotos",
+    "איחוד האמירויות":   "#uae #abudhabi #dubai #travel #travelphotography #amitphotos",
     "איטליה":            "#italy #italia #travel #travelphotography #amitphotos",
     "אנגליה":            "#england #uk #london #travel #travelphotography #amitphotos",
     "גרמניה":            "#germany #deutschland #travel #travelphotography #amitphotos",
@@ -63,6 +64,7 @@ HASHTAGS_BY_CATEGORY = {
 CATEGORY_TO_LOCATION_SEARCH = {
     "ישראל":             "Israel",
     "אבו דאבי":          "Abu Dhabi",
+    "איחוד האמירויות":   "United Arab Emirates",
     "איטליה":            "Italy",
     "אנגליה":            "England",
     "גרמניה":            "Germany",

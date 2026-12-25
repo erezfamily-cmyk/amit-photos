@@ -194,7 +194,7 @@ EDUCATION_PAGES = [
         "url": f"{SITE_URL}/camera/night/",
         "title": "צילום לילה",
         "emoji": "🌙",
-        "best_categories": ["אבו דאבי", "ישראל"],
+        "best_categories": ["איחוד האמירויות", "ישראל"],
         "angle": "צילום לילה — מסלולי אור, ירח, Star Trails וחשיפה ארוכה",
         "hook": "נהרות האור האלה הם לא פוטושופ — הם 15 שניות של תריס פתוח.",
     },

@@ -1735,6 +1735,7 @@ const HE_TO_EN_CATEGORY = {
   'ספרד ואנדורה': 'Spain & Andorra Photography',
   'צכיה': 'Czech Republic Photography',
   'אבו דאבי': 'Abu Dhabi Photography',
+  'איחוד האמירויות': 'UAE Photography',
   'בולגריה': 'Bulgaria Photography',
   'שחור-לבן': 'Black & White Photography',
   'הונגריה': 'Hungary Photography',
@@ -3270,7 +3271,7 @@ async function servePhotoPage(photoId, env) {
 
   const title    = photo?.title       || 'עמית ארז | צילום אמנותי';
   // While sales are closed nothing here may present the photo as a product for sale. Metadata follows
-  // PAYMENTS_ENABLED; the visible button follows assets/css/sales-mode.css, like the rest of the site.
+  // PAYMENTS_ENABLED; the visible button follows assets/css/sales-mode.css?v=810c59f4, like the rest of the site.
   const salesOpen = paymentsEnabled(env);
   const desc     = photo?.description || (salesOpen
     ? 'תמונות אמנותיות דיגיטליות לרכישה — טבע, פורטרט, נופי ישראל ועוד.'
