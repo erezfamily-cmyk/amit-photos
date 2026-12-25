@@ -1730,6 +1730,7 @@ const HE_TO_EN_CATEGORY = {
   'טנזניה': 'Tanzania Photography',
   'מונטנגרו': 'Montenegro Photography',
   'סלובקיה': 'Slovakia Photography',
+  'סלובקיה, סלובניה וקרואטיה': 'Slovakia, Slovenia & Croatia Photography',
   'סן דיאגו - ארה"ב': 'San Diego Photography',
   'ספרד ואנדורה': 'Spain & Andorra Photography',
   'צכיה': 'Czech Republic Photography',

@@ -27,6 +27,7 @@ const CATEGORY_MAP = {
   'יוון': 'Greece',
   'מונטנגרו': 'Montenegro',
   'סלובקיה': 'Slovakia',
+  'סלובקיה, סלובניה וקרואטיה': 'Slovakia, Slovenia & Croatia',
   'גאורגיה': 'Georgia',
   'צילומי לילה': 'Night Photography',
   'סן דיאגו - ארה"ב': 'San Diego, USA',
