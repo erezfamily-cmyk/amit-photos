@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T14:42:56.074916+00:00",
+  "generated_at": "2026-12-25T19:08:06.270993+00:00",
   "version": "portfolio-v1",
   "scope": "all_galleries",
   "policy": {
@@ -45752,13 +45752,6 @@
         "owner_review_required": 40,
         "completed": true
       },
-      "אבו דאבי": {
-        "total": 52,
-        "visual_complete": 52,
-        "pending_visual": 0,
-        "owner_review_required": 22,
-        "completed": true
-      },
       "גרמניה": {
         "total": 48,
         "visual_complete": 48,
@@ -45841,6 +45834,13 @@
         "visual_complete": 13,
         "pending_visual": 0,
         "owner_review_required": 0,
+        "completed": true
+      },
+      "אבו דאבי": {
+        "total": 52,
+        "visual_complete": 52,
+        "pending_visual": 0,
+        "owner_review_required": 22,
         "completed": true
       },
       "סלובקיה": {
