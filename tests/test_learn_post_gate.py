@@ -326,6 +326,88 @@ class EmailAndPublishTests(unittest.TestCase):
             self.assertTrue(gate.post_to_instagram("https://x/1.webp", "cap", ["https://x/2.jpg"]))
         self.assertEqual(posts[1], {"image_url": "https://x/1.webp", "caption": "cap", "access_token": "t"})
 
+    def test_facebook_posts_the_photo_and_the_slides_as_one_post(self):
+        ids = iter(["f1", "f2", "f3", "123_456"])
+        posts = []
+
+        def post(url, data=None, timeout=None):
+            posts.append((url, dict(data or {})))
+            return mock.Mock(ok=True, status_code=200, json=lambda: {"id": next(ids)})
+
+        link = mock.Mock(ok=True, json=lambda: {"permalink_url": "https://www.facebook.com/page/posts/456"})
+        with mock.patch.dict(os.environ, {"FACEBOOK_PAGE_ID": "123", "FACEBOOK_PAGE_TOKEN": "t"}), \
+                mock.patch("requests.post", side_effect=post), mock.patch("requests.get", return_value=link), mock.patch("builtins.print"):
+            result = gate.post_to_facebook("https://x/1.webp", "msg", ["https://x/2.jpg", "https://x/3.jpg"])
+        self.assertEqual(result, "https://www.facebook.com/page/posts/456")
+        self.assertEqual([d.get("url") for _, d in posts[:3]], ["https://x/1.webp", "https://x/2.jpg", "https://x/3.jpg"])
+        self.assertTrue(all(d.get("published") == "false" for _, d in posts[:3]), "the photos are uploaded unpublished")
+        url, feed = posts[3]
+        self.assertTrue(url.endswith("/123/feed"))
+        self.assertEqual(feed["message"], "msg")
+        self.assertEqual([json.loads(feed[f"attached_media[{i}]"]) for i in range(3)],
+                         [{"media_fbid": "f1"}, {"media_fbid": "f2"}, {"media_fbid": "f3"}])
+
+    def test_a_failed_facebook_upload_falls_back_to_the_single_photo(self):
+        posts = []
+
+        def post(url, data=None, timeout=None):
+            posts.append(dict(data or {}))
+            if data.get("published") == "false":
+                return mock.Mock(ok=False, status_code=400, json=lambda: {})
+            return mock.Mock(ok=True, status_code=200, json=lambda: {"id": "9", "post_id": "123_9"})
+
+        with mock.patch.dict(os.environ, {"FACEBOOK_PAGE_ID": "123", "FACEBOOK_PAGE_TOKEN": "t"}), \
+                mock.patch("requests.post", side_effect=post), mock.patch("requests.get", side_effect=RuntimeError("x")), \
+                mock.patch("builtins.print"):
+            self.assertEqual(gate.post_to_facebook("https://x/1.webp", "msg", ["https://x/2.jpg"]), "https://www.facebook.com/123_9")
+        self.assertEqual(posts[-1], {"url": "https://x/1.webp", "message": "msg", "access_token": "t"})
+
+    def test_pinterest_pins_the_marks_slide_to_the_analyses_board_with_a_tracked_link(self):
+        boards = mock.Mock(ok=True, json=lambda: {"items": [{"name": "אחר", "id": "b0"}, {"name": gate.PINTEREST_BOARD, "id": "b1"}]})
+        boards.raise_for_status = lambda: None
+        pinned = mock.Mock(ok=True, status_code=201, json=lambda: {"id": "777"})
+        draft = {"title": "אנמונה סגולה", "rule_label": "סימטריה", "learn_url": "https://amitphotos.com/learn/p1",
+                 "analysis": {"photo_id": "p1", "composition_html": "<p>הפרח במרכז, והאבקנים יוצרים מעגל.</p>"}}
+        with mock.patch.dict(os.environ, {"PINTEREST_ACCESS_TOKEN": "pin_secret"}), mock.patch("requests.get", return_value=boards), \
+                mock.patch("requests.post", return_value=pinned) as post, mock.patch("builtins.print") as printed:
+            self.assertEqual(gate.post_to_pinterest(draft, "https://x/2.jpg"), "https://www.pinterest.com/pin/777/")
+        body = post.call_args.kwargs["json"]
+        self.assertEqual(body["board_id"], "b1")
+        self.assertEqual(body["media_source"]["url"], "https://x/2.jpg")
+        self.assertEqual(body["title"], "אנמונה סגולה | סימטריה")
+        self.assertTrue(body["link"].startswith("https://amitphotos.com/learn/p1?utm_source=pinterest"))
+        self.assertIn("utm_campaign=learn_pins", body["link"])
+        self.assertLessEqual(len(body["description"]), 500)
+        self.assertNotIn("pin_secret", " ".join(str(c) for c in printed.call_args_list))
+
+    def test_pinterest_problems_never_stop_the_post(self):
+        draft = {"title": "t", "analysis": {"photo_id": "p1"}}
+        with mock.patch.dict(os.environ, {}, clear=False), mock.patch("builtins.print"):
+            os.environ.pop("PINTEREST_ACCESS_TOKEN", None)
+            self.assertEqual(gate.post_to_pinterest(draft, "https://x/2.jpg"), "")
+        with mock.patch.dict(os.environ, {"PINTEREST_ACCESS_TOKEN": "t"}), mock.patch("requests.get", side_effect=RuntimeError("down")), \
+                mock.patch("builtins.print"):
+            self.assertEqual(gate.post_to_pinterest(draft, "https://x/2.jpg"), "")
+
+    def test_publish_sends_the_slides_to_facebook_and_instagram_and_pins_the_marks(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "draft.json")
+            draft = self.draft(True)
+            draft["analysis"] = {"photo_id": "p1", "composition_rule": "symmetry"}
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(draft, handle)
+            with mock.patch.dict(os.environ, {"LEARN_CAROUSEL": "1", "LEARN_PINTEREST": "1"}), \
+                    mock.patch.object(gate, "build_carousel", return_value=["https://x/2.jpg", "https://x/3.jpg"]), \
+                    mock.patch.object(gate, "save_analysis", return_value=True), \
+                    mock.patch.object(gate, "post_to_facebook", return_value="fb") as fb, \
+                    mock.patch.object(gate, "post_to_instagram", return_value="ig") as ig, \
+                    mock.patch.object(gate, "post_to_pinterest", return_value="pin") as pin, \
+                    mock.patch.object(gate, "send_email", return_value=True):
+                gate.publish(path)
+        fb.assert_called_once_with(draft["image_url"], draft["facebook"], ["https://x/2.jpg", "https://x/3.jpg"])
+        ig.assert_called_once_with(draft["image_url"], draft["instagram"], ["https://x/2.jpg", "https://x/3.jpg"])
+        self.assertEqual(pin.call_args.args[1], "https://x/2.jpg")
+
     def test_carousel_problems_never_stop_the_post(self):
         with mock.patch("requests.get", side_effect=RuntimeError("down")), mock.patch("builtins.print"):
             self.assertEqual(gate.build_carousel({"image_url": "https://x/1.webp"}), [])
