@@ -4774,6 +4774,9 @@ const TOOL_REVISE = { name: 'revised_analysis', description: 'The rewritten anal
 const TOOL_SCREEN = { name: 'rule_screen', description: 'Whether the photo clearly demonstrates a composition rule', input_schema: { type: 'object', properties: {
   rule: { type: ['string', 'null'] }, also: SECONDARY_RULES_SCHEMA, clarity: { type: 'number' }, reason: { type: 'string' },
 }, required: ['rule', 'clarity', 'reason'] } };
+const TOOL_MARKS = { name: 'marks_check', description: 'Every numbered mark checked against what its label names', input_schema: { type: 'object', properties: {
+  marks: { type: 'array', items: { type: 'object', properties: { index: { type: 'number' }, on_target: { type: 'boolean' }, x_pct: { type: 'number' }, y_pct: { type: 'number' }, reason: { type: 'string' } }, required: ['index', 'on_target', 'x_pct', 'y_pct', 'reason'] } },
+}, required: ['marks'] } };
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504, 529]);
 // Models sometimes hand back an array or object field as a JSON STRING inside the tool input ("claims": "[{...}]").
 // Parse such fields back according to the schema, recursively for nested objects.
@@ -5231,6 +5234,74 @@ async function handleAnalysesRevise(request, env) {
     annotations: check.annotations,
     tags: candidate.tags,
   }, 200, request);
+}
+
+// ----- marks check: every numbered mark tested against what its label names (admin only) -----
+// The model placed marks beside what they name (stamens on the red petal, "silhouettes" on empty ground). The caller
+// (the approval gate) draws the photo with a 10% grid and the numbered marks, so positions are read off the grid
+// instead of guessed. Nothing is saved: the caller moves the marks and checks them once more.
+const MARKS_IMAGE_MAX_B64 = 4 * 1024 * 1024;
+async function handleAnalysesCheckMarks(request, env) {
+  if (!await checkAuth(request, env)) return unauth(request);
+  if (request.method !== 'POST') return jsonRes({ error: 'POST only' }, 405, request);
+  if (!env.ANTHROPIC_API_KEY) return jsonRes({ error: 'ANTHROPIC_API_KEY missing' }, 500, request);
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body.photo_id !== 'string' || !/^[A-Za-z0-9_-]{6,80}$/.test(body.photo_id)) return jsonRes({ error: 'PHOTO_ID_INVALID' }, 400, request);
+  const marks = Array.isArray(body.annotations) ? body.annotations : [];
+  if (!marks.length || marks.length > 8 || marks.some(a => !a || typeof a.label !== 'string' || !Number.isFinite(a.x_pct) || !Number.isFinite(a.y_pct))) {
+    return jsonRes({ error: 'ANNOTATIONS_INVALID' }, 400, request);
+  }
+  const grid = body.grid_image;
+  // a base64 JPEG (it starts /9j/), the photo with the grid and the numbered marks drawn by the caller
+  if (typeof grid !== 'string' || grid.length > MARKS_IMAGE_MAX_B64 || !grid.startsWith('/9j/') || !/^[A-Za-z0-9+/]+=*$/.test(grid)) {
+    return jsonRes({ error: 'GRID_IMAGE_INVALID' }, 400, request);
+  }
+  const photo = await env.DB.prepare('SELECT id FROM photos WHERE id = ?').bind(body.photo_id).first();
+  if (!photo) return jsonRes({ error: 'PHOTO_NOT_FOUND' }, 404, request);
+  const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const list = marks.map((a, i) => `${i + 1}. (x=${Math.round(a.x_pct)}, y=${Math.round(a.y_pct)}) ${clip(a.label, 80)}`).join('\n');
+  const prompt = 'על התמונה מסומנות נקודות ממוספרות (עיגולים צהובים) של ניתוח קומפוזיציה, ומעליה רשת: כל קו תכלת הוא 10%, '
+    + 'והמספרים בשוליים הם אחוזים מהשמאל (x) ומלמעלה (y).\n'
+    + 'לכל נקודה יש תווית שאומרת על מה היא אמורה להצביע:\n' + list + '\n\n'
+    + 'לכל נקודה קבע לפי מה שרואים ולפי הרשת אם העיגול יושב על מה שהתווית מתארת (on_target). '
+    + 'תווית של עצם (ראש, פרח, אבקנים, השתקפות, דמות) — העיגול חייב להיות על העצם עצמו, לא לידו. '
+    + 'תווית של אזור (רקע, מרחב שלילי, שמיים) — בתוך האזור, במקום שאין בו דבר אחר. '
+    + 'תווית של קו (קו שליש, קו אופק, ציר, קו המים) — על הקו. '
+    + 'כשהעיגול לא במקום, תן ב-x_pct וב-y_pct (0 עד 100) את מרכז הדבר הנכון, לפי קווי הרשת. כשהוא במקום, החזר את המיקום הקיים. '
+    + 'החזר את כל הנקודות, כל אחת עם המספר שלה ב-index ונימוק קצר ב-reason.';
+  const res = await anthropicFetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: LEARN_MODEL, max_tokens: 2000, messages: [{ role: 'user', content: [
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: grid } }, { type: 'text', text: prompt },
+    ] }] }),
+  }, TOOL_MARKS);
+  if (!res.ok) return jsonRes({ error: 'CLAUDE_MARKS_FAILED', status: res.status }, 502, request);
+  let parsed;
+  try {
+    const raw = ((await res.json()).content?.[0]?.text || '').trim();
+    const json = raw.replace(/```json\n?|\n?```/g, '');
+    parsed = JSON.parse(json.match(/\{[\s\S]*\}/)?.[0] || json);
+  } catch (_) {
+    return jsonRes({ error: 'MARKS_PARSE_FAILED' }, 502, request);
+  }
+  const answers = Array.isArray(parsed?.marks) ? parsed.marks : [];
+  if (!answers.length) return jsonRes({ error: 'MARKS_EMPTY' }, 502, request);
+  const pct = (v, fallback) => (Number.isFinite(Number(v)) ? Math.round(Math.min(100, Math.max(0, Number(v))) * 10) / 10 : fallback);
+  // One answer per mark, in the marks' order; a mark the model skipped stays where it is, unjudged (on_target: null).
+  const out = marks.map((mark, i) => {
+    const a = answers.find(item => item && Number(item.index) === i + 1);
+    if (!a) return { index: i + 1, on_target: null, x_pct: mark.x_pct, y_pct: mark.y_pct, reason: '' };
+    const onTarget = a.on_target === true ? true : (a.on_target === false ? false : null);
+    return {
+      index: i + 1,
+      on_target: onTarget,
+      x_pct: onTarget === false ? pct(a.x_pct, mark.x_pct) : mark.x_pct,
+      y_pct: onTarget === false ? pct(a.y_pct, mark.y_pct) : mark.y_pct,
+      reason: clip(a.reason, 240),
+    };
+  });
+  return jsonRes({ ok: true, photo_id: photo.id, marks: out, off_target: out.filter(m => m.on_target === false).length }, 200, request);
 }
 
 // ----- weekly pick: screen a few unanalysed photos and propose the ones that CLEARLY demonstrate a rule (admin only) -----
@@ -8915,6 +8986,7 @@ export default {
     if (path === '/api/analyses/save' && request.method === 'POST')              return handleAnalysesSave(request, env);
     if (path === '/api/analyses/verify' && request.method === 'POST')            return handleAnalysesVerify(request, env);
     if (path === '/api/analyses/revise' && request.method === 'POST')            return handleAnalysesRevise(request, env);
+    if (path === '/api/analyses/check-marks' && request.method === 'POST')       return handleAnalysesCheckMarks(request, env);
     if (path === '/api/analyses/candidates' && request.method === 'POST')        return handleAnalysesCandidates(request, env);
     if (path.startsWith('/api/analyses/') && path.endsWith('/generate-en') && request.method === 'POST')
       return handleAnalysesGenerateEn(request, env, path.slice('/api/analyses/'.length).replace('/generate-en',''));
