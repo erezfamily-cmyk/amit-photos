@@ -376,6 +376,7 @@ def build_approval_email(draft, run_url):
 <p style="color:#555">הדף באתר ייווצר רק אחרי האישור, יחד עם הפוסטים.</p>
 <h3>פייסבוק</h3><pre style="white-space:pre-wrap;font-family:inherit">{esc(draft['facebook'])}</pre>
 <h3>אינסטגרם</h3><pre style="white-space:pre-wrap;font-family:inherit">{esc(draft['instagram'])}</pre>
+<p style="color:#555">בפייסבוק ובאינסטגרם הפוסט הוא 3 תמונות (התמונה, הסימונים, כרטיס המצלמה), ושקף הסימונים עולה גם כפין ללוח "{esc(PINTEREST_BOARD)}" בפינטרסט, עם קישור לעמוד הניתוח. אם בניית השקפים נכשלת, עולה תמונה אחת ואין פין.</p>
 <h3>תצוגה מקדימה של עמוד הניתוח</h3>
 <p style="color:#555">העמוד עדיין לא קיים באתר — הוא נוצר רק אחרי האישור. עד אז הכתובת {esc(draft['learn_url'])} מחזירה 404, וזה צפוי.</p>
 {preview}
@@ -667,14 +668,38 @@ def prepare(out_path="draft.json"):
             handle.write(f"approvable={'true' if draft.get('approvable') else 'false'}\n")
 
 
-def post_to_facebook(image_url, message):
+def facebook_multi_photo(page, token, urls, message):
+    """A Page post holding several photos (uploaded unpublished, then attached), or None when any part fails:
+    the caller then posts the single photo. An unpublished photo left behind is visible to nobody."""
+    import requests
+
+    media = []
+    for url in urls:
+        photo = requests.post(f"{GRAPH_API}/{page}/photos", data={"url": url, "published": "false", "access_token": token}, timeout=60)
+        media_id = safe_json(photo).get("id") if photo.ok else ""
+        if not media_id:
+            print(f"Facebook photo upload failed (HTTP {photo.status_code}): posting a single photo")
+            return None
+        media.append(media_id)
+    data = {"message": message, "access_token": token}
+    data.update({f"attached_media[{i}]": json.dumps({"media_fbid": media_id}) for i, media_id in enumerate(media)})
+    post = requests.post(f"{GRAPH_API}/{page}/feed", data=data, timeout=60)
+    if not post.ok:
+        print(f"Facebook multi-photo post failed (HTTP {post.status_code}): posting a single photo")
+        return None
+    return post
+
+
+def post_to_facebook(image_url, message, extra_slides=()):
     import requests
 
     page, token = os.environ.get("FACEBOOK_PAGE_ID", ""), os.environ.get("FACEBOOK_PAGE_TOKEN", "")
     if not page or not token:
         print("⚠️  Facebook credentials missing: skipped")
         return False
-    response = requests.post(f"{GRAPH_API}/{page}/photos", data={"url": image_url, "message": message, "access_token": token}, timeout=30)
+    response = facebook_multi_photo(page, token, [image_url, *extra_slides], message) if extra_slides else None
+    if response is None:
+        response = requests.post(f"{GRAPH_API}/{page}/photos", data={"url": image_url, "message": message, "access_token": token}, timeout=30)
     if not response.ok:
         print(f"Facebook: failed (HTTP {response.status_code})")
         return ""
@@ -682,6 +707,72 @@ def post_to_facebook(image_url, message):
     link = permalink(body.get("post_id") or body.get("id"), "permalink_url", token, "https://www.facebook.com/{}")
     print("Facebook: published", link)
     return link
+
+
+PINTEREST_API = "https://api.pinterest.com/v5"
+PINTEREST_BOARD = "ניתוחי צילום"
+PINTEREST_BOARD_DESCRIPTION = f"איך בנויה תמונה: ניתוחי קומפוזיציה של צילומים מאת עמית ארז | {SITE_URL}/learn"
+
+
+def pinterest_board(token):
+    """The id of the analyses board, made once if it is missing."""
+    import requests
+
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    listed = requests.get(f"{PINTEREST_API}/boards", params={"page_size": 250}, headers=headers, timeout=30)
+    listed.raise_for_status()
+    for board in safe_json(listed).get("items", []):
+        if board.get("name") == PINTEREST_BOARD:
+            return board["id"]
+    made = requests.post(f"{PINTEREST_API}/boards", headers=headers, timeout=30,
+                         json={"name": PINTEREST_BOARD, "description": PINTEREST_BOARD_DESCRIPTION, "privacy": "PUBLIC"})
+    made.raise_for_status()
+    return safe_json(made)["id"]
+
+
+def pin_text(draft):
+    """Title (Pinterest takes 100 characters) and description (500) of the analysis pin."""
+    title = " | ".join(part for part in (draft.get("title", ""), draft.get("rule_label", "")) if part)
+    lead = clean_lead((draft.get("analysis") or {}).get("composition_html", ""))
+    description = f"{lead} הניתוח המלא, עם הסימונים ונתוני המצלמה, באתר.".strip()
+    if len(title) > 100:
+        title = title[:99].rstrip() + "…"
+    if len(description) > 500:
+        description = description[:499].rstrip() + "…"
+    return title, description
+
+
+def post_to_pinterest(draft, marks_url):
+    """Pins the slide with the composition marks to the analyses board, linking to the analysis page.
+    Returns the pin's link, or "" (a Pinterest problem never stops the other posts)."""
+    import requests
+    from urllib.parse import urlencode
+
+    token = os.environ.get("PINTEREST_ACCESS_TOKEN", "")
+    if not token:
+        print("⚠️  Pinterest token missing: skipped")
+        return ""
+    photo_id = (draft.get("analysis") or {}).get("photo_id") or draft.get("photo_id", "")
+    page = draft.get("learn_url") or f"{SITE_URL}/learn/{photo_id}"
+    link = page + "?" + urlencode({"utm_source": "pinterest", "utm_medium": "organic_social",
+                                   "utm_campaign": "learn_pins", "utm_content": photo_id})
+    title, description = pin_text(draft)
+    try:
+        board = pinterest_board(token)
+        pin = requests.post(f"{PINTEREST_API}/pins", timeout=60,
+                            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+                            json={"board_id": board, "title": title, "description": description, "link": link,
+                                  "alt_text": title, "media_source": {"source_type": "image_url", "url": marks_url}})
+    except Exception as error:
+        print(f"Pinterest: failed ({type(error).__name__})")
+        return ""
+    if not pin.ok:
+        print(f"Pinterest: failed (HTTP {pin.status_code})")
+        return ""
+    pin_id = safe_json(pin).get("id", "")
+    url = f"https://www.pinterest.com/pin/{pin_id}/" if pin_id else ""
+    print("Pinterest: published", url)
+    return url or True
 
 
 def wait_for_container(creation_id, token):
@@ -945,11 +1036,13 @@ def publish(draft_path="draft.json"):
     if not save_analysis(draft.get("analysis")):
         print("❌ the approved analysis could not be saved: nothing is posted")
         sys.exit(1)
-    facebook = post_to_facebook(draft["image_url"], draft["facebook"])
     slides = build_carousel(draft) if os.environ.get("LEARN_CAROUSEL", "1") == "1" else []
+    facebook = post_to_facebook(draft["image_url"], draft["facebook"], slides) if slides else post_to_facebook(draft["image_url"], draft["facebook"])
     instagram = post_to_instagram(draft["image_url"], draft["instagram"], slides) if slides else post_to_instagram(draft["image_url"], draft["instagram"])
     page = draft.get("page_url") or f"{SITE_URL}/learn/{(draft.get('analysis') or {}).get('photo_id', '')}"
     links = [("עמוד הניתוח", page), ("פייסבוק", facebook), ("אינסטגרם", instagram)]
+    if slides and os.environ.get("LEARN_PINTEREST", "1") == "1":
+        links.append(("פינטרסט", post_to_pinterest(draft, slides[0])))
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as handle:
