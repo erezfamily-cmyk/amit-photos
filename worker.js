@@ -4063,6 +4063,23 @@ async function handleUploadStory(request, env) {
   return jsonRes({ url }, 200, request);
 }
 
+// Extra Instagram carousel slides for a /learn post (composition marks, camera card). Admin only; the key is
+// fixed per photo and slide, so a re-run overwrites instead of piling up files.
+async function handleLearnSlideUpload(request, env) {
+  if (request.method !== 'POST') return jsonRes({ error: 'method not allowed' }, 405, request);
+  if (!await checkAuth(request, env)) return unauth(request);
+  const url = new URL(request.url);
+  const photo = url.searchParams.get('photo') || '';
+  const n = url.searchParams.get('n') || '';
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(photo) || !/^[2-9]$/.test(n)) return jsonRes({ error: 'bad photo or slide number' }, 400, request);
+  if ((request.headers.get('Content-Type') || '') !== 'image/jpeg') return jsonRes({ error: 'image/jpeg only' }, 415, request);
+  const bytes = await request.arrayBuffer();
+  if (!bytes.byteLength || bytes.byteLength > 8 * 1024 * 1024) return jsonRes({ error: 'empty or larger than 8MB' }, 400, request);
+  const key = `learn/${photo}-${n}.jpg`;
+  await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: 'image/jpeg' } });
+  return jsonRes({ url: `${url.origin}/photos/${key}` }, 200, request);
+}
+
 async function handleAdminFeatured(request, env) {
   if (request.method === 'GET') {
     const row = await env.DB.prepare("SELECT value FROM settings WHERE key='featured_ids'").first();
@@ -8772,6 +8789,7 @@ export default {
     if (path === '/api/admin/toggle-photo-new' && request.method === 'POST') return handleTogglePhotoNew(request, env);
     if (path === '/api/admin/featured') return handleAdminFeatured(request, env);
     if (path === '/api/admin/upload-story' && request.method === 'POST') return handleUploadStory(request, env);
+    if (path === '/api/admin/learn-slide') return handleLearnSlideUpload(request, env);
     if (path.startsWith('/api/admin/replace-photo/') && request.method === 'POST') return handleAdminReplacePhoto(request, env, path.slice('/api/admin/replace-photo/'.length));
     if (path === '/api/admin/photo-dimensions' && request.method === 'POST') return handleAdminPhotoDimensions(request, env);
     if (path.startsWith('/api/photos/') && path.endsWith('/generate-description-en') && request.method === 'POST')

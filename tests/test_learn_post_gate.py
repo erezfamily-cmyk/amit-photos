@@ -1,5 +1,7 @@
 import json
 import os
+
+os.environ.setdefault("LEARN_CAROUSEL", "0")  # publish tests never build slides over the network
 import sys
 import tempfile
 import unittest
@@ -287,6 +289,58 @@ class EmailAndPublishTests(unittest.TestCase):
                 mock.patch("requests.post", side_effect=[container, published]), \
                 mock.patch("requests.get", side_effect=[status, link]), mock.patch("builtins.print"):
             self.assertEqual(gate.post_to_instagram("https://x/i.webp", "c"), "https://www.instagram.com/p/ABC/")
+
+    def test_instagram_posts_a_carousel_of_the_photo_and_the_extra_slides(self):
+        ids = iter(["k1", "k2", "k3", "car", "m1"])
+        posts = []
+
+        def post(url, data=None, timeout=None):
+            posts.append(dict(data or {}))
+            return mock.Mock(ok=True, status_code=200, json=lambda: {"id": next(ids)})
+
+        finished = mock.Mock(ok=True, json=lambda: {"status_code": "FINISHED", "permalink": "https://www.instagram.com/p/C/"})
+        env = {"INSTAGRAM_USER_ID": "u", "INSTAGRAM_PAGE_TOKEN": "t"}
+        with mock.patch.dict(os.environ, env), mock.patch.object(gate.time, "sleep"), mock.patch("requests.post", side_effect=post), \
+                mock.patch("requests.get", return_value=finished), mock.patch("builtins.print"):
+            link = gate.post_to_instagram("https://x/1.webp", "cap", ["https://x/2.jpg", "https://x/3.jpg"])
+        self.assertEqual(link, "https://www.instagram.com/p/C/")
+        self.assertEqual([p.get("image_url") for p in posts[:3]], ["https://x/1.webp", "https://x/2.jpg", "https://x/3.jpg"])
+        self.assertTrue(all(p.get("is_carousel_item") == "true" for p in posts[:3]))
+        self.assertEqual(posts[3]["media_type"], "CAROUSEL")
+        self.assertEqual(posts[3]["children"], "k1,k2,k3")
+        self.assertEqual(posts[3]["caption"], "cap")
+        self.assertEqual(posts[4]["creation_id"], "car")
+
+    def test_a_failed_carousel_falls_back_to_the_single_photo(self):
+        posts = []
+
+        def post(url, data=None, timeout=None):
+            posts.append(dict(data or {}))
+            if data.get("is_carousel_item"):
+                return mock.Mock(ok=False, status_code=400, json=lambda: {})
+            return mock.Mock(ok=True, status_code=200, json=lambda: {"id": "x"})
+
+        finished = mock.Mock(ok=True, json=lambda: {"status_code": "FINISHED"})
+        with mock.patch.dict(os.environ, {"INSTAGRAM_USER_ID": "u", "INSTAGRAM_PAGE_TOKEN": "t"}), mock.patch.object(gate.time, "sleep"), \
+                mock.patch("requests.post", side_effect=post), mock.patch("requests.get", return_value=finished), mock.patch("builtins.print"):
+            self.assertTrue(gate.post_to_instagram("https://x/1.webp", "cap", ["https://x/2.jpg"]))
+        self.assertEqual(posts[1], {"image_url": "https://x/1.webp", "caption": "cap", "access_token": "t"})
+
+    def test_carousel_problems_never_stop_the_post(self):
+        with mock.patch("requests.get", side_effect=RuntimeError("down")), mock.patch("builtins.print"):
+            self.assertEqual(gate.build_carousel({"image_url": "https://x/1.webp"}), [])
+
+    def test_slides_are_drawn_from_the_photo_and_the_draft(self):
+        from PIL import Image
+
+        photo = Image.new("RGB", (1080, 720), (40, 40, 40))
+        analysis = {"composition_rule": "negative_space", "secondary_rules": ["rule_of_thirds"],
+                    "annotations": [{"x_pct": 69, "y_pct": 49, "label": "מרכז הפרח\nהנושא הראשי"}]}
+        marks = gate.marks_slide(photo, analysis)
+        self.assertEqual(marks.size, photo.size)
+        self.assertNotEqual(marks.getpixel((745, 353)), (40, 40, 40), "a mark is drawn at the annotation")
+        card = gate.camera_slide(photo.size, {"title": "גרברה", "rule_label": "מרחב שלילי", "exif_line": "f/3.2 · 1/1000s · ISO 125 · 105mm"})
+        self.assertEqual(card.size, photo.size)
 
     def test_if_the_analysis_cannot_be_saved_nothing_is_posted(self):
         with tempfile.TemporaryDirectory() as folder:

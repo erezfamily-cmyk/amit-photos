@@ -498,6 +498,8 @@ def make_draft(data, camera_json, exif, measurement, verification=None, rule_loc
         "secondary_rules": secondary,
         "image_url": absolute(data.get("thumbnail") or data.get("url", "")),
         "learn_url": learn_url,
+        "exif_line": format_exif_line(exif) or "",
+        "rule_label": rules_label(rule, secondary),
         "facebook": facebook,
         "instagram": instagram,
         "problems": hard,
@@ -682,24 +684,57 @@ def post_to_facebook(image_url, message):
     return link
 
 
-def post_to_instagram(image_url, caption):
+def wait_for_container(creation_id, token):
+    import requests
+
+    for _ in range(10):
+        time.sleep(5)
+        status = requests.get(f"{GRAPH_API}/{creation_id}", params={"fields": "status_code", "access_token": token}, timeout=30).json().get("status_code", "")
+        if status == "FINISHED":
+            return True
+        if status == "ERROR":
+            return False
+    return True
+
+
+def carousel_container(user, token, urls, caption):
+    """A CAROUSEL container id, or "" when any part fails (the caller then posts the single photo)."""
+    import requests
+
+    children = []
+    for url in urls:
+        item = requests.post(f"{GRAPH_API}/{user}/media", data={"image_url": url, "is_carousel_item": "true", "access_token": token}, timeout=30)
+        child = safe_json(item).get("id") if item.ok else None
+        if not child or not wait_for_container(child, token):
+            print(f"Instagram carousel item failed (HTTP {item.status_code}): posting a single photo")
+            return ""
+        children.append(child)
+    container = requests.post(
+        f"{GRAPH_API}/{user}/media",
+        data={"media_type": "CAROUSEL", "children": ",".join(children), "caption": caption, "access_token": token}, timeout=30,
+    )
+    creation_id = safe_json(container).get("id") if container.ok else None
+    if not creation_id or not wait_for_container(creation_id, token):
+        print(f"Instagram carousel container failed (HTTP {container.status_code}): posting a single photo")
+        return ""
+    return creation_id
+
+
+def post_to_instagram(image_url, caption, extra_slides=()):
     import requests
 
     user, token = os.environ.get("INSTAGRAM_USER_ID", ""), os.environ.get("INSTAGRAM_PAGE_TOKEN", "")
     if not user or not token:
         print("⚠️  Instagram credentials missing: skipped")
         return False
-    container = requests.post(f"{GRAPH_API}/{user}/media", data={"image_url": image_url, "caption": caption, "access_token": token}, timeout=30)
-    if not container.ok:
-        print(f"Instagram container failed (HTTP {container.status_code})")
-        return False
-    creation_id = container.json().get("id")
-    for _ in range(10):
-        time.sleep(5)
-        status = requests.get(f"{GRAPH_API}/{creation_id}", params={"fields": "status_code", "access_token": token}, timeout=30).json().get("status_code", "")
-        if status == "FINISHED":
-            break
-        if status == "ERROR":
+    creation_id = carousel_container(user, token, [image_url, *extra_slides], caption) if extra_slides else ""
+    if not creation_id:
+        container = requests.post(f"{GRAPH_API}/{user}/media", data={"image_url": image_url, "caption": caption, "access_token": token}, timeout=30)
+        if not container.ok:
+            print(f"Instagram container failed (HTTP {container.status_code})")
+            return False
+        creation_id = container.json().get("id")
+        if not wait_for_container(creation_id, token):
             print("Instagram container error")
             return False
     publish = requests.post(f"{GRAPH_API}/{user}/media_publish", data={"creation_id": creation_id, "access_token": token}, timeout=30)
@@ -709,6 +744,142 @@ def post_to_instagram(image_url, caption):
     link = permalink(safe_json(publish).get("id"), "permalink", token, "https://www.instagram.com/")
     print("Instagram: published", link)
     return link
+
+
+# ---------------------------------------------------------------- carousel ------------------------------------------------------
+# Instagram experiment (approved 25.12.2026): photo, then the composition marks, then a camera card. Any failure
+# falls back to the single-photo post, so the experiment can never stop a post.
+
+SLIDE_WIDTH = 1080
+FONT_PATHS = ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/freefont/FreeSans.ttf")
+FONT_BOLD_PATHS = ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf")
+
+
+def load_font(size, bold=False):
+    from PIL import ImageFont
+
+    for path in FONT_BOLD_PATHS if bold else FONT_PATHS:
+        if os.path.exists(path):
+            return ImageFont.truetype(path, size, layout_engine=ImageFont.Layout.BASIC)
+    raise RuntimeError("no font with Hebrew glyphs")
+
+
+def visual(text):
+    """Hebrew in visual order for Pillow's basic layout (no RTL shaping there)."""
+    from bidi.algorithm import get_display
+
+    return get_display(text or "")
+
+
+def draw_rtl(draw, right, y, text, font, fill, max_width):
+    """Right-aligned, word-wrapped Hebrew; returns the y below the last line."""
+    words, lines, line = (text or "").split(), [], ""
+    for word in words:
+        trial = f"{line} {word}".strip()
+        if line and draw.textlength(visual(trial), font=font) > max_width:
+            lines.append(line)
+            line = word
+        else:
+            line = trial
+    if line:
+        lines.append(line)
+    height = font.size + max(6, font.size // 3)
+    for item in lines:
+        shown = visual(item)
+        draw.text((right - draw.textlength(shown, font=font), y), shown, font=font, fill=fill)
+        y += height
+    return y
+
+
+def marks_slide(photo, analysis):
+    from PIL import ImageDraw
+
+    image = photo.convert("RGB").copy()
+    w, h = image.size
+    draw = ImageDraw.Draw(image, "RGBA")
+    rules = {analysis.get("composition_rule"), *(analysis.get("secondary_rules") or [])}
+    line = max(2, w // 400)
+    if "rule_of_thirds" in rules:
+        for k in (1, 2):
+            draw.line([(w * k / 3, 0), (w * k / 3, h)], fill=(255, 255, 255, 150), width=line)
+            draw.line([(0, h * k / 3), (w, h * k / 3)], fill=(255, 255, 255, 150), width=line)
+    marks = [a for a in (analysis.get("annotations") or []) if isinstance(a, dict) and "x_pct" in a and "y_pct" in a][:6]
+    radius, font = max(18, w // 40), load_font(max(18, w // 45), bold=True)
+    legend_font = load_font(max(16, w // 50))
+    for index, mark in enumerate(marks, 1):
+        x, y = float(mark["x_pct"]) / 100 * w, float(mark["y_pct"]) / 100 * h
+        draw.ellipse([x - radius, y - radius, x + radius, y + radius], fill=(255, 196, 0, 235), outline=(0, 0, 0, 255), width=line)
+        label = str(index)
+        draw.text((x - draw.textlength(label, font=font) / 2, y - font.size * 0.6), label, font=font, fill=(0, 0, 0, 255))
+    if marks:
+        row = legend_font.size + 12
+        top = h - row * len(marks) - 24
+        draw.rectangle([0, top, w, h], fill=(0, 0, 0, 170))
+        y = top + 12
+        for index, mark in enumerate(marks, 1):
+            text = f"{index}. " + " · ".join(part.strip() for part in str(mark.get("label", "")).splitlines() if part.strip())
+            draw_rtl(draw, w - 24, y, text, legend_font, (255, 255, 255, 255), w - 48)
+            y += row
+    return image
+
+
+def camera_slide(size, draft):
+    from PIL import Image, ImageDraw
+
+    w, h = size
+    image = Image.new("RGB", size, (18, 18, 18))
+    draw = ImageDraw.Draw(image)
+    margin, right = w // 12, w - w // 12
+    y = h // 6
+    y = draw_rtl(draw, right, y, draft.get("title", ""), load_font(max(28, w // 16), bold=True), (255, 255, 255), w - 2 * margin)
+    y = draw_rtl(draw, right, y + h // 30, draft.get("rule_label", ""), load_font(max(22, w // 24)), (255, 196, 0), w - 2 * margin)
+    parts = [p.strip() for p in (draft.get("exif_line") or "").split("·") if p.strip()]
+    body = load_font(max(22, w // 20))
+    y += h // 20
+    for pair in (parts[:2], parts[2:4]):
+        if pair:
+            text = "   ·   ".join(pair)
+            draw.text((right - draw.textlength(text, font=body), y), text, font=body, fill=(230, 230, 230))
+            y += body.size + body.size // 2
+    footer = load_font(max(20, w // 28))
+    draw_rtl(draw, right, max(y + h // 20, h - h // 8), "הניתוח המלא — בקישור בביו", footer, (200, 200, 200), w - 2 * margin)
+    return image
+
+
+def upload_slide(photo_id, number, image):
+    import requests
+    from io import BytesIO
+
+    buffer = BytesIO()
+    image.save(buffer, "JPEG", quality=88)
+    response = requests.post(
+        f"{SITE_URL}/api/admin/learn-slide", params={"photo": photo_id, "n": number}, data=buffer.getvalue(),
+        headers={"X-Admin-Password": os.environ.get("ADMIN_TOKEN", ""), "Content-Type": "image/jpeg"}, timeout=60,
+    )
+    return safe_json(response).get("url", "") if response.ok else ""
+
+
+def build_carousel(draft):
+    """URLs of the extra slides, or [] (then the post is a single photo)."""
+    try:
+        import requests
+        from io import BytesIO
+        from PIL import Image
+
+        photo = Image.open(BytesIO(requests.get(draft["image_url"], timeout=30).content)).convert("RGB")
+        if photo.width < SLIDE_WIDTH:  # Instagram shows 1080 px wide; the slides follow the photo's shape
+            photo = photo.resize((SLIDE_WIDTH, round(photo.height * SLIDE_WIDTH / photo.width)), Image.LANCZOS)
+        photo_id = (draft.get("analysis") or {}).get("photo_id") or draft.get("photo_id", "")
+        slides = [marks_slide(photo, draft.get("analysis") or {}), camera_slide(photo.size, draft)]
+        urls = [upload_slide(photo_id, n, slide) for n, slide in enumerate(slides, 2)]
+    except Exception as error:  # the experiment must never stop the post
+        print(f"carousel: skipped ({type(error).__name__})")
+        return []
+    if not all(urls):
+        print("carousel: skipped (a slide could not be uploaded)")
+        return []
+    print("carousel: 3 slides")
+    return urls
 
 
 def safe_json(response):
@@ -775,7 +946,8 @@ def publish(draft_path="draft.json"):
         print("❌ the approved analysis could not be saved: nothing is posted")
         sys.exit(1)
     facebook = post_to_facebook(draft["image_url"], draft["facebook"])
-    instagram = post_to_instagram(draft["image_url"], draft["instagram"])
+    slides = build_carousel(draft) if os.environ.get("LEARN_CAROUSEL", "1") == "1" else []
+    instagram = post_to_instagram(draft["image_url"], draft["instagram"], slides) if slides else post_to_instagram(draft["image_url"], draft["instagram"])
     page = draft.get("page_url") or f"{SITE_URL}/learn/{(draft.get('analysis') or {}).get('photo_id', '')}"
     links = [("עמוד הניתוח", page), ("פייסבוק", facebook), ("אינסטגרם", instagram)]
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
