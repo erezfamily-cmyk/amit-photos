@@ -76,6 +76,13 @@ AMBIENT_BY_MUSIC = {
 }
 
 
+# Categories renamed on the site: photos already used under the old name
+# count as used under the new one, so stories don't start the category over.
+CATEGORY_RENAMES = {
+    "סלובקיה": "סלובקיה, סלובניה וקרואטיה",
+    "אבו דאבי": "איחוד האמירויות",
+}
+
 # ── State ─────────────────────────────────────────────────────────────────────
 
 def load_state():
@@ -85,6 +92,10 @@ def load_state():
     data = json.loads(STORY_FILE.read_text(encoding="utf-8"))
     if "used_ids_by_category" not in data:
         return default
+    used = data["used_ids_by_category"]
+    for old, new in CATEGORY_RENAMES.items():
+        if old in used:
+            used[new] = used.get(new, []) + [i for i in used.pop(old) if i not in used.get(new, [])]
     return data
 
 def save_state(state):

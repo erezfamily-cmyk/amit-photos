@@ -36,6 +36,7 @@ ALBUM_EN = {
     "יוון": "Greece", "גרמניה": "Germany", "טבע דומם": "Still Life",
     "איטליה": "Italy", "טנזניה": "Tanzania", "ספרד ואנדורה": "Spain & Andorra",
     "מונטנגרו": "Montenegro", "אנגליה": "England", "אבו דאבי": "Abu Dhabi",
+    "איחוד האמירויות": "United Arab Emirates",
     "אומנות רחוב": "Street Art",
 }
 

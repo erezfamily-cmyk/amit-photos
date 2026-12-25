@@ -21,6 +21,7 @@ const CATEGORY_MAP = {
   'אדריכלות ועיצוב': 'Architecture & Design',
   // Sub-categories (countries/cities)
   'אבו דאבי': 'Abu Dhabi',
+  'איחוד האמירויות': 'United Arab Emirates',
   'אנגליה': 'England',
   'גרמניה': 'Germany',
   'הולנד': 'Netherlands',
