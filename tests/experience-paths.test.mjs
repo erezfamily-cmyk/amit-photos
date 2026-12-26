@@ -26,6 +26,8 @@ const SAME_PHOTO_DRIVE_ID = {
   'b6f3a48e-f597-4428-9153-aaa52e519a5a': '1WZUI8vzx_VBpg6yfXb_mAth6guweU2JH',
   '4d3d6298-7f64-401f-9646-719a39440b6c': '1xwICPgKQr7IAa7BFcEZRX5D1XtXzwKI6',
   'aca2de8a-0836-448a-a61d-45bead7fb4ed': '1ySQLVxa-NZVG-WGwcTi6eMp_aHR80vo8',
+  // 26.12.2026: the Drive copy left D1; the same photo lives on as this D1 id.
+  '99870af0-93d5-41a0-ab2b-586d05f9114d': '1F5h4R4wzlMQ_DRq6LrnVXk-O7S9NvADw',
 };
 const lookup = id => byId.get(id) || byId.get(SAME_PHOTO_DRIVE_ID[id]);
 

@@ -136,7 +136,7 @@ let featuredIds = [];
 // Only render IDs found in the already-public allPhotos (D1 primary) collection.
 const EXPERIENCE_PATHS = Object.freeze({
   quiet: ['20d72bb3-e052-4338-aa68-2d95133cbb08', '749ce210-a5a6-45c3-8c7f-e45a13b925b6', 'fce8588d-061f-43f0-bf80-2cebb748cb15', '1IY3Qa2NQIvhchDjAGUdlY7NPfegOirPo'],
-  wonder: ['1TCAfgJ9pl3T0G8RRtIAa5_0FOoxXrjso', '1toLLUZrvlD_zP5qosJLEabgyh1WOEWZc', '1F5h4R4wzlMQ_DRq6LrnVXk-O7S9NvADw', '1G_dn5hHrv_1cZ-VVGfECEYzi9J6pDGhI'],
+  wonder: ['1TCAfgJ9pl3T0G8RRtIAa5_0FOoxXrjso', '1toLLUZrvlD_zP5qosJLEabgyh1WOEWZc', '99870af0-93d5-41a0-ab2b-586d05f9114d', '1G_dn5hHrv_1cZ-VVGfECEYzi9J6pDGhI'],
   details: ['1fb50756-c5db-4885-9923-a933b44d4064', '656e9748-85cc-4f86-9784-0a8fec03caa5', '6831fae6-c904-4e91-b0a9-3eba4b7f3b73', 'b6f3a48e-f597-4428-9153-aaa52e519a5a'],
   places: ['1rVBJnzQ8onOOR-qQHUzuK6zr_dMd_vHN', '1z_OKuttSBnZOehYvPVa774CillJuylnh', '4d3d6298-7f64-401f-9646-719a39440b6c', 'aca2de8a-0836-448a-a61d-45bead7fb4ed']
 });
