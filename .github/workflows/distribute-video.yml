@@ -19,6 +19,26 @@ on:
         description: 'Approved post text with clickable amitphotos.com link'
         required: true
         type: string
+      ig_caption:
+        description: 'Optional separate Instagram caption (links in IG captions are not clickable)'
+        required: false
+        default: ''
+        type: string
+      title_he:
+        description: 'Optional Hebrew title for the site videos page'
+        required: false
+        default: ''
+        type: string
+      title_en:
+        description: 'Optional English title for the site videos page'
+        required: false
+        default: ''
+        type: string
+      platforms:
+        description: 'Comma-separated: instagram,facebook,youtube'
+        required: false
+        default: 'instagram,facebook,youtube'
+        type: string
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -72,12 +92,22 @@ jobs:
       - name: Publish reviewed file
         env:
           CAPTION: ${{ inputs.caption }}
+          IG_CAPTION: ${{ inputs.ig_caption }}
+          PLATFORMS: ${{ inputs.platforms }}
+          TITLE_HE: ${{ inputs.title_he }}
+          TITLE_EN: ${{ inputs.title_en }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_PASSWORD }}
           INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
           INSTAGRAM_PAGE_TOKEN: ${{ secrets.INSTAGRAM_PAGE_TOKEN }}
           FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
           FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
-        run: python src/distribute_video.py --file /tmp/approved-campaign.mp4 --caption "$CAPTION"
+        run: |
+          args=(--file /tmp/approved-campaign.mp4 --caption "$CAPTION" --platforms "$PLATFORMS")
+          if [ -n "$IG_CAPTION" ]; then args+=(--ig-caption "$IG_CAPTION"); fi
+          if [ -n "$TITLE_HE" ]; then args+=(--title-he "$TITLE_HE"); fi
+          if [ -n "$TITLE_EN" ]; then args+=(--title-en "$TITLE_EN"); fi
+          python src/distribute_video.py "${args[@]}"
       - name: Save distribution record
         run: |
           git config user.name "Distribute Agent"
