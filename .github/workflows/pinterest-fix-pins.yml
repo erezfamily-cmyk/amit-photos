@@ -1,0 +1,37 @@
+name: תיקון כותרות ותיאורים של פינים
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'לעדכן באמת ב-Pinterest? (false = ריצת ניסיון)'
+        type: boolean
+        default: false
+      limit:
+        description: 'כמה פינים לכל היותר (0 = כולם)'
+        default: '0'
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  fix-pins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests
+      - name: תיקון פינים
+        env:
+          PINTEREST_ACCESS_TOKEN: ${{ secrets.PINTEREST_ACCESS_TOKEN }}
+          APPLY: ${{ inputs.apply }}
+          LIMIT: ${{ inputs.limit }}
+        run: python src/pinterest_fix_pins.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pin-fix-report
+          path: pin_fix_report.json
+          retention-days: 30

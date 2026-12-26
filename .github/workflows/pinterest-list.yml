@@ -19,3 +19,8 @@ jobs:
         env:
           PINTEREST_ACCESS_TOKEN: ${{ secrets.PINTEREST_ACCESS_TOKEN }}
         run: python src/pinterest_list_pins.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pins-export
+          path: pins_export.json
+          retention-days: 7
