@@ -1,6 +1,6 @@
 {
-  "_comment": "Photos whose main subject is someone else's artwork (murals, graffiti, posters, sculptures, installations) or a brand's trademark. They stay in the portfolio as documentation, but are never sold, linked to print-on-demand shops, put in the sale rotation, or posted by the automated social/video pipelines. Removing a photo from this list re-enables all of that. Ancient works, folk patterns, architecture and works covered by freedom of panorama are not listed. Reviewed visually on 2026-12-24.",
-  "reviewed": "2026-12-24",
+  "_comment": "Photos whose main subject is someone else's artwork (murals, graffiti, posters, sculptures, installations) or a brand's trademark. They stay in the portfolio as documentation, but are never sold, linked to print-on-demand shops, put in the sale rotation, or posted by the automated social/video pipelines. Removing a photo from this list re-enables all of that. Ancient works, folk patterns, architecture and works covered by freedom of panorama are not listed. Reviewed visually on 2026-12-24 and 2026-12-26.",
+  "reviewed": "2026-12-26",
   "photos": [
     {
       "id": "1Duc1Ky98Yt9a3lUCHi7gGt19ou8_uzTA",
@@ -560,6 +560,48 @@
       "kind": "sculpture_or_installation",
       "category": "אנגליה",
       "title": "הצוקים הלבנים של דובר אנגליה"
+    },
+    {
+      "id": "b73a2d9d-3960-4d42-b5c7-a940ad93e187",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "איחוד האמירויות",
+      "title": "פסל טווס בין פרחים"
+    },
+    {
+      "id": "1SfNXSzwHzS0VdC_XxSM5BjEJ5VU8b8kX",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "איחוד האמירויות",
+      "title": "פסל טווס בין פרחים"
+    },
+    {
+      "id": "95037955-578c-449d-914d-de14a5aea4c0",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "איטליה",
+      "title": "אמנות רחוב איטלקית"
+    },
+    {
+      "id": "1dY-uEmCygFx8GbPyM3zp1uwMkyToOL3R",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "איטליה",
+      "title": "אמנות רחוב איטלקית"
+    },
+    {
+      "id": "9ed37655-f38f-416b-8d4a-2a4f410e6e2a",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "ספרד ואנדורה",
+      "title": "פסל הטרול הירוק"
+    },
+    {
+      "id": "1CcCyAcnnUA3-Ab6PmHJk66C5Bvhmpp9j",
+      "tier": "B",
+      "kind": "sculpture_or_installation",
+      "category": "ספרד ואנדורה",
+      "title": "פסל הטרול הירוק"
     }
   ]
 }
