@@ -25,6 +25,21 @@ IG_TOKEN     = os.environ.get("INSTAGRAM_PAGE_TOKEN", "")
 FB_PAGE_ID   = os.environ.get("FACEBOOK_PAGE_ID", "")
 FB_TOKEN     = os.environ.get("FACEBOOK_PAGE_TOKEN", "")
 YT_TOKEN_B64 = os.environ.get("YOUTUBE_TOKEN_JSON", "")
+ADMIN_TOKEN  = os.environ.get("ADMIN_TOKEN", "")
+SITE_URL     = "https://amitphotos.com"
+
+PLATFORMS = ("instagram", "facebook", "youtube")
+
+
+def parse_platforms(value):
+    """Comma-separated platform names -> tuple in canonical order. Empty means all."""
+    names = [n.strip().lower() for n in str(value or "").split(",") if n.strip()]
+    if not names:
+        return PLATFORMS
+    unknown = sorted(set(names) - set(PLATFORMS))
+    if unknown:
+        raise ValueError(f"Unknown platform(s): {', '.join(unknown)}")
+    return tuple(p for p in PLATFORMS if p in names)
 
 TAGS = "#photography #bts #behindthescenes #photographer #photographylife #naturephotography #photooftheday #amitphotos #israeliphotographer"
 
@@ -68,9 +83,34 @@ def save_posted(records):
     )
 
 
+def upload_to_r2(data):
+    """Upload to our own R2 bucket through the admin endpoint; None when unavailable."""
+    if not ADMIN_TOKEN:
+        return None
+    try:
+        r = requests.post(
+            f"{SITE_URL}/api/admin/upload-story",
+            data=data,
+            headers={"X-Admin-Password": ADMIN_TOKEN, "Content-Type": "video/mp4"},
+            timeout=180,
+        )
+        r.raise_for_status()
+        pub = r.json().get("url", "")
+        if pub.startswith("http"):
+            print(f"⬆️  R2: {pub}")
+            return pub
+    except Exception as e:
+        print(f"⚠️  R2 נכשל: {e}")
+    return None
+
+
 def upload_video(video_path):
     data = Path(video_path).read_bytes()
     print(f"📤 {len(data)/1024/1024:.1f} MB")
+
+    own = upload_to_r2(data)
+    if own:
+        return own
 
     for name, url, extra in [
         (
@@ -238,10 +278,19 @@ def main():
     ap.add_argument("--file",    default=None, help="נתיב הסרטון (למשל video/myvideo.mp4)")
     ap.add_argument("--url",     default=None, help="URL ציבורי לסרטון (מ-amitphotos.com)")
     ap.add_argument("--caption", default=None, help="כיתוב מותאם אישית (ברירת מחדל: כיתוב אוטומטי שבועי)")
+    ap.add_argument("--ig-caption", default=None,
+                    help="כיתוב נפרד לאינסטגרם (קישור בכיתוב IG לא לחיץ); ברירת מחדל: --caption")
+    ap.add_argument("--title-he", default=None, help="כותרת בעברית לעמוד הסרטונים באתר")
+    ap.add_argument("--title-en", default=None, help="English title for the site's videos page")
+    ap.add_argument("--platforms", default="",
+                    help="רשימה מופרדת בפסיקים: instagram,facebook,youtube (ריק = כולם)")
     args = ap.parse_args()
 
+    platforms = parse_platforms(args.platforms)
     caption = args.caption or get_default_caption()
+    ig_caption = args.ig_caption or caption
     print(f"📝 כיתוב: {caption[:60]}...")
+    print(f"🎯 פלטפורמות: {', '.join(platforms)}")
 
     if not args.file and not args.url:
         print("❌ יש לספק --file או --url")
@@ -270,14 +319,18 @@ def main():
         "platforms": {},
     }
 
-    ig_id = publish_ig(video_url, caption)
-    results["platforms"]["instagram"] = ig_id
+    ig_id = fb_id = yt_id = None
+    if "instagram" in platforms:
+        ig_id = publish_ig(video_url, ig_caption)
+        results["platforms"]["instagram"] = ig_id
 
-    fb_id = publish_fb(video_url, caption)
-    results["platforms"]["facebook"] = fb_id
+    if "facebook" in platforms:
+        fb_id = publish_fb(video_url, caption)
+        results["platforms"]["facebook"] = fb_id
 
-    yt_id = publish_youtube(video_path)
-    results["platforms"]["youtube"] = yt_id
+    if "youtube" in platforms:
+        yt_id = publish_youtube(video_path)
+        results["platforms"]["youtube"] = yt_id
 
     if tmp_path and tmp_path.exists():
         tmp_path.unlink(missing_ok=True)
@@ -296,16 +349,18 @@ def main():
             "platform":   "youtube" if yt_id else "instagram",
             "type":       "reel",
             "slug":       None,
-            "title_he":   video_name,
-            "title_en":   video_name,
+            "title_he":   args.title_he or video_name,
+            "title_en":   args.title_en or args.title_he or video_name,
             "summary_he": "",
             "summary_en": "",
         })
 
     print(f"\n{'─'*40}\n📊 סיכום:")
-    print(f"  Instagram: {'✅ ' + str(ig_id) if ig_id else '❌ נכשל'}")
-    print(f"  Facebook:  {'✅ ' + str(fb_id) if fb_id else '❌ נכשל'}")
-    print(f"  YouTube:   {'✅ ' + str(yt_id) if yt_id else '❌ נכשל'}")
+    for name, label, pid in (("instagram", "Instagram", ig_id), ("facebook", "Facebook", fb_id), ("youtube", "YouTube", yt_id)):
+        if name not in platforms:
+            print(f"  {label + ':':10} — לא נבחר")
+        else:
+            print(f"  {label + ':':10} {'✅ ' + str(pid) if pid else '❌ נכשל'}")
 
 
 if __name__ == "__main__":
