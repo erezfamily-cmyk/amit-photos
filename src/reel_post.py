@@ -24,6 +24,7 @@ from campaign_urls import build_campaign_url
 from social_caption_quality import compose_caption, generated_body, photo_fallback, require_caption
 from social_optimization import guidance_for_prompt
 from social_content_strategy import angle_instruction_en, angle_instruction_he, editorial_angle
+from third_party_art import is_third_party_art
 import claude_api
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -130,7 +131,7 @@ def load_photos():
         resp = requests.get(f"{SITE_URL}/api/photos", timeout=15)
         resp.raise_for_status()
         valid = [p for p in resp.json()
-                 if p.get("title") and not p["title"].upper().startswith("DSC_")]
+                 if p.get("title") and not p["title"].upper().startswith("DSC_") and not is_third_party_art(p)]
         if valid:
             return valid
     except Exception:
@@ -138,7 +139,7 @@ def load_photos():
     jf = DATA_DIR / "photos.json"
     if jf.exists():
         return [p for p in json.loads(jf.read_text(encoding="utf-8"))
-                if p.get("title") and not p["title"].upper().startswith("DSC_")]
+                if p.get("title") and not p["title"].upper().startswith("DSC_") and not is_third_party_art(p)]
     print("❌ אין מקור תמונות")
     sys.exit(1)
 

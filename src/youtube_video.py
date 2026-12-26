@@ -16,6 +16,7 @@ from pathlib import Path
 from collections import defaultdict
 from sales_mode import sales_open
 from videos_utils import append_video
+from third_party_art import is_third_party_art
 
 GRAPH_API  = "https://graph.facebook.com/v21.0"
 SITE_URL   = "https://amitphotos.com"
@@ -48,7 +49,7 @@ def load_photos():
         r = requests.get(f"{SITE_URL}/api/photos", timeout=15)
         r.raise_for_status()
         valid = [p for p in r.json()
-                 if p.get("title") and not p["title"].upper().startswith("DSC_")]
+                 if p.get("title") and not p["title"].upper().startswith("DSC_") and not is_third_party_art(p)]
         if valid:
             print(f"✅ {len(valid)} תמונות")
             return valid
@@ -57,7 +58,7 @@ def load_photos():
     jf = DATA_DIR / "photos.json"
     if jf.exists():
         return [p for p in json.loads(jf.read_text(encoding="utf-8"))
-                if p.get("title") and not p["title"].upper().startswith("DSC_")]
+                if p.get("title") and not p["title"].upper().startswith("DSC_") and not is_third_party_art(p)]
     return []
 
 def load_state():

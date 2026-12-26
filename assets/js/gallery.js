@@ -126,7 +126,10 @@ function applyPaymentsAvailability(enabled) {
     document.body.dataset.paymentsState = PURCHASES_ENABLED ? 'enabled' : 'disabled';
   }
 }
-function canBuy(photo) { return PURCHASES_ENABLED; }
+// Photos of someone else's artwork or a trademark (flagged by the worker from
+// data/third_party_art.json) are portfolio-only: never sold or linked to shops.
+function isThirdPartyArt(photo) { return !!photo?.third_party_art; }
+function canBuy(photo) { return PURCHASES_ENABLED && !isThirdPartyArt(photo); }
 let allPhotos = [];
 // Experience cards must never use the unverified JSON/demo fallback after a D1/API failure.
 let experiencePublicGalleryVerified = false;
@@ -1372,6 +1375,7 @@ function openLightbox(idx) {
   if (rbEl && rbTrack) {
     let rbProducts = [];
     try { rbProducts = photo.redbubble_products ? JSON.parse(photo.redbubble_products) : []; } catch (_) {}
+    if (isThirdPartyArt(photo)) rbProducts = [];
     if (rbProducts.length) {
       const rbTypeFromUrl = (url) => {
         const m = url.match(/\/i\/([a-z0-9-]+)\//);
@@ -1405,6 +1409,7 @@ function openLightbox(idx) {
   if (zzEl && zzTrack) {
     let zzProducts = [];
     try { zzProducts = photo.zazzle_products ? JSON.parse(photo.zazzle_products) : []; } catch (_) {}
+    if (isThirdPartyArt(photo)) zzProducts = [];
     if (zzProducts.length) {
       const zzIsEn = (localStorage.getItem('lang') || 'he') === 'en';
       const zzAllLabel = zzIsEn ? 'See all →' : 'כל המוצרים ←';
@@ -1524,7 +1529,7 @@ function openLightbox(idx) {
   const lbBuy   = document.getElementById('lb-buy');
   const lbPrint = document.getElementById('lb-print');
   if (lbBuy)   lbBuy.style.display   = canBuy(photo) ? '' : 'none';
-  if (lbPrint) lbPrint.style.display = PURCHASES_ENABLED ? '' : 'none';
+  if (lbPrint) lbPrint.style.display = canBuy(photo) ? '' : 'none';
   const priceHint = document.getElementById('lb-price-hint');
   if (priceHint && canBuy(photo)) {
     const minPrice = getEffectivePrice(photo.id, 'small');
@@ -1899,6 +1904,7 @@ function initCart() {
 }
 
 function addToCart(photo, itemEl) {
+  if (isThirdPartyArt(photo)) return;
   if (cart.find(p => p.id === photo.id)) {
     // כבר בסל — הסר
     cart = cart.filter(p => p.id !== photo.id);
@@ -2103,6 +2109,7 @@ function initBuyModal() {
 function openBuyModal(photo) {
   if (!photo) return;
   if (!PURCHASES_ENABLED) { alert(t('payments.disabled')); return; }
+  if (isThirdPartyArt(photo)) return;
   trackEvent('purchase_intent', photo);
   const modal = document.getElementById('buy-modal');
   modal._photo = photo;

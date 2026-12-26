@@ -8,6 +8,9 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 
+# pinterest_post imports its sibling modules, as it does when it runs as a script.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
 SPEC = importlib.util.spec_from_file_location(
     "pinterest_post", Path(__file__).resolve().parent.parent / "src" / "pinterest_post.py"
 )
