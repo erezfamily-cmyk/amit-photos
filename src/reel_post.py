@@ -25,6 +25,7 @@ from social_caption_quality import compose_caption, generated_body, photo_fallba
 from social_optimization import guidance_for_prompt
 from social_content_strategy import angle_instruction_en, angle_instruction_he, editorial_angle
 from third_party_art import is_third_party_art
+import claude_api
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="replace")
@@ -208,8 +209,8 @@ def generate_reel_caption(category, lang, titles=None):
                 "Do not invent a location, timing, or circumstances. No hashtags or links. "
                 "Write only the text."
             )
-        msg = client.messages.create(
-            model="claude-opus-4-8",
+        msg = claude_api.create(client,
+            model=claude_api.MODEL,
             max_tokens=300,
             system=system_prompt,
             messages=[{"role": "user", "content": prompt}],
@@ -505,8 +506,8 @@ def _smart_motion_prompt(photo_path, photo_meta):
         category = photo_meta.get("category", "")
 
         client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
-        msg = client.messages.create(
-            model="claude-haiku-4-5-20251001",
+        msg = claude_api.create(client,
+            model=claude_api.MODEL_FAST,
             max_tokens=80,
             messages=[{
                 "role": "user",
@@ -524,7 +525,7 @@ def _smart_motion_prompt(photo_path, photo_meta):
                 ]
             }],
         )
-        prompt = msg.content[0].text.strip()
+        prompt = claude_api.text(msg).strip()
         print(f"  💡 פרומפט: {prompt}")
         return prompt
 
@@ -566,8 +567,8 @@ def _smart_crop_9x16(photo_path):
                 b64 = base64.standard_b64encode(buf.getvalue()).decode()
 
                 client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
-                msg = client.messages.create(
-                    model="claude-haiku-4-5-20251001",
+                msg = claude_api.create(client,
+                    model=claude_api.MODEL_FAST,
                     max_tokens=10,
                     messages=[{"role": "user", "content": [
                         {"type": "image",
@@ -576,7 +577,7 @@ def _smart_crop_9x16(photo_path):
                          "text": "Where is the main subject horizontally? Reply with a number 0-100 representing % from left edge (0=far left, 50=center, 100=far right). Number only."}
                     ]}],
                 )
-                raw = msg.content[0].text.strip().split()[0].rstrip('%')
+                raw = claude_api.text(msg).strip().split()[0].rstrip('%')
                 pct = max(10, min(90, int(float(raw))))
                 print(f"  🎯 נושא: {pct}% מהשמאל")
             except Exception:

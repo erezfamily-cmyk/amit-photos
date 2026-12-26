@@ -11,6 +11,7 @@ import base64
 import requests
 import anthropic
 import json
+import claude_api
 
 SITE_URL = "https://amitphotos.com"
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "")
@@ -19,6 +20,7 @@ ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
 ELIGIBLE_CATEGORIES = {
     "ישראל", "איטליה", "אנגליה", "יוון", "וינה", "הולנד", "גרמניה",
     "טנזניה", "מונטנגרו", "סלובקיה", "סן דיאגו", "ספרד ואנדורה", "צכיה", "אבו דאבי",
+    "איחוד האמירויות", "סלובקיה, סלובניה וקרואטיה",
 }
 
 CATEGORY_COUNTRY = {
@@ -27,6 +29,8 @@ CATEGORY_COUNTRY = {
     "גרמניה": "Germany", "טנזניה": "Tanzania", "מונטנגרו": "Montenegro",
     "סלובקיה": "Slovakia", "סן דיאגו": "USA (San Diego)", "ספרד ואנדורה": "Spain / Andorra",
     "צכיה": "Czech Republic", "אבו דאבי": "UAE (Abu Dhabi / Dubai)",
+    "איחוד האמירויות": "UAE (Abu Dhabi / Dubai)",
+    "סלובקיה, סלובניה וקרואטיה": "Slovakia / Slovenia / Croatia",
 }
 
 CATEGORY_KEYWORD = {
@@ -35,6 +39,8 @@ CATEGORY_KEYWORD = {
     "גרמניה": "גרמניה", "טנזניה": "טנזניה", "מונטנגרו": "מונטנגרו",
     "סלובקיה": "סלובקיה", "סן דיאגו": "ארה", "ספרד ואנדורה": "ספרד",
     "צכיה": "צ", "אבו דאבי": "אמירויות",
+    "איחוד האמירויות": "אמירויות",
+    "סלובקיה, סלובניה וקרואטיה": "סלובקיה",
 }
 
 def build_prompt(category):
@@ -98,8 +104,8 @@ def analyze_photo(client, photo):
 
     prompt = build_prompt(photo.get("category", ""))
     try:
-        msg = client.messages.create(
-            model="claude-sonnet-4-6",
+        msg = claude_api.create(client,
+            model=claude_api.MODEL_SONNET,
             max_tokens=200,
             messages=[{
                 "role": "user",
@@ -109,7 +115,7 @@ def analyze_photo(client, photo):
                 ]
             }]
         )
-        text = msg.content[0].text.strip()
+        text = claude_api.text(msg).strip()
         start = text.find('{')
         end   = text.rfind('}') + 1
         result = json.loads(text[start:end])

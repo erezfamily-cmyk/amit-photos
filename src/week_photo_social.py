@@ -11,6 +11,8 @@ import sys
 import anthropic
 import requests
 from third_party_art import is_third_party_art
+import claude_api
+from sales_mode import sales_open
 
 SITE_URL   = "https://amitphotos.com"
 GRAPH_API  = "https://graph.facebook.com/v21.0"
@@ -44,6 +46,7 @@ HASHTAGS_BY_CATEGORY = {
     "צילום מופשט":       "#abstract #abstractphotography #art #fineart #amitphotos",
     "ישראל":             "#israel #israeliphotographer #visitisrael #amitphotos #ישראל",
     "אבו דאבי":          "#abudhabi #uae #travel #travelphotography #amitphotos",
+    "איחוד האמירויות":   "#uae #abudhabi #dubai #travel #travelphotography #amitphotos",
     "איטליה":            "#italy #italia #travel #travelphotography #amitphotos",
     "אנגליה":            "#england #uk #london #travel #travelphotography #amitphotos",
     "גרמניה":            "#germany #deutschland #travel #travelphotography #amitphotos",
@@ -53,6 +56,7 @@ HASHTAGS_BY_CATEGORY = {
     "יוון":              "#greece #hellas #travel #travelphotography #amitphotos",
     "מונטנגרו":          "#montenegro #balkans #travel #travelphotography #amitphotos",
     "סלובקיה":           "#slovakia #europe #travel #travelphotography #amitphotos",
+    "סלובקיה, סלובניה וקרואטיה": "#slovakia #slovenia #croatia #europe #travel #travelphotography #amitphotos",
     'סן דיאגו - ארה"ב':  "#sandiego #california #usa #travel #travelphotography #amitphotos",
     "ספרד ואנדורה":      "#spain #espana #andorra #travel #travelphotography #amitphotos",
     "צכיה":              "#czechrepublic #prague #europe #travel #amitphotos",
@@ -61,6 +65,7 @@ HASHTAGS_BY_CATEGORY = {
 CATEGORY_TO_LOCATION_SEARCH = {
     "ישראל":             "Israel",
     "אבו דאבי":          "Abu Dhabi",
+    "איחוד האמירויות":   "United Arab Emirates",
     "איטליה":            "Italy",
     "אנגליה":            "England",
     "גרמניה":            "Germany",
@@ -70,6 +75,7 @@ CATEGORY_TO_LOCATION_SEARCH = {
     "יוון":              "Greece",
     "מונטנגרו":          "Montenegro",
     "סלובקיה":           "Slovakia",
+    "סלובקיה, סלובניה וקרואטיה": "Slovakia, Slovenia & Croatia",
     'סן דיאגו - ארה"ב':  "San Diego",
     "ספרד ואנדורה":      "Spain",
     "צכיה":              "Czech Republic",
@@ -196,12 +202,12 @@ Rules:
 - Be specific and factual — no metaphors, no emotional language.
 - Output only the post text, no titles or extra explanations."""
 
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=600,
         messages=[{"role": "user", "content": image_content + [{"type": "text", "text": prompt}]}],
     )
-    caption = msg.content[0].text.strip()
+    caption = claude_api.text(msg).strip()
     print(f"✍️  כיתוב נוצר ({len(caption)} תווים)")
     return caption
 
@@ -209,12 +215,12 @@ Rules:
 def translate_caption(caption_he):
     """מתרגם את הכיתוב העברי לאנגלית."""
     client = get_anthropic_client()
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=600,
         messages=[{"role": "user", "content": f"Translate the following Hebrew photo caption to English. Keep the first-person voice, personal tone, and authentic feel. Output only the translated text.\n\n{caption_he}"}],
     )
-    caption_en = msg.content[0].text.strip()
+    caption_en = claude_api.text(msg).strip()
     print(f"🌐 תרגום לאנגלית ({len(caption_en)} chars)")
     return caption_en
 
@@ -357,7 +363,8 @@ def post_to_instagram(photo, caption, image_url, hashtags):
         print("⚠️  חסרים INSTAGRAM_USER_ID / INSTAGRAM_PAGE_TOKEN — מדלג")
         return
 
-    full_caption = f"{caption}\n\n{SHARE_CTA}\n\n🛍️ זמין לרכישה — amitphotos.com (link in bio)\n\n{hashtags}"
+    site_line = "🛍️ זמין לרכישה" if sales_open() else "📷 עוד צילומים באתר"
+    full_caption = f"{caption}\n\n{SHARE_CTA}\n\n{site_line} — amitphotos.com (link in bio)\n\n{hashtags}"
     alt_text = photo.get("description") or photo.get("title") or ""
     location_id = get_location_id(photo.get("category", ""), IG_TOKEN)
 
@@ -420,8 +427,9 @@ def post_to_facebook(photo, caption, image_url, hashtags):
         print("⚠️  חסרים FACEBOOK_PAGE_ID / FACEBOOK_PAGE_TOKEN — מדלג")
         return
 
-    buy_link     = f"{SITE_URL}/photo/{photo['id']}"
-    full_caption = f"{caption}\n\n{SHARE_CTA}\n\n🛍️ לרכישת התמונה: {buy_link}\n\n{hashtags}"
+    photo_link   = f"{SITE_URL}/photo/{photo['id']}"
+    link_label   = "🛍️ לרכישת התמונה" if sales_open() else "📷 לצילום באתר"
+    full_caption = f"{caption}\n\n{SHARE_CTA}\n\n{link_label}: {photo_link}\n\n{hashtags}"
 
     resp = requests.post(f"{GRAPH_API}/{FB_PAGE_ID}/photos", data={
         "url": image_url, "message": full_caption, "access_token": FB_TOKEN,

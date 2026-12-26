@@ -32,6 +32,7 @@ from social_delivery_state import (
     reset_item_delivery,
 )
 from third_party_art import is_third_party_art
+import claude_api
 
 ROOT        = Path(__file__).parent.parent
 SITE_URL    = "https://amitphotos.com"
@@ -134,12 +135,12 @@ Requirements:
 Output only the caption text."""
 
     try:
-        msg = client.messages.create(
-            model="claude-opus-4-8",
+        msg = claude_api.create(client,
+            model=claude_api.MODEL,
             max_tokens=250,
             messages=[{"role": "user", "content": prompt}],
         )
-        return msg.content[0].text.strip()
+        return claude_api.text(msg).strip()
     except Exception as e:
         print(f"⚠️  Claude caption failed ({e}) — using fallback")
         return f"Now available as a {product_name}: \"{title}\". Get yours at the link below."
@@ -370,10 +371,10 @@ Requirements:
 Output only the description text."""
 
     try:
-        msg = client.messages.create(model="claude-opus-4-8", max_tokens=300,
+        msg = claude_api.create(client, model=claude_api.MODEL, max_tokens=300,
                                       messages=[{"role": "user", "content": prompt}])
         fallback = f"\"{title}\" now available as a {product_name}. Available for purchase at {product.get('url', SITE_URL)}"
-        return fit_to_limit(msg.content[0].text.strip(), fallback, 500)
+        return fit_to_limit(claude_api.text(msg).strip(), fallback, 500)
     except Exception as e:
         print(f"⚠️  Claude pin description failed ({e}) — using fallback")
         return f"\"{title}\" now available as a {product_name}. Available for purchase at {product.get('url', SITE_URL)}"

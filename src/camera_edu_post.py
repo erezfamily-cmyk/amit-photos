@@ -24,6 +24,7 @@ from social_delivery_state import (
     reset_item_delivery,
 )
 from third_party_art import is_third_party_art
+import claude_api
 
 # ===== הגדרות =====
 POSTED_FILE = Path(__file__).parent.parent / "data" / "camera_edu_posted.json"
@@ -194,7 +195,7 @@ EDUCATION_PAGES = [
         "url": f"{SITE_URL}/camera/night/",
         "title": "צילום לילה",
         "emoji": "🌙",
-        "best_categories": ["אבו דאבי", "ישראל"],
+        "best_categories": ["איחוד האמירויות", "ישראל"],
         "angle": "צילום לילה — מסלולי אור, ירח, Star Trails וחשיפה ארוכה",
         "hook": "נהרות האור האלה הם לא פוטושופ — הם 15 שניות של תריס פתוח.",
     },
@@ -363,14 +364,14 @@ EXIF התמונה: {exif_line or '(לא זמין)'}
 כתוב רק את הטקסט, ללא כותרות כמו "גרסה 1" וכו'."""
 
     user_content = image_content + [{"type": "text", "text": prompt}]
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=1000,
         system=system_prompt,
         messages=[{"role": "user", "content": user_content}],
     )
 
-    text = msg.content[0].text.strip()
+    text = claude_api.text(msg).strip()
     parts = [p.strip() for p in text.split("---SEP---")]
 
     fb_text        = parts[0] if len(parts) > 0 else text

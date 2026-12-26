@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 import importlib.util
+import sys
 import unittest
 from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))  # the module imports src/claude_api.py
 SPEC = importlib.util.spec_from_file_location(
     "portfolio_visual_curation", ROOT / "src" / "portfolio_visual_curation.py"
 )

@@ -15,6 +15,7 @@ Nothing here prints a token, and draft.json contains only public post text and U
 
 import json
 import os
+from html import escape as html_escape
 import re
 import sys
 import time
@@ -284,13 +285,29 @@ def verify_composition(rule, text, measurement, secondary=()):
 # --------------------------------------------------------------- captions ------------------------------------------------------
 
 
+# Instagram: 5 fixed tags around #amitphotos + up to 3 from the analysis (Muse's review of 90 days, Dec 2026).
+FIXED_TAGS = ["#amitphotos", "#צילום", "#קומפוזיציה", "#טיפיםלצילום", "#photography"]
+
+
+def topic_tags(tags, limit):
+    out = []
+    for tag in tags:
+        tag = hashtag(tag)
+        if tag != "#" and tag not in FIXED_TAGS and tag not in out:
+            out.append(tag)
+    return out[:limit]
+
+
 def build_captions(title, lead, exif_line, learn_url, tags, rule_label):
-    tag_line = " ".join(["#צילום"] + [hashtag(t) for t in tags[:4] if hashtag(t) != "#"])
+    # A light question at the end: comments and saves were near zero on the analysis posts.
+    question = f"❓ {rule_label} — אתם חושבים על זה לפני שאתם לוחצים, או מגלים אחר כך? ספרו בתגובות 👇"
     body = [f"📸 {title}", "", lead]
     if exif_line:
         body += ["", f"📏 {exif_line}"]
-    facebook = "\n".join(body + ["", f"👉 הניתוח המלא: {learn_url}", "", tag_line])
-    instagram = "\n".join(body + ["", f"{rule_label} · ניתוח מלא באתר amitphotos.com", "", tag_line + " #amitphotos #photography"])
+    body += ["", question]
+    facebook = "\n".join(body + ["", f"👉 הניתוח המלא: {learn_url}", "", " ".join(["#צילום", *topic_tags(tags, 2), "#amitphotos"])])
+    # A link in an Instagram caption is not clickable: point to the link in the bio.
+    instagram = "\n".join(body + ["", "👉 הניתוח המלא — בקישור בביו", "", " ".join(FIXED_TAGS + topic_tags(tags, 3))])
     return facebook, instagram
 
 
@@ -339,6 +356,7 @@ def build_approval_email(draft, run_url):
     action = (
         f'<p><b>לאישור:</b> פתח את <a href="{esc(run_url)}">ההרצה ב-GitHub</a> ולחץ Review deployments ← social-approval ← Approve and deploy. '
         "בלי אישור שלך שום דבר לא מתפרסם.</p>"
+        "<p>⏰ הפרסום יוצא ברגע האישור. הזמן הכי טוב לאשר: 19:00–20:30, במיוחד בשישי–ראשון.</p>"
         if ready
         else (
             f'<p style="color:#b00020"><b>הבדיקות מצאו בעיות (מסומנות באדום למטה).</b> אם אתה מסכים לפרסם בכל זאת, פתח את '
@@ -348,16 +366,24 @@ def build_approval_email(draft, run_url):
             else f'<p><b>הפוסט נעצר.</b> אין מה לאשר (חסר ניתוח או תמונה). הפרטים ב<a href="{esc(run_url)}">הרצה</a>.</p>'
         )
     )
+    marks_image = (
+        f'<h3>הסימונים על התמונה</h3><p style="color:#555">כך ייראה שקף הסימונים. בדוק שכל מספר יושב על מה שכתוב לידו.</p>'
+        f'<img src="{esc(draft["marks_url"])}" alt="" style="max-width:100%;border-radius:8px">'
+        if draft.get("marks_url")
+        else ('<p style="color:#555">אין תמונת סימונים (לא נבנתה).</p>' if (draft.get("analysis") or {}).get("annotations") else "")
+    )
     html = f"""<div dir="rtl" style="font-family:Arial,sans-serif;max-width:640px">
 <h2>{esc(draft['title'])}</h2>
 <img src="{esc(draft['image_url'])}" alt="" style="max-width:100%;border-radius:8px">
 {action}
+{marks_image}
 <h3>בדיקות</h3><ul>{problems}</ul>
 <h4>הערות</h4><ul>{notes}</ul>
 <h4>בדיקה שנייה (כל טענה מול התמונה)</h4><ul>{claims}</ul>
 <p style="color:#555">הדף באתר ייווצר רק אחרי האישור, יחד עם הפוסטים.</p>
 <h3>פייסבוק</h3><pre style="white-space:pre-wrap;font-family:inherit">{esc(draft['facebook'])}</pre>
 <h3>אינסטגרם</h3><pre style="white-space:pre-wrap;font-family:inherit">{esc(draft['instagram'])}</pre>
+<p style="color:#555">בפייסבוק ובאינסטגרם הפוסט הוא 3 תמונות (התמונה, הסימונים, כרטיס המצלמה), ושקף הסימונים עולה גם כפין ללוח "{esc(PINTEREST_BOARD)}" בפינטרסט, עם קישור לעמוד הניתוח. אם בניית השקפים נכשלת, עולה תמונה אחת ואין פין.</p>
 <h3>תצוגה מקדימה של עמוד הניתוח</h3>
 <p style="color:#555">העמוד עדיין לא קיים באתר — הוא נוצר רק אחרי האישור. עד אז הכתובת {esc(draft['learn_url'])} מחזירה 404, וזה צפוי.</p>
 {preview}
@@ -365,13 +391,13 @@ def build_approval_email(draft, run_url):
     return subject, html
 
 
-def send_email(subject, html, requests_module=None):
+def send_email(subject, html, requests_module=None, label="approval e-mail"):
     import requests as _requests
 
     http = requests_module or _requests
     key, to = os.environ.get("RESEND_API_KEY", ""), os.environ.get("APPROVAL_EMAIL", "")
     if not key or not to:
-        print("⚠️  RESEND_API_KEY / APPROVAL_EMAIL missing: no approval e-mail was sent")
+        print(f"⚠️  RESEND_API_KEY / APPROVAL_EMAIL missing: no {label} was sent")
         return False
     response = http.post(
         "https://api.resend.com/emails",
@@ -379,7 +405,7 @@ def send_email(subject, html, requests_module=None):
         json={"from": FROM_EMAIL, "to": [to], "subject": subject, "html": html},
         timeout=30,
     )
-    print("approval e-mail:", "sent" if response.ok else f"failed (HTTP {response.status_code})")
+    print(f"{label}:", "sent" if response.ok else f"failed (HTTP {response.status_code})")
     return bool(response.ok)
 
 
@@ -480,6 +506,8 @@ def make_draft(data, camera_json, exif, measurement, verification=None, rule_loc
         "secondary_rules": secondary,
         "image_url": absolute(data.get("thumbnail") or data.get("url", "")),
         "learn_url": learn_url,
+        "exif_line": format_exif_line(exif) or "",
+        "rule_label": rules_label(rule, secondary),
         "facebook": facebook,
         "instagram": instagram,
         "problems": hard,
@@ -529,7 +557,7 @@ def run_revision(analysis, verification, lock_rule=False):
         payload["lock_rule"] = True
         payload["rule_fits"] = True
     try:
-        response = requests.post(f"{SITE_URL}/api/analyses/revise", headers={"X-Admin-Password": token}, json=payload, timeout=120)
+        response = requests.post(f"{SITE_URL}/api/analyses/revise", headers={"X-Admin-Password": token}, json=payload, timeout=300)
     except Exception:
         return {"error": "request failed"}
     if not response.ok:
@@ -549,7 +577,7 @@ def run_second_check(analysis):
     if analysis.get("secondary_rules"):
         payload["secondary_rules"] = analysis["secondary_rules"]
     try:
-        response = requests.post(f"{SITE_URL}/api/analyses/verify", headers={"X-Admin-Password": token}, json=payload, timeout=120)
+        response = requests.post(f"{SITE_URL}/api/analyses/verify", headers={"X-Admin-Password": token}, json=payload, timeout=300)
     except Exception:
         return {"error": "request failed"}
     if not response.ok:
@@ -558,6 +586,116 @@ def run_second_check(analysis):
         return response.json()
     except ValueError:
         return {"error": "invalid JSON"}
+
+
+MARKS_GRID_WIDTH = 1000  # wide enough to read a mark against the grid, small enough for one request
+MARK_MIN_MOVE = 3  # percentage points: a correction smaller than this is noise, the mark stays
+
+
+def marks_grid_image(photo, annotations):
+    """The photo with a 10% grid (labelled in percent) and the numbered marks, for the marks check. No Hebrew on it."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    image = photo.convert("RGB")
+    if image.width > MARKS_GRID_WIDTH:
+        image = image.resize((MARKS_GRID_WIDTH, round(image.height * MARKS_GRID_WIDTH / image.width)), Image.LANCZOS)
+    else:
+        image = image.copy()
+    w, h = image.size
+    draw = ImageDraw.Draw(image, "RGBA")
+    small, big = ImageFont.load_default(size=max(12, w // 60)), ImageFont.load_default(size=max(16, w // 40))
+    for k in range(1, 10):
+        x, y = w * k / 10, h * k / 10
+        draw.line([(x, 0), (x, h)], fill=(0, 255, 255, 110), width=1)
+        draw.line([(0, y), (w, y)], fill=(0, 255, 255, 110), width=1)
+        draw.text((x + 3, 2), str(k * 10), font=small, fill=(0, 255, 255, 255), stroke_width=1, stroke_fill=(0, 0, 0, 255))
+        draw.text((3, y + 2), str(k * 10), font=small, fill=(0, 255, 255, 255), stroke_width=1, stroke_fill=(0, 0, 0, 255))
+    radius = max(12, w // 60)
+    for index, mark in enumerate(annotations, 1):
+        x, y = float(mark["x_pct"]) / 100 * w, float(mark["y_pct"]) / 100 * h
+        draw.ellipse([x - radius, y - radius, x + radius, y + radius], fill=(255, 196, 0, 230), outline=(0, 0, 0, 255), width=2)
+        label = str(index)
+        draw.text((x - draw.textlength(label, font=big) / 2, y - big.size * 0.6), label, font=big, fill=(0, 0, 0, 255))
+    return image
+
+
+def run_marks_check(photo, analysis):
+    """Asks the site to check every mark against the gridded picture. Returns its JSON or {"error": ...}; never raises."""
+    import base64
+    from io import BytesIO
+
+    import requests
+
+    marks = analysis.get("annotations") or []
+    try:
+        buffer = BytesIO()
+        marks_grid_image(photo, marks).save(buffer, "JPEG", quality=85)
+        payload = {"photo_id": analysis.get("photo_id"), "annotations": marks, "grid_image": base64.b64encode(buffer.getvalue()).decode()}
+        response = requests.post(
+            f"{SITE_URL}/api/analyses/check-marks", headers={"X-Admin-Password": os.environ.get("ADMIN_TOKEN", "")}, json=payload, timeout=300
+        )
+    except Exception as error:
+        return {"error": f"request failed ({type(error).__name__})"}
+    if not response.ok:
+        return {"error": f"HTTP {response.status_code} {server_error_text(response)}".strip()}
+    try:
+        return response.json()
+    except ValueError:
+        return {"error": "invalid JSON"}
+
+
+def apply_mark_fixes(annotations, result):
+    """Moves every mark the check found off target to where it says the named thing is.
+
+    Returns (new_annotations, moved): moved = [(number, label, (old_x, old_y), (new_x, new_y), reason)]. A correction under
+    MARK_MIN_MOVE points, or a position outside 0-100, leaves the mark where it is. Labels and anchors never change.
+    """
+    fixed = [dict(a) for a in annotations]
+    moved = []
+    for item in (result or {}).get("marks") or []:
+        if not isinstance(item, dict) or item.get("on_target") is not False:
+            continue
+        try:
+            number, x, y = int(item.get("index")), float(item.get("x_pct")), float(item.get("y_pct"))
+        except (TypeError, ValueError):
+            continue
+        if not 1 <= number <= len(fixed) or not (0 <= x <= 100 and 0 <= y <= 100):
+            continue
+        mark = fixed[number - 1]
+        old = (float(mark["x_pct"]), float(mark["y_pct"]))
+        if max(abs(x - old[0]), abs(y - old[1])) < MARK_MIN_MOVE:
+            continue
+        mark["x_pct"], mark["y_pct"] = round(x, 1), round(y, 1)
+        label = " ".join(str(mark.get("label", "")).split())
+        moved.append((number, label, old, (mark["x_pct"], mark["y_pct"]), str(item.get("reason", ""))))
+    return fixed, moved
+
+
+def check_marks(photo, analysis, check=run_marks_check):
+    """Mark check: one check, the moves it asks for, and one more check of the moved marks. Never loops further.
+
+    Returns (annotations, notes). A failed check keeps the marks and says so; a mark still off after the move is a note
+    for the human (the marks slide is in the approval e-mail), never a block.
+    """
+    marks = [a for a in (analysis.get("annotations") or []) if isinstance(a, dict) and "x_pct" in a and "y_pct" in a]
+    if not marks or photo is None:
+        return analysis.get("annotations") or [], ([] if not marks else ["marks check: no picture to check the marks on"])
+    first = check(photo, {**analysis, "annotations": marks})
+    if not isinstance(first, dict) or first.get("error") or not first.get("marks"):
+        reason = first.get("error") if isinstance(first, dict) else "no answer"
+        return marks, [f"marks check could not run ({reason}): look at the marks image before approving"]
+    fixed, moved = apply_mark_fixes(marks, first)
+    if not moved:
+        return marks, ["marks check: every mark sits on what its label names"]
+    notes = [f"mark {n} ({label}) moved from {old[0]:g},{old[1]:g} to {new[0]:g},{new[1]:g}: {reason}" for n, label, old, new, reason in moved]
+    second = check(photo, {**analysis, "annotations": fixed})
+    if not isinstance(second, dict) or second.get("error") or not second.get("marks"):
+        notes.append("the moved marks could not be checked again: look at the marks image before approving")
+        return fixed, notes
+    for item in second["marks"]:
+        if isinstance(item, dict) and item.get("on_target") is False:
+            notes.append(f"mark {item.get('index')} still looks off after the move ({item.get('reason', '')}): check it on the marks image")
+    return fixed, notes
 
 
 def server_error_text(response):
@@ -603,7 +741,7 @@ def prepare(out_path="draft.json"):
     if not token:
         print("❌ ADMIN_TOKEN missing")
         sys.exit(1)
-    response = requests.post(f"{SITE_URL}/api/analyses/generate", headers={"X-Admin-Password": token}, json=generate_request_body(os.environ), timeout=120)
+    response = requests.post(f"{SITE_URL}/api/analyses/generate", headers={"X-Admin-Password": token}, json=generate_request_body(os.environ), timeout=300)
     if not response.ok:
         print(f"❌ generate failed: HTTP {response.status_code} {server_error_text(response)}")
         sys.exit(1)
@@ -614,8 +752,10 @@ def prepare(out_path="draft.json"):
     exif = load_exif(data.get("photo_id", ""))
     measurement = None
     image_url = absolute(data.get("thumbnail") or data.get("url", ""))
+    image = None
     try:
         image = Image.open(BytesIO(requests.get(image_url, timeout=30).content))
+        image.load()
         measurement = measure_subject(image)
     except Exception:  # a failed measurement is reported, never silently ignored
         measurement = None
@@ -626,7 +766,12 @@ def prepare(out_path="draft.json"):
     rule_locked = split_rules(os.environ.get("RULE"))[0] is not None and bool(os.environ.get("PHOTO_ID"))
     revise = (lambda d, v: run_revision(d, v, lock_rule=True)) if rule_locked else run_revision
     data, verification, revision = review_with_revision(data, run_second_check, revise, rule_locked)
+    # after the repair round, which may have written new marks
+    annotations, marks_notes = check_marks(image, data)
+    data = {**data, "annotations": annotations}
     draft = make_draft(data, camera, exif, measurement, verification, rule_locked)
+    draft["notes"] += marks_notes
+    draft["marks_url"] = marks_preview_url(draft)
     if revision:
         if revision.get("revised"):
             draft["notes"].append("the first draft was revised once after the second check; first-round problems: " + " | ".join(revision["first_problems"]))
@@ -647,41 +792,362 @@ def prepare(out_path="draft.json"):
             handle.write(f"approvable={'true' if draft.get('approvable') else 'false'}\n")
 
 
-def post_to_facebook(image_url, message):
+def facebook_multi_photo(page, token, urls, message):
+    """A Page post holding several photos (uploaded unpublished, then attached), or None when any part fails:
+    the caller then posts the single photo. An unpublished photo left behind is visible to nobody."""
+    import requests
+
+    media = []
+    for url in urls:
+        photo = requests.post(f"{GRAPH_API}/{page}/photos", data={"url": url, "published": "false", "access_token": token}, timeout=60)
+        media_id = safe_json(photo).get("id") if photo.ok else ""
+        if not media_id:
+            print(f"Facebook photo upload failed (HTTP {photo.status_code}): posting a single photo")
+            return None
+        media.append(media_id)
+    data = {"message": message, "access_token": token}
+    data.update({f"attached_media[{i}]": json.dumps({"media_fbid": media_id}) for i, media_id in enumerate(media)})
+    post = requests.post(f"{GRAPH_API}/{page}/feed", data=data, timeout=60)
+    if not post.ok:
+        print(f"Facebook multi-photo post failed (HTTP {post.status_code}): posting a single photo")
+        return None
+    return post
+
+
+def post_to_facebook(image_url, message, extra_slides=()):
     import requests
 
     page, token = os.environ.get("FACEBOOK_PAGE_ID", ""), os.environ.get("FACEBOOK_PAGE_TOKEN", "")
     if not page or not token:
         print("⚠️  Facebook credentials missing: skipped")
         return False
-    response = requests.post(f"{GRAPH_API}/{page}/photos", data={"url": image_url, "message": message, "access_token": token}, timeout=30)
-    print("Facebook:", "published" if response.ok else f"failed (HTTP {response.status_code})")
-    return response.ok
+    response = facebook_multi_photo(page, token, [image_url, *extra_slides], message) if extra_slides else None
+    if response is None:
+        response = requests.post(f"{GRAPH_API}/{page}/photos", data={"url": image_url, "message": message, "access_token": token}, timeout=30)
+    if not response.ok:
+        print(f"Facebook: failed (HTTP {response.status_code})")
+        return ""
+    body = safe_json(response)
+    link = permalink(body.get("post_id") or body.get("id"), "permalink_url", token, "https://www.facebook.com/{}")
+    print("Facebook: published", link)
+    return link
 
 
-def post_to_instagram(image_url, caption):
+PINTEREST_API = "https://api.pinterest.com/v5"
+PINTEREST_BOARD = "ניתוחי צילום"
+PINTEREST_BOARD_DESCRIPTION = f"איך בנויה תמונה: ניתוחי קומפוזיציה של צילומים מאת עמית ארז | {SITE_URL}/learn"
+
+
+def pinterest_board(token):
+    """The id of the analyses board, made once if it is missing."""
+    import requests
+
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    listed = requests.get(f"{PINTEREST_API}/boards", params={"page_size": 250}, headers=headers, timeout=30)
+    listed.raise_for_status()
+    for board in safe_json(listed).get("items", []):
+        if board.get("name") == PINTEREST_BOARD:
+            return board["id"]
+    made = requests.post(f"{PINTEREST_API}/boards", headers=headers, timeout=30,
+                         json={"name": PINTEREST_BOARD, "description": PINTEREST_BOARD_DESCRIPTION, "privacy": "PUBLIC"})
+    made.raise_for_status()
+    return safe_json(made)["id"]
+
+
+def pin_text(draft):
+    """Title (Pinterest takes 100 characters) and description (500) of the analysis pin."""
+    title = " | ".join(part for part in (draft.get("title", ""), draft.get("rule_label", "")) if part)
+    lead = clean_lead((draft.get("analysis") or {}).get("composition_html", ""))
+    description = f"{lead} הניתוח המלא, עם הסימונים ונתוני המצלמה, באתר.".strip()
+    if len(title) > 100:
+        title = title[:99].rstrip() + "…"
+    if len(description) > 500:
+        description = description[:499].rstrip() + "…"
+    return title, description
+
+
+def post_to_pinterest(draft, marks_url):
+    """Pins the slide with the composition marks to the analyses board, linking to the analysis page.
+    Returns the pin's link, or "" (a Pinterest problem never stops the other posts)."""
+    import requests
+    from urllib.parse import urlencode
+
+    token = os.environ.get("PINTEREST_ACCESS_TOKEN", "")
+    if not token:
+        print("⚠️  Pinterest token missing: skipped")
+        return ""
+    photo_id = (draft.get("analysis") or {}).get("photo_id") or draft.get("photo_id", "")
+    page = draft.get("learn_url") or f"{SITE_URL}/learn/{photo_id}"
+    link = page + "?" + urlencode({"utm_source": "pinterest", "utm_medium": "organic_social",
+                                   "utm_campaign": "learn_pins", "utm_content": photo_id})
+    title, description = pin_text(draft)
+    try:
+        board = pinterest_board(token)
+        pin = requests.post(f"{PINTEREST_API}/pins", timeout=60,
+                            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+                            json={"board_id": board, "title": title, "description": description, "link": link,
+                                  "alt_text": title, "media_source": {"source_type": "image_url", "url": marks_url}})
+    except Exception as error:
+        print(f"Pinterest: failed ({type(error).__name__})")
+        return ""
+    if not pin.ok:
+        print(f"Pinterest: failed (HTTP {pin.status_code})")
+        return ""
+    pin_id = safe_json(pin).get("id", "")
+    url = f"https://www.pinterest.com/pin/{pin_id}/" if pin_id else ""
+    print("Pinterest: published", url)
+    return url or True
+
+
+def wait_for_container(creation_id, token):
+    import requests
+
+    for _ in range(10):
+        time.sleep(5)
+        status = requests.get(f"{GRAPH_API}/{creation_id}", params={"fields": "status_code", "access_token": token}, timeout=30).json().get("status_code", "")
+        if status == "FINISHED":
+            return True
+        if status == "ERROR":
+            return False
+    return True
+
+
+def carousel_container(user, token, urls, caption):
+    """A CAROUSEL container id, or "" when any part fails (the caller then posts the single photo)."""
+    import requests
+
+    children = []
+    for url in urls:
+        item = requests.post(f"{GRAPH_API}/{user}/media", data={"image_url": url, "is_carousel_item": "true", "access_token": token}, timeout=30)
+        child = safe_json(item).get("id") if item.ok else None
+        if not child or not wait_for_container(child, token):
+            print(f"Instagram carousel item failed (HTTP {item.status_code}): posting a single photo")
+            return ""
+        children.append(child)
+    container = requests.post(
+        f"{GRAPH_API}/{user}/media",
+        data={"media_type": "CAROUSEL", "children": ",".join(children), "caption": caption, "access_token": token}, timeout=30,
+    )
+    creation_id = safe_json(container).get("id") if container.ok else None
+    if not creation_id or not wait_for_container(creation_id, token):
+        print(f"Instagram carousel container failed (HTTP {container.status_code}): posting a single photo")
+        return ""
+    return creation_id
+
+
+def post_to_instagram(image_url, caption, extra_slides=()):
     import requests
 
     user, token = os.environ.get("INSTAGRAM_USER_ID", ""), os.environ.get("INSTAGRAM_PAGE_TOKEN", "")
     if not user or not token:
         print("⚠️  Instagram credentials missing: skipped")
         return False
-    container = requests.post(f"{GRAPH_API}/{user}/media", data={"image_url": image_url, "caption": caption, "access_token": token}, timeout=30)
-    if not container.ok:
-        print(f"Instagram container failed (HTTP {container.status_code})")
-        return False
-    creation_id = container.json().get("id")
-    for _ in range(10):
-        time.sleep(5)
-        status = requests.get(f"{GRAPH_API}/{creation_id}", params={"fields": "status_code", "access_token": token}, timeout=30).json().get("status_code", "")
-        if status == "FINISHED":
-            break
-        if status == "ERROR":
+    creation_id = carousel_container(user, token, [image_url, *extra_slides], caption) if extra_slides else ""
+    if not creation_id:
+        container = requests.post(f"{GRAPH_API}/{user}/media", data={"image_url": image_url, "caption": caption, "access_token": token}, timeout=30)
+        if not container.ok:
+            print(f"Instagram container failed (HTTP {container.status_code})")
+            return False
+        creation_id = container.json().get("id")
+        if not wait_for_container(creation_id, token):
             print("Instagram container error")
             return False
     publish = requests.post(f"{GRAPH_API}/{user}/media_publish", data={"creation_id": creation_id, "access_token": token}, timeout=30)
-    print("Instagram:", "published" if publish.ok else f"failed (HTTP {publish.status_code})")
-    return publish.ok
+    if not publish.ok:
+        print(f"Instagram: failed (HTTP {publish.status_code})")
+        return ""
+    link = permalink(safe_json(publish).get("id"), "permalink", token, "https://www.instagram.com/")
+    print("Instagram: published", link)
+    return link
+
+
+# ---------------------------------------------------------------- carousel ------------------------------------------------------
+# Instagram experiment (approved 25.12.2026): photo, then the composition marks, then a camera card. Any failure
+# falls back to the single-photo post, so the experiment can never stop a post.
+
+SLIDE_WIDTH = 1080
+FONT_PATHS = ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/freefont/FreeSans.ttf")
+FONT_BOLD_PATHS = ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf")
+
+
+def load_font(size, bold=False):
+    from PIL import ImageFont
+
+    for path in FONT_BOLD_PATHS if bold else FONT_PATHS:
+        if os.path.exists(path):
+            return ImageFont.truetype(path, size, layout_engine=ImageFont.Layout.BASIC)
+    raise RuntimeError("no font with Hebrew glyphs")
+
+
+def visual(text):
+    """Hebrew in visual order for Pillow's basic layout (no RTL shaping there)."""
+    from bidi.algorithm import get_display
+
+    return get_display(text or "")
+
+
+def draw_rtl(draw, right, y, text, font, fill, max_width):
+    """Right-aligned, word-wrapped Hebrew; returns the y below the last line."""
+    words, lines, line = (text or "").split(), [], ""
+    for word in words:
+        trial = f"{line} {word}".strip()
+        if line and draw.textlength(visual(trial), font=font) > max_width:
+            lines.append(line)
+            line = word
+        else:
+            line = trial
+    if line:
+        lines.append(line)
+    height = font.size + max(6, font.size // 3)
+    for item in lines:
+        shown = visual(item)
+        draw.text((right - draw.textlength(shown, font=font), y), shown, font=font, fill=fill)
+        y += height
+    return y
+
+
+def marks_slide(photo, analysis):
+    from PIL import ImageDraw
+
+    image = photo.convert("RGB").copy()
+    w, h = image.size
+    draw = ImageDraw.Draw(image, "RGBA")
+    rules = {analysis.get("composition_rule"), *(analysis.get("secondary_rules") or [])}
+    line = max(2, w // 400)
+    if "rule_of_thirds" in rules:
+        for k in (1, 2):
+            draw.line([(w * k / 3, 0), (w * k / 3, h)], fill=(255, 255, 255, 150), width=line)
+            draw.line([(0, h * k / 3), (w, h * k / 3)], fill=(255, 255, 255, 150), width=line)
+    marks = [a for a in (analysis.get("annotations") or []) if isinstance(a, dict) and "x_pct" in a and "y_pct" in a][:6]
+    radius, font = max(18, w // 40), load_font(max(18, w // 45), bold=True)
+    legend_font = load_font(max(16, w // 50))
+    for index, mark in enumerate(marks, 1):
+        x, y = float(mark["x_pct"]) / 100 * w, float(mark["y_pct"]) / 100 * h
+        draw.ellipse([x - radius, y - radius, x + radius, y + radius], fill=(255, 196, 0, 235), outline=(0, 0, 0, 255), width=line)
+        label = str(index)
+        draw.text((x - draw.textlength(label, font=font) / 2, y - font.size * 0.6), label, font=font, fill=(0, 0, 0, 255))
+    if marks:
+        row = legend_font.size + 12
+        top = h - row * len(marks) - 24
+        draw.rectangle([0, top, w, h], fill=(0, 0, 0, 170))
+        y = top + 12
+        for index, mark in enumerate(marks, 1):
+            text = f"{index}. " + " · ".join(part.strip() for part in str(mark.get("label", "")).splitlines() if part.strip())
+            draw_rtl(draw, w - 24, y, text, legend_font, (255, 255, 255, 255), w - 48)
+            y += row
+    return image
+
+
+def camera_slide(size, draft):
+    from PIL import Image, ImageDraw
+
+    w, h = size
+    image = Image.new("RGB", size, (18, 18, 18))
+    draw = ImageDraw.Draw(image)
+    margin, right = w // 12, w - w // 12
+    y = h // 6
+    y = draw_rtl(draw, right, y, draft.get("title", ""), load_font(max(28, w // 16), bold=True), (255, 255, 255), w - 2 * margin)
+    y = draw_rtl(draw, right, y + h // 30, draft.get("rule_label", ""), load_font(max(22, w // 24)), (255, 196, 0), w - 2 * margin)
+    parts = [p.strip() for p in (draft.get("exif_line") or "").split("·") if p.strip()]
+    body = load_font(max(22, w // 20))
+    y += h // 20
+    for pair in (parts[:2], parts[2:4]):
+        if pair:
+            text = "   ·   ".join(pair)
+            draw.text((right - draw.textlength(text, font=body), y), text, font=body, fill=(230, 230, 230))
+            y += body.size + body.size // 2
+    footer = load_font(max(20, w // 28))
+    draw_rtl(draw, right, max(y + h // 20, h - h // 8), "הניתוח המלא — בקישור בביו", footer, (200, 200, 200), w - 2 * margin)
+    return image
+
+
+def upload_slide(photo_id, number, image):
+    import requests
+    from io import BytesIO
+
+    buffer = BytesIO()
+    image.save(buffer, "JPEG", quality=88)
+    response = requests.post(
+        f"{SITE_URL}/api/admin/learn-slide", params={"photo": photo_id, "n": number}, data=buffer.getvalue(),
+        headers={"X-Admin-Password": os.environ.get("ADMIN_TOKEN", ""), "Content-Type": "image/jpeg"}, timeout=60,
+    )
+    return safe_json(response).get("url", "") if response.ok else ""
+
+
+def slide_photo(draft):
+    import requests
+    from io import BytesIO
+    from PIL import Image
+
+    photo = Image.open(BytesIO(requests.get(draft["image_url"], timeout=30).content)).convert("RGB")
+    if photo.width < SLIDE_WIDTH:  # Instagram shows 1080 px wide; the slides follow the photo's shape
+        photo = photo.resize((SLIDE_WIDTH, round(photo.height * SLIDE_WIDTH / photo.width)), Image.LANCZOS)
+    return photo
+
+
+def marks_preview_url(draft):
+    """The marks slide as it will be posted, for the approval e-mail (the same file publish overwrites), or ""."""
+    try:
+        photo_id = (draft.get("analysis") or {}).get("photo_id") or draft.get("photo_id", "")
+        if not (draft.get("analysis") or {}).get("annotations"):
+            return ""
+        return upload_slide(photo_id, 2, marks_slide(slide_photo(draft), draft.get("analysis") or {}))
+    except Exception as error:  # the e-mail then says there is no marks image
+        print(f"marks preview: skipped ({type(error).__name__})")
+        return ""
+
+
+def build_carousel(draft):
+    """URLs of the extra slides, or [] (then the post is a single photo)."""
+    try:
+        photo = slide_photo(draft)
+        photo_id = (draft.get("analysis") or {}).get("photo_id") or draft.get("photo_id", "")
+        slides = [marks_slide(photo, draft.get("analysis") or {}), camera_slide(photo.size, draft)]
+        urls = [upload_slide(photo_id, n, slide) for n, slide in enumerate(slides, 2)]
+    except Exception as error:  # the experiment must never stop the post
+        print(f"carousel: skipped ({type(error).__name__})")
+        return []
+    if not all(urls):
+        print("carousel: skipped (a slide could not be uploaded)")
+        return []
+    print("carousel: 3 slides")
+    return urls
+
+
+def safe_json(response):
+    try:
+        body = response.json()
+    except Exception:
+        return {}
+    return body if isinstance(body, dict) else {}
+
+
+def permalink(object_id, field, token, fallback):
+    """The public link of a post just published. A post that went up is never reported as failed because its link
+    could not be read: the fallback (built from the id when the pattern has {}) is returned instead."""
+    import requests
+
+    default = fallback.format(object_id) if object_id and "{}" in fallback else fallback.replace("{}", "")
+    if not object_id:
+        return default
+    try:
+        response = requests.get(f"{GRAPH_API}/{object_id}", params={"fields": field, "access_token": token}, timeout=30)
+        url = safe_json(response).get(field, "") if response.ok else ""
+    except Exception:
+        url = ""
+    return url if isinstance(url, str) and url.startswith("https://") else default
+
+
+def build_published_email(draft, links):
+    title = html_escape(draft.get("title", ""))
+    def row(name, url):
+        if isinstance(url, str) and url.startswith("https://"):
+            return f'<li>{name}: <a href="{html_escape(url)}">{html_escape(url)}</a></li>'
+        return f"<li>{name}: {'פורסם' if url else 'לא פורסם'}</li>"
+
+    rows = "".join(row(name, url) for name, url in links)
+    subject = f"פורסם: {draft.get('title', '')}"
+    return subject, f'<div dir="rtl" style="font-family:Arial,sans-serif"><h2>{title}</h2><p>הניתוח פורסם. הקישורים:</p><ul>{rows}</ul></div>'
 
 
 def save_analysis(analysis):
@@ -711,8 +1177,18 @@ def publish(draft_path="draft.json"):
     if not save_analysis(draft.get("analysis")):
         print("❌ the approved analysis could not be saved: nothing is posted")
         sys.exit(1)
-    facebook = post_to_facebook(draft["image_url"], draft["facebook"])
-    instagram = post_to_instagram(draft["image_url"], draft["instagram"])
+    slides = build_carousel(draft) if os.environ.get("LEARN_CAROUSEL", "1") == "1" else []
+    facebook = post_to_facebook(draft["image_url"], draft["facebook"], slides) if slides else post_to_facebook(draft["image_url"], draft["facebook"])
+    instagram = post_to_instagram(draft["image_url"], draft["instagram"], slides) if slides else post_to_instagram(draft["image_url"], draft["instagram"])
+    page = draft.get("page_url") or f"{SITE_URL}/learn/{(draft.get('analysis') or {}).get('photo_id', '')}"
+    links = [("עמוד הניתוח", page), ("פייסבוק", facebook), ("אינסטגרם", instagram)]
+    if slides and os.environ.get("LEARN_PINTEREST", "1") == "1":
+        links.append(("פינטרסט", post_to_pinterest(draft, slides[0])))
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as handle:
+            handle.write(f"### {draft['title']}\n" + "".join(f"- {name}: {url if isinstance(url, str) and url else ('פורסם' if url else 'לא פורסם')}\n" for name, url in links))
+    send_email(*build_published_email(draft, links), label="published e-mail")
     if not (facebook or instagram):
         sys.exit(1)
 

@@ -22,6 +22,7 @@ from typing import Any
 
 import requests
 from PIL import Image
+import claude_api
 
 ROOT = Path(__file__).resolve().parents[1]
 PHOTOS_FILE = ROOT / "data" / "photos.json"
@@ -29,7 +30,7 @@ FLOWER_SCORES_FILE = ROOT / "data" / "flower-curation-scores.json"
 OUT_FILE = ROOT / "data" / "portfolio-curation-scores.json"
 
 ANTHROPIC_API = "https://api.anthropic.com/v1/messages"
-ANTHROPIC_MODEL = "claude-haiku-4-5-20251001"
+ANTHROPIC_MODEL = claude_api.MODEL_FAST
 SITE_BASE = "https://amitphotos.com"
 DRIVE_API = "https://www.googleapis.com/drive/v3"
 
@@ -62,11 +63,11 @@ GALLERY_REVIEW_ORDER = [
     "פורטרטים",
     "גאורגיה",
     "איטליה",
-    "סלובקיה",
+    "סלובקיה, סלובניה וקרואטיה",
     "ספרד ואנדורה",
     "בולגריה",
     "הולנד",
-    "אבו דאבי",
+    "איחוד האמירויות",
     "גרמניה",
     "אנגליה",
     "יוון",
@@ -298,10 +299,9 @@ Sharpness should judge intentional focus versus unwanted blur. Composition shoul
         "anthropic-version": "2023-06-01",
         "content-type": "application/json",
     }
-    body = {
+    body = claude_api.request_body(**{
         "model": ANTHROPIC_MODEL,
         "max_tokens": 280,
-        "temperature": 0,
         "messages": [{
             "role": "user",
             "content": [
@@ -309,7 +309,7 @@ Sharpness should judge intentional focus versus unwanted blur. Composition shoul
                 {"type": "text", "text": prompt},
             ],
         }],
-    }
+    })
 
     last_error = None
     for attempt in range(3):
@@ -319,7 +319,7 @@ Sharpness should judge intentional focus versus unwanted blur. Composition shoul
                 time.sleep(4 * (attempt + 1))
                 continue
             res.raise_for_status()
-            payload = parse_json_text(res.json()["content"][0]["text"])
+            payload = parse_json_text(claude_api.text(res.json()))
             return {
                 "sharpness": clamp_score(payload.get("sharpness")),
                 "composition": clamp_score(payload.get("composition")),

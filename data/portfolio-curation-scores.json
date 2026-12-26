@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T14:48:24.368265+00:00",
+  "generated_at": "2026-12-25T19:08:06.270993+00:00",
   "version": "portfolio-v1",
   "scope": "all_galleries",
   "policy": {
@@ -11,7 +11,7 @@
     "visual_components_require_actual_vision_review": true
   },
   "method": {
-    "model": "claude-haiku-4-5-20251001",
+    "model": "claude-haiku-5-5",
     "visual_formula": "25% sharpness + 20% composition + 15% light/color + 15% resolution + 10% uniqueness + 10% category fit + 5% metadata",
     "technical_formula": "55% resolution + 30% uniqueness + 15% metadata",
     "low_resolution_review_threshold": {
@@ -8186,41 +8186,6 @@
       "owner_review_required": false,
       "recommended_action": "KEEP_CANDIDATE",
       "visual_reviewed_at": "2026-11-14T14:07:45.119082+00:00"
-    },
-    {
-      "photo_id": "1-YTdelBgyCaKynpa0axlZjbCAnVoSHP1",
-      "title": "DSC_4981",
-      "category": "ישראל",
-      "filename": "DSC_4981.jpg",
-      "thumbnail": "https://drive.google.com/thumbnail?id=1-YTdelBgyCaKynpa0axlZjbCAnVoSHP1&sz=w600",
-      "width": 8256,
-      "height": 5504,
-      "score": 84,
-      "score_kind": "visual_complete",
-      "confidence": "high",
-      "technical_score": 94,
-      "components": {
-        "sharpness": 88,
-        "composition": 82,
-        "light_color": 90,
-        "resolution": 100,
-        "uniqueness": 100,
-        "category_fit": 45,
-        "metadata": 60
-      },
-      "flags": [
-        "missing_description"
-      ],
-      "visual_flags": [
-        "category_mismatch",
-        "minor_dust_on_bucket",
-        "slight_haze_in_mountains"
-      ],
-      "visual_note": "Well-executed industrial equipment photograph with excellent lighting and color, but categorized as Israel with no visible contextual indicators supporting that location.",
-      "material_problem": false,
-      "owner_review_required": true,
-      "recommended_action": "OWNER_REVIEW",
-      "visual_reviewed_at": "2026-11-14T14:05:51.234962+00:00"
     },
     {
       "photo_id": "1MQ7BrJCgaDZ2aQpdk9qxy2pnBaadvNq-",
@@ -17870,7 +17835,7 @@
     },
     {
       "photo_id": "1w1p6SNGzdI68LLsc9pIWQ7XL0vJvNsPL",
-      "title": "אמנות רחוב עם דבורים",
+      "title": "דבורים על יד כחולה",
       "category": "אנגליה",
       "filename": "DSC_8032 copy.jpg",
       "thumbnail": "/photos/thumb/1w1p6SNGzdI68LLsc9pIWQ7XL0vJvNsPL.webp",
@@ -17967,7 +17932,7 @@
     },
     {
       "photo_id": "1uGgnITeoQdRlUd4QXM1Qrzlc_CyQdb4j",
-      "title": "שלט רחוב בלונדון",
+      "title": "בייסווטר רוד בין העלים",
       "category": "אנגליה",
       "filename": "DSC_8161.jpg",
       "thumbnail": "/photos/thumb/1uGgnITeoQdRlUd4QXM1Qrzlc_CyQdb4j.webp",
@@ -18263,7 +18228,7 @@
     },
     {
       "photo_id": "1pCcQm4UOVgTSJ4mlbTYEomdEo6yCdQGU",
-      "title": "רחובות לונדון הכחולים",
+      "title": "רחוב ד'ארבליי על קיר טורקיז",
       "category": "אנגליה",
       "filename": "DSC_8404 copy.jpg",
       "thumbnail": "/photos/thumb/1pCcQm4UOVgTSJ4mlbTYEomdEo6yCdQGU.webp",
@@ -18565,7 +18530,7 @@
     },
     {
       "photo_id": "1mRpdsYRmUdaacH1FTUpcTAA8h7BOgkXv",
-      "title": "גשר אבן בקוטסוולדס אנגליה",
+      "title": "דיוקן בגווני נחושת על קיר",
       "category": "אנגליה",
       "filename": "DSC_8733 copy.jpg",
       "thumbnail": "/photos/thumb/1mRpdsYRmUdaacH1FTUpcTAA8h7BOgkXv.webp",
@@ -18634,7 +18599,7 @@
     },
     {
       "photo_id": "13nIqNH9-ga_b7fToQsoMw1lWU9hFP5h0",
-      "title": "אמנות קיר באנגליה",
+      "title": "גברת בשמלת תכלת מעל החלון",
       "category": "אנגליה",
       "filename": "DSC_8759 copy.jpg",
       "thumbnail": "/photos/thumb/13nIqNH9-ga_b7fToQsoMw1lWU9hFP5h0.webp",
@@ -18868,7 +18833,7 @@
     },
     {
       "photo_id": "1Duc1Ky98Yt9a3lUCHi7gGt19ou8_uzTA",
-      "title": "אמנות רחוב בלונדון",
+      "title": "ציפור בקווים שחורים על לבנים",
       "category": "אנגליה",
       "filename": "DSC_9006 copy.jpg",
       "thumbnail": "/photos/thumb/1Duc1Ky98Yt9a3lUCHi7gGt19ou8_uzTA.webp",
@@ -18938,7 +18903,7 @@
     },
     {
       "photo_id": "1fexmAkIm46K61b-PITUQuFLCVG8q0Uu1",
-      "title": "אוניברסיטת קיימברידג' ונהר הקאם",
+      "title": "עובר ליד ציור הפטריות",
       "category": "אנגליה",
       "filename": "DSC_9093 copy.jpg",
       "thumbnail": "/photos/thumb/1fexmAkIm46K61b-PITUQuFLCVG8q0Uu1.webp",
@@ -45686,10 +45651,10 @@
     }
   ],
   "summary": {
-    "total": 1383,
-    "visual_complete": 1383,
+    "total": 1382,
+    "visual_complete": 1382,
     "pending_visual": 0,
-    "owner_review_required": 592,
+    "owner_review_required": 591,
     "auto_clear_above_85": 791,
     "critical_low_resolution": 0,
     "current_gallery": null,
@@ -45711,10 +45676,10 @@
         "completed": true
       },
       "ישראל": {
-        "total": 160,
-        "visual_complete": 160,
+        "total": 159,
+        "visual_complete": 159,
         "pending_visual": 0,
-        "owner_review_required": 67,
+        "owner_review_required": 66,
         "completed": true
       },
       "צילום מופשט": {
@@ -45766,13 +45731,6 @@
         "owner_review_required": 30,
         "completed": true
       },
-      "סלובקיה": {
-        "total": 76,
-        "visual_complete": 76,
-        "pending_visual": 0,
-        "owner_review_required": 32,
-        "completed": true
-      },
       "ספרד ואנדורה": {
         "total": 60,
         "visual_complete": 60,
@@ -45792,13 +45750,6 @@
         "visual_complete": 57,
         "pending_visual": 0,
         "owner_review_required": 40,
-        "completed": true
-      },
-      "אבו דאבי": {
-        "total": 52,
-        "visual_complete": 52,
-        "pending_visual": 0,
-        "owner_review_required": 22,
         "completed": true
       },
       "גרמניה": {
@@ -45883,6 +45834,20 @@
         "visual_complete": 13,
         "pending_visual": 0,
         "owner_review_required": 0,
+        "completed": true
+      },
+      "אבו דאבי": {
+        "total": 52,
+        "visual_complete": 52,
+        "pending_visual": 0,
+        "owner_review_required": 22,
+        "completed": true
+      },
+      "סלובקיה": {
+        "total": 76,
+        "visual_complete": 76,
+        "pending_visual": 0,
+        "owner_review_required": 32,
         "completed": true
       }
     }

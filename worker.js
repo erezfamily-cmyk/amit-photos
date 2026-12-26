@@ -6,6 +6,9 @@ import THIRD_PARTY_ART from './data/third_party_art.json' with { type: 'json' };
 const THIRD_PARTY_ART_IDS = new Set(THIRD_PARTY_ART.photos.map(p => String(p.id)));
 const isThirdPartyArt = id => THIRD_PARTY_ART_IDS.has(String(id));
 export { isThirdPartyArt };
+// SQL condition for the queries that pick photos to pin. It is in SQL so that listed photos never
+// use up a round's LIMIT. The ids come from the repo file, not from users.
+const NOT_THIRD_PARTY_ART_SQL = `id NOT IN (${[...THIRD_PARTY_ART_IDS].map(id => `'${id.replace(/'/g, "''")}'`).join(',')})`;
 // Cloudflare Worker — amit-photos
 // מטפל בנתיבי API ומגיש static assets
 
@@ -70,6 +73,8 @@ export {
   handlePrintOrderComplete,
   handlePrintWebhook,
   handleDownload,
+  handlePrintUploadCrop,
+  servePhoto,
 };
 
 const SEC_HEADERS = {
@@ -1743,10 +1748,12 @@ const HE_TO_EN_CATEGORY = {
   'טנזניה': 'Tanzania Photography',
   'מונטנגרו': 'Montenegro Photography',
   'סלובקיה': 'Slovakia Photography',
+  'סלובקיה, סלובניה וקרואטיה': 'Slovakia, Slovenia & Croatia Photography',
   'סן דיאגו - ארה"ב': 'San Diego Photography',
   'ספרד ואנדורה': 'Spain & Andorra Photography',
   'צכיה': 'Czech Republic Photography',
   'אבו דאבי': 'Abu Dhabi Photography',
+  'איחוד האמירויות': 'UAE Photography',
   'בולגריה': 'Bulgaria Photography',
   'שחור-לבן': 'Black & White Photography',
   'הונגריה': 'Hungary Photography',
@@ -1763,7 +1770,7 @@ Hebrew title: "${title}"
 Category: "${HE_TO_EN_CATEGORY[category] || category}"
 ${description ? `Description hint (Hebrew): "${description}"` : ''}
 Return ONLY the English title, nothing else.`;
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'x-api-key': env.ANTHROPIC_API_KEY,
@@ -1826,7 +1833,7 @@ ${photo.description ? `Description (Hebrew): "${photo.description}"` : ''}
 
 Return ONLY valid JSON, no markdown, in this exact shape:
 {"title":"4-8 word English title","mainTag":"one word/phrase","tags":["tag1","tag2","tag3","tag4","tag5"],"description":"1-2 sentence English description for a print listing"}`;
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'x-api-key': env.ANTHROPIC_API_KEY,
@@ -2012,7 +2019,7 @@ async function findOrCreateBoardEn(categoryName, env, token) {
 async function generateHebrewTitle(imageUrl, category, env) {
   if (!env.ANTHROPIC_API_KEY) return null;
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'x-api-key': env.ANTHROPIC_API_KEY,
@@ -2053,7 +2060,7 @@ async function handleGenerateAlt(request, env) {
   const results = [];
   for (const { id, url, category } of urls) {
     try {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
+      const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
           'x-api-key': env.ANTHROPIC_API_KEY,
@@ -2104,7 +2111,7 @@ async function handleFillTitles(request, env) {
   for (const photo of toFill) {
     try {
       const imageUrl = `${origin}/photos/${photo.r2_key}`;
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
+      const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
           'x-api-key': env.ANTHROPIC_API_KEY,
@@ -2469,7 +2476,15 @@ async function handlePrintOrderComplete(request, env) {
   const photo = await env.DB.prepare('SELECT url FROM photos WHERE id=?').bind(photoId).first();
   if (!photo) return jsonRes({ error: 'תמונה לא נמצאה' }, 404, request);
   const originalUrl = photo.url.startsWith('http') ? photo.url : `${origin}${photo.url}`;
-  const photoUrl = address.cropUrl || originalUrl;
+  // cropUrl מגיע מהלקוח — מקבלים רק חיתוך שהאתר עצמו שמר
+  let cropUrl = null;
+  if (typeof address.cropUrl === 'string') {
+    try {
+      const u = new URL(address.cropUrl);
+      if (u.origin === origin && CROP_URL_RE.test(u.pathname) && !u.search && !u.hash) cropUrl = u.href;
+    } catch (_) {}
+  }
+  const photoUrl = cropUrl || originalUrl;
 
   // Resolve product entry
   const typeEntry = Object.values(PRINT_CATALOG).find(t => t.sizes.some(s => s.sku === sku));
@@ -3220,6 +3235,32 @@ async function getRelatedPhotos(env, category, photoId) {
   return others.slice(0, 6);
 }
 
+// ===== DUPLICATE ALIASES =====
+// 25.12.2026: ~900 תמונות נכנסו פעמיים (העלאה ידנית + סנכרון Drive). העותק העודף מוסתר
+// (published=0) ו-duplicate_of מצביע על העותק שנשאר, כדי שפינים, פוסטים ודפים מאונדקסים
+// שמקשרים למזהה הישן יגיעו לתמונה במקום לדף ריק. מחזיר null אם אין כינוי או שהיעד לא מפורסם.
+async function photoAliasTarget(env, photoId) {
+  if (!photoId) return null;
+  try {
+    const row = await env.DB.prepare(
+      `SELECT t.id FROM photos d JOIN photos t ON t.id = d.duplicate_of AND t.published = 1
+       WHERE d.id = ? AND d.published = 0 AND d.duplicate_of IS NOT NULL AND d.duplicate_of != d.id`
+    ).bind(photoId).first();
+    return row?.id || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function handlePhotoAlias(request, env) {
+  const id = new URL(request.url).searchParams.get('id') || '';
+  const target = await photoAliasTarget(env, id);
+  return new Response(JSON.stringify({ id: target }), {
+    status: 200,
+    headers: { ...corsHeaders(request), 'Cache-Control': 'public, max-age=3600' },
+  });
+}
+
 // ===== SERVE PHOTO FROM R2 =====
 async function servePhotoPage(photoId, env) {
   // נסה לשלוף תמונה מ-D1
@@ -3230,6 +3271,12 @@ async function servePhotoPage(photoId, env) {
     ).bind(photoId).first();
     if (row) photo = row;
   } catch (_) {}
+
+  // עותק כפול שהוסתר: הפניה קבועה לעותק שנשאר (לפני photos.json, שעדיין מכיל את עותק ה-Drive)
+  if (!photo) {
+    const target = await photoAliasTarget(env, photoId);
+    if (target) return Response.redirect(`https://amitphotos.com/photo/${encodeURIComponent(target)}`, 301);
+  }
 
   // אם לא נמצא ב-D1 (או חסום) — שלוף מ-photos.json, חוץ מתמונות חסומות
   if (!photo && !BLOCKED_PHOTO_IDS.has(photoId)) {
@@ -3249,13 +3296,26 @@ async function servePhotoPage(photoId, env) {
   }
 
   const title    = photo?.title       || 'עמית ארז | צילום אמנותי';
-  const desc     = photo?.description || 'תמונות אמנותיות דיגיטליות לרכישה — טבע, פורטרט, נופי ישראל ועוד.';
+  // While sales are closed nothing here may present the photo as a product for sale. Metadata follows
+  // PAYMENTS_ENABLED; the visible button follows assets/css/sales-mode.css?v=810c59f4, like the rest of the site.
+  // Someone else's artwork or a trademark is shown as documentation: never for sale, no shop links.
+  const thirdPartyArt = isThirdPartyArt(photoId);
+  const salesOpen = paymentsEnabled(env) && !thirdPartyArt;
+  const desc    = photo?.description || (salesOpen
+    ? 'תמונות אמנותיות דיגיטליות לרכישה — טבע, פורטרט, נופי ישראל ועוד.'
+    : 'צילום אמנותי של עמית ארז — טבע, פורטרט, נופי ישראל ועוד.');
   const category = photo?.category    || '';
   const rawUrl   = photo?.url || photo?.thumbnail || '';
   const imageUrl = rawUrl.startsWith('/') ? `https://amitphotos.com${rawUrl}` : rawUrl || 'https://amitphotos.com/assets/images/og-default.jpg';
   const pageUrl  = `https://amitphotos.com/photo/${photoId}`;
-  // Someone else's artwork or a trademark: shown as documentation, with no buy or shop links.
-  const thirdPartyArt = isThirdPartyArt(photoId);
+  // title/desc/category מגיעים מ-DB (admin/Drive-pipeline) — לא קלט ציבורי ישיר, אבל כמו בכל
+  // דף אחר שמציג שדות תמונה (handleCategoryPage, handleNlIssue) חייבים escXml() לפני הכנסה ל-HTML
+  const safeTitle = escXml(title);
+  const safeDesc = escXml(desc);
+  const safeCategory = escXml(category);
+  const safeImageUrl = escXml(imageUrl);
+  const safePageUrl = escXml(pageUrl);
+  const safePhotoId = escXml(photoId);
 
   const schema = JSON.stringify({
     "@context": "https://schema.org",
@@ -3265,12 +3325,12 @@ async function servePhotoPage(photoId, env) {
     "contentUrl": imageUrl,
     "url": pageUrl,
     "license": "https://amitphotos.com/privacy/",
-    ...(thirdPartyArt ? {} : { "acquireLicensePage": `https://amitphotos.com/?photo=${photoId}` }),
+    ...(salesOpen ? { "acquireLicensePage": `https://amitphotos.com/?photo=${photoId}` } : {}),
     "creditText": "עמית ארז",
     "copyrightNotice": "© עמית ארז. כל הזכויות שמורות.",
     "creator": { "@type": "Person", "name": "עמית ארז", "url": "https://amitphotos.com" },
     ...(category ? { "about": category } : {}),
-  });
+  }).replace(/</g, '\\u003c'); // מונע פריצה מ-<script> אם title/description מכילים "</script>"
 
   // photo_view לעמוד עצמאי (servePhotoPage אין לו gallery.js/openLightbox בכלל) —
   // בלי זה, כניסה ישירה מחיפוש/סושיאל לעולם לא נספרת במשפך, רק כניסה דרך הגלריה ב-SPA.
@@ -3281,31 +3341,31 @@ async function servePhotoPage(photoId, env) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${title} | Amit Erez Photography</title>
-  <meta name="description" content="${desc}" />
+  <title>${safeTitle} | Amit Erez Photography</title>
+  <meta name="description" content="${safeDesc}" />
   <meta property="og:site_name" content="Amit Erez Photography" />
-  <meta property="og:title" content="${title} | Amit Erez Photography" />
-  <meta property="og:description" content="${thirdPartyArt ? 'From the travel photography portfolio of Amit Erez.' : 'Fine art digital photography print — instant download after purchase. Nature, macro & Israel landscapes by Amit Erez.'}" />
-  <meta property="og:type" content="${thirdPartyArt ? 'article' : 'og:product'}" />
-  <meta property="og:url" content="${pageUrl}" />
-  <meta property="og:image" content="${imageUrl}" />
+  <meta property="og:title" content="${safeTitle} | Amit Erez Photography" />
+  <meta property="og:description" content="${salesOpen ? 'Fine art digital photography print — instant download after purchase. Nature, macro & Israel landscapes by Amit Erez.' : safeDesc}" />
+  <meta property="og:type" content="${salesOpen ? 'og:product' : 'website'}" />
+  <meta property="og:url" content="${safePageUrl}" />
+  <meta property="og:image" content="${safeImageUrl}" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="${title}" />
+  <meta property="og:image:alt" content="${safeTitle}" />
   <meta property="og:locale" content="en_US" />
-  ${thirdPartyArt ? '' : `<meta property="product:price:amount" content="5.00" />
+  ${salesOpen ? `<meta property="product:price:amount" content="5.00" />
   <meta property="product:price:currency" content="USD" />
   <meta property="product:availability" content="in stock" />
-  <meta property="product:retailer_item_id" content="${photoId}" />
-  <meta property="product:brand" content="Amit Erez Photography" />`}
+  <meta property="product:retailer_item_id" content="${safePhotoId}" />
+  <meta property="product:brand" content="Amit Erez Photography" />` : ''}
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@amite" />
-  <meta name="twitter:title" content="${title} | Amit Erez Photography" />
-  <meta name="twitter:description" content="${desc}" />
-  <meta name="twitter:image" content="${imageUrl}" />
-  <meta name="twitter:image:alt" content="${title}" />
+  <meta name="twitter:title" content="${safeTitle} | Amit Erez Photography" />
+  <meta name="twitter:description" content="${safeDesc}" />
+  <meta name="twitter:image" content="${safeImageUrl}" />
+  <meta name="twitter:image:alt" content="${safeTitle}" />
   <meta name="pinterest-rich-pin" content="true" />
-  <link rel="canonical" href="${pageUrl}" />
+  <link rel="canonical" href="${safePageUrl}" />
   <script type="application/ld+json">${schema}</script>
   ${GA_SNIPPET}
   <script>gtag('event','photo_view',${photoViewEvent});</script>
@@ -3346,6 +3406,7 @@ async function servePhotoPage(photoId, env) {
     .rb-cta{display:inline-block;margin-top:1rem;font-size:.82rem;color:#c9a96e}
     .zz-cta{display:inline-block;margin-top:1rem;font-size:.82rem;color:#4a6cf7}
   </style>
+  <link rel="stylesheet" href="/assets/css/sales-mode.css?v=810c59f4">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600&display=swap" rel="stylesheet">
 </head>
@@ -3353,15 +3414,16 @@ async function servePhotoPage(photoId, env) {
   <a class="back" href="https://amitphotos.com">← חזרה לגלריה</a>
   <main>
   <div class="photo-wrap">
-    <img src="${imageUrl}" alt="${title}" loading="lazy" />
+    <img src="${safeImageUrl}" alt="${safeTitle}" loading="lazy" />
   </div>
   <div class="info">
-    <h1>${title}</h1>
-    ${category ? `<p class="category"><a href="https://amitphotos.com/category/${encodeURIComponent(category)}" class="cat-link">← כל תמונות ${category}</a></p>` : ''}
-    ${desc ? `<p class="desc">${desc}</p>` : ''}
+    <h1>${safeTitle}</h1>
+    ${category ? `<p class="category"><a href="https://amitphotos.com/category/${encodeURIComponent(category)}" class="cat-link">← כל תמונות ${safeCategory}</a></p>` : ''}
+    ${desc ? `<p class="desc">${safeDesc}</p>` : ''}
     ${thirdPartyArt
       ? '<p class="desc third-party-note">צילום תיעודי של יצירה של אמן אחר — מוצג בגלריה בלבד ואינו למכירה.</p>'
-      : `<a class="buy" href="https://amitphotos.com/#photo-${photoId}">לרכישת התמונה</a>`}
+      : `<a class="buy sales-only" href="https://amitphotos.com/#photo-${safePhotoId}">לרכישת התמונה</a>
+    <a class="buy presale-only" href="https://amitphotos.com/#photo-${safePhotoId}">לצילום בגלריה</a>`}
   </div>
   ${(() => {
     if (thirdPartyArt) return '';
@@ -3380,9 +3442,9 @@ async function servePhotoPage(photoId, env) {
     <div class="shop-store">
       <div class="shop-store-label"><img src="https://www.redbubble.com/favicon.ico" alt="" width="16" height="16">Redbubble</div>
       <div class="rb-grid">
-        ${rbProducts.map(p => `<a class="rb-item" href="${p.url}" target="_blank" rel="noopener sponsored">
-          <img src="${p.image}" alt="${p.name || ''}" loading="lazy">
-          <div class="rb-label">${p.name || ''}</div>
+        ${rbProducts.map(p => `<a class="rb-item" href="${escXml(p.url)}" target="_blank" rel="noopener sponsored">
+          <img src="${escXml(p.image)}" alt="${escProductName(p.name)}" loading="lazy">
+          <div class="rb-label">${escProductName(p.name)}</div>
         </a>`).join('')}
       </div>
       <a class="rb-cta" href="${rbIndexUrl}" target="_blank" rel="noopener sponsored">כל המוצרים של התמונה הזו ב-Redbubble ←</a>
@@ -3392,9 +3454,9 @@ async function servePhotoPage(photoId, env) {
     <div class="shop-store">
       <div class="shop-store-label"><img src="https://www.zazzle.com/favicon.ico" alt="" width="16" height="16">Zazzle</div>
       <div class="zz-grid">
-        ${zzProducts.map(p => `<a class="zz-item" href="${p.url}" target="_blank" rel="noopener sponsored">
-          <img src="${p.image}" alt="${p.name || ''}" loading="lazy">
-          <div class="zz-label">${p.name || ''}</div>
+        ${zzProducts.map(p => `<a class="zz-item" href="${escXml(p.url)}" target="_blank" rel="noopener sponsored">
+          <img src="${escXml(p.image)}" alt="${escProductName(p.name)}" loading="lazy">
+          <div class="zz-label">${escProductName(p.name)}</div>
         </a>`).join('')}
       </div>
       <a class="zz-cta" href="https://www.zazzle.com/store/amitphotos/products" target="_blank" rel="noopener sponsored">כל המוצרים בחנות Zazzle ←</a>
@@ -3409,11 +3471,11 @@ async function servePhotoPage(photoId, env) {
   })()}
   ${relatedPhotos.length ? `
   <div class="related">
-    <h2>תמונות נוספות מ${category}</h2>
+    <h2>תמונות נוספות מ${safeCategory}</h2>
     <div class="rel-grid">
       ${relatedPhotos.map(r => {
         const rImg = (r.thumbnail||'').startsWith('/') ? `https://amitphotos.com${r.thumbnail}` : r.thumbnail||'';
-        return `<a href="https://amitphotos.com/photo/${r.id}"><img src="${rImg}" alt="${r.title||''}" loading="lazy" /></a>`;
+        return `<a href="https://amitphotos.com/photo/${escXml(r.id)}"><img src="${escXml(rImg)}" alt="${escXml(r.title||'')}" loading="lazy" /></a>`;
       }).join('')}
     </div>
   </div>` : ''}
@@ -3424,7 +3486,7 @@ async function servePhotoPage(photoId, env) {
 
   return htmlRes(html, 200, 'no-cache, no-store, must-revalidate');
 }
-export { servePhotoPage };
+export { servePhotoPage, photoAliasTarget, handlePhotoAlias };
 
 // ===== CATEGORY PAGE =====
 async function handleCategoryPage(category, env) {
@@ -3443,8 +3505,12 @@ async function handleCategoryPage(category, env) {
   const base = 'https://amitphotos.com';
   const pageUrl = `${base}/category/${encodeURIComponent(category)}`;
   const pageTitle = `צילומי ${category} | עמית ארז`;
-  const pageDesc = `${photos.length} תמונות צילום מ${category} מאת הצלם עמית ארז. כל התמונות זמינות לרכישה ולהורדה דיגיטלית.`;
+  const pageDesc = `${photos.length} תמונות צילום מ${category} מאת הצלם עמית ארז.${paymentsEnabled(env) ? ' כל התמונות זמינות לרכישה ולהורדה דיגיטלית.' : ''}`;
   const ogImage = photos[0]?.thumbnail?.startsWith('/') ? `${base}${photos[0].thumbnail}` : photos[0]?.thumbnail || '';
+  // pageTitle/pageDesc/category גולמיים כאן זה בסדר (JSON.stringify עושה escaping ל-JSON בעצמו) —
+  // אבל חייבים escXml() בכל מקום שבו הם מוכנסים ל-HTML למטה (כמו ב-h1, שכבר היה עם escXml)
+  const safePageTitle = escXml(pageTitle);
+  const safePageDesc = escXml(pageDesc);
 
   const schema = JSON.stringify({
     "@context": "https://schema.org",
@@ -3460,13 +3526,13 @@ async function handleCategoryPage(category, env) {
       "url": `${base}/photo/${p.id}`,
       "contentUrl": p.thumbnail?.startsWith('/') ? `${base}${p.thumbnail}` : p.thumbnail,
     })),
-  });
+  }).replace(/</g, '\\u003c'); // מונע פריצה מ-<script> אם title/category מכילים "</script>"
 
   const cards = photos.map(p => {
     const img = p.thumbnail?.startsWith('/') ? `${base}${p.thumbnail}` : p.thumbnail || '';
     const title = p.title || category;
-    return `<a href="${base}/photo/${p.id}" class="card">
-      <img src="${img}" alt="${escXml(title)}" loading="lazy" />
+    return `<a href="${base}/photo/${escXml(p.id)}" class="card">
+      <img src="${escXml(img)}" alt="${escXml(title)}" loading="lazy" />
       <span>${escXml(title)}</span>
     </a>`;
   }).join('\n');
@@ -3476,19 +3542,19 @@ async function handleCategoryPage(category, env) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${pageTitle}</title>
-  <meta name="description" content="${pageDesc}" />
+  <title>${safePageTitle}</title>
+  <meta name="description" content="${safePageDesc}" />
   <meta property="og:site_name" content="עמית ארז צילום" />
-  <meta property="og:title" content="${pageTitle}" />
-  <meta property="og:description" content="${pageDesc}" />
+  <meta property="og:title" content="${safePageTitle}" />
+  <meta property="og:description" content="${safePageDesc}" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="${pageUrl}" />
-  ${ogImage ? `<meta property="og:image" content="${ogImage}" /><meta property="og:image:alt" content="${escXml(category)}" />` : ''}
+  ${ogImage ? `<meta property="og:image" content="${escXml(ogImage)}" /><meta property="og:image:alt" content="${escXml(category)}" />` : ''}
   <meta property="og:locale" content="he_IL" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="${pageTitle}" />
-  <meta name="twitter:description" content="${pageDesc}" />
-  ${ogImage ? `<meta name="twitter:image" content="${ogImage}" />` : ''}
+  <meta name="twitter:title" content="${safePageTitle}" />
+  <meta name="twitter:description" content="${safePageDesc}" />
+  ${ogImage ? `<meta name="twitter:image" content="${escXml(ogImage)}" />` : ''}
   <link rel="canonical" href="${pageUrl}" />
   <script type="application/ld+json">${schema}</script>
   ${GA_SNIPPET}
@@ -3599,6 +3665,7 @@ async function servePhoto(key, env, request) {
       'Content-Type': object.httpMetadata?.contentType || 'image/jpeg',
       'Cache-Control': 'public, max-age=31536000, immutable',
       'Access-Control-Allow-Origin': '*',
+      'X-Content-Type-Options': 'nosniff',
     },
   });
 }
@@ -3627,10 +3694,54 @@ async function handleImageProxy(request, env) {
   });
 }
 
+// העלאת חיתוך להדפסה — נקודת קצה ציבורית שכותבת ל-R2 ומחזירה כתובת קבועה באתר.
+// הקורא היחיד הוא תהליך ההזמנה בגלריה, ולכן היא סגורה כשהרכישות כבויות,
+// ומקבלת רק JPEG אמיתי, בגודל סביר, ובכמות מוגבלת לכל IP.
+const CROP_UPLOAD_MAX_BYTES = 25 * 1024 * 1024;
+const CROP_UPLOAD_MAX_PER_HOUR = 10;
+const CROP_URL_RE = /^\/photos\/crop-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/;
+
+function isJpeg(bytes) {
+  return bytes.length >= 4 && bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF;
+}
+
 async function handlePrintUploadCrop(request, env) {
   if (request.method !== 'POST') return jsonRes({ error: 'method not allowed' }, 405, request);
+  if (!paymentsEnabled(env)) return paymentsDisabledResponse(request);
+
+  const declared = parseInt(request.headers.get('Content-Length') || '0', 10);
+  if (declared > CROP_UPLOAD_MAX_BYTES) return jsonRes({ error: 'קובץ גדול מדי' }, 413, request);
+
+  // הגבלת קצב לכל IP — אותו דפוס כמו login_attempts / reset_attempts
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const now = new Date();
+  try {
+    await env.DB.prepare(
+      'CREATE TABLE IF NOT EXISTS crop_upload_attempts (ip TEXT PRIMARY KEY, count INTEGER, first_attempt TEXT)'
+    ).run();
+    const row = await env.DB.prepare('SELECT count, first_attempt FROM crop_upload_attempts WHERE ip=?').bind(ip).first();
+    if (row && (now - new Date(row.first_attempt)) < 3600 * 1000) {
+      if (row.count >= CROP_UPLOAD_MAX_PER_HOUR) {
+        return jsonRes({ error: 'יותר מדי העלאות. נסה שוב מאוחר יותר.' }, 429, request);
+      }
+      await env.DB.prepare('UPDATE crop_upload_attempts SET count=count+1 WHERE ip=?').bind(ip).run();
+    } else {
+      await env.DB.prepare(
+        `INSERT INTO crop_upload_attempts (ip, count, first_attempt) VALUES (?,1,?)
+         ON CONFLICT(ip) DO UPDATE SET count=1, first_attempt=excluded.first_attempt`
+      ).bind(ip, now.toISOString()).run();
+    }
+  } catch (_) {
+    // בלי D1 אין הגבלת קצב — עדיף לסרב מאשר לפתוח
+    return jsonRes({ error: 'שירות לא זמין' }, 503, request);
+  }
+
   const body = await request.arrayBuffer().catch(() => null);
   if (!body || !body.byteLength) return jsonRes({ error: 'גוף ריק' }, 400, request);
+  if (body.byteLength > CROP_UPLOAD_MAX_BYTES) return jsonRes({ error: 'קובץ גדול מדי' }, 413, request);
+  if (!isJpeg(new Uint8Array(body, 0, Math.min(4, body.byteLength)))) {
+    return jsonRes({ error: 'רק JPEG' }, 415, request);
+  }
   const key = `crop-${crypto.randomUUID()}.jpg`;
   await env.PHOTOS.put(key, body, { httpMetadata: { contentType: 'image/jpeg' } });
   const origin = new URL(request.url).origin;
@@ -3772,6 +3883,12 @@ function escXml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
+}
+
+// Product names scraped from Redbubble are stored already encoded (&quot;Title&quot;), so escape
+// everything and then restore those entities. Entities are text in HTML and cannot open a tag.
+function escProductName(name) {
+  return escXml(name).replace(/&amp;(quot|amp|apos|lt|gt|#\d+|#x[0-9a-f]+);/gi, '&$1;');
 }
 
 // ===== LOCATION SPOT PAGE — SERVER-SIDE OG INJECTION =====
@@ -4008,7 +4125,7 @@ Hebrew caption: ${photo.description}
 
 Return ONLY the English translation text, no quotes, no markdown, no explanation.`;
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 500, messages: [{ role: 'user', content: prompt }] })
@@ -4047,6 +4164,23 @@ async function handleUploadStory(request, env) {
   await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType } });
   const url = `${new URL(request.url).origin}/photos/${key}`;
   return jsonRes({ url }, 200, request);
+}
+
+// Extra Instagram carousel slides for a /learn post (composition marks, camera card). Admin only; the key is
+// fixed per photo and slide, so a re-run overwrites instead of piling up files.
+async function handleLearnSlideUpload(request, env) {
+  if (request.method !== 'POST') return jsonRes({ error: 'method not allowed' }, 405, request);
+  if (!await checkAuth(request, env)) return unauth(request);
+  const url = new URL(request.url);
+  const photo = url.searchParams.get('photo') || '';
+  const n = url.searchParams.get('n') || '';
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(photo) || !/^[2-9]$/.test(n)) return jsonRes({ error: 'bad photo or slide number' }, 400, request);
+  if ((request.headers.get('Content-Type') || '') !== 'image/jpeg') return jsonRes({ error: 'image/jpeg only' }, 415, request);
+  const bytes = await request.arrayBuffer();
+  if (!bytes.byteLength || bytes.byteLength > 8 * 1024 * 1024) return jsonRes({ error: 'empty or larger than 8MB' }, 400, request);
+  const key = `learn/${photo}-${n}.jpg`;
+  await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: 'image/jpeg' } });
+  return jsonRes({ url: `${url.origin}/photos/${key}` }, 200, request);
 }
 
 async function handleAdminFeatured(request, env) {
@@ -4435,15 +4569,17 @@ Return ONLY valid JSON, no markdown:
   "tags_en": ["tag1", "tag2", "tag3"]` : ''}
 }`;
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  // The English page is public: same model as the Hebrew analysis, low effort (translation, not analysis).
+  const res = await anthropicFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 2000, messages: [{ role: 'user', content: prompt }] })
+    body: JSON.stringify({ model: LEARN_MODEL, max_tokens: 3000, output_config: { effort: 'low' }, messages: [{ role: 'user', content: prompt }] })
   });
   if (!res.ok) return jsonRes({ error: 'Claude API נכשל', status: res.status }, 502, request);
 
   const data = await res.json();
-  const text = (data.content?.[0]?.text || '').trim();
+  if (data.stop_reason === 'refusal') return jsonRes({ error: 'Claude declined the translation' }, 502, request);
+  const text = claudeText(data);
   let parsed;
   try { parsed = JSON.parse(text); } catch {
     const match = text.match(/\{[\s\S]*\}/);
@@ -4714,6 +4850,9 @@ const TOOL_REVISE = { name: 'revised_analysis', description: 'The rewritten anal
 const TOOL_SCREEN = { name: 'rule_screen', description: 'Whether the photo clearly demonstrates a composition rule', input_schema: { type: 'object', properties: {
   rule: { type: ['string', 'null'] }, also: SECONDARY_RULES_SCHEMA, clarity: { type: 'number' }, reason: { type: 'string' },
 }, required: ['rule', 'clarity', 'reason'] } };
+const TOOL_MARKS = { name: 'marks_check', description: 'Every numbered mark checked against what its label names', input_schema: { type: 'object', properties: {
+  marks: { type: 'array', items: { type: 'object', properties: { index: { type: 'number' }, on_target: { type: 'boolean' }, x_pct: { type: 'number' }, y_pct: { type: 'number' }, reason: { type: 'string' } }, required: ['index', 'on_target', 'x_pct', 'y_pct', 'reason'] } },
+}, required: ['marks'] } };
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504, 529]);
 // Models sometimes hand back an array or object field as a JSON STRING inside the tool input ("claims": "[{...}]").
 // Parse such fields back according to the schema, recursively for nested objects.
@@ -4734,30 +4873,107 @@ function normalizeToolInput(value, schema) {
   return value;
 }
 
+// Current Claude models (Opus 5.5, Sonnet 5.5, Haiku 5.5) always think before they answer, and the thinking counts
+// toward max_tokens; temperature/top_p/top_k are rejected. This puts every request body in that shape: an explicit
+// effort, room for the thinking on top of the reply budget, and server-side fallback where the model has it.
+const CLAUDE_THINKING_ROOM = 8000;
+const CLAUDE_NON_STREAMING_CAP = 16000;
+const CLAUDE_FALLBACK_BETA = 'server-side-fallback-2026-07-01';
+function prepareClaudeBody(body, effort = 'medium') {
+  for (const key of ['temperature', 'top_p', 'top_k']) delete body[key];
+  if (body.thinking && body.thinking.type !== 'adaptive') delete body.thinking;
+  body.output_config = { ...(body.output_config || {}), effort: body.output_config?.effort || effort };
+  const reply = Number(body.max_tokens) || 4096;
+  body.max_tokens = Math.max(reply, Math.min(reply + CLAUDE_THINKING_ROOM, CLAUDE_NON_STREAMING_CAP));
+  const fallback = !String(body.model || '').startsWith('claude-haiku');
+  if (fallback) body.fallbacks = 'default';
+  return fallback;
+}
+// Text blocks only: an answer can open with thinking blocks, which carry no text.
+function claudeText(data) {
+  return ((data?.content || []).filter(c => c && (c.type === 'text' || c.type === undefined) && typeof c.text === 'string').map(c => c.text).join('\n')).trim();
+}
+function jsonError(error, status = 502) {
+  return new Response(JSON.stringify({ error }), { status, headers: { 'content-type': 'application/json' } });
+}
+
 async function anthropicFetch(url, init, tool) {
-  let body = init.body;
+  const parsed = JSON.parse(init.body);
   if (tool) {
-    const parsed = JSON.parse(init.body);
+    // A forced tool_choice is rejected by the current models: offer the one tool and ask for it in the prompt.
     parsed.tools = [tool];
-    parsed.tool_choice = { type: 'tool', name: tool.name };
-    body = JSON.stringify(parsed);
+    parsed.tool_choice = { type: 'auto' };
+    const last = [...(parsed.messages || [])].reverse().find(m => m && m.role === 'user');
+    const ask = `Answer only by calling the ${tool.name} tool.`;
+    if (last && Array.isArray(last.content)) last.content.push({ type: 'text', text: ask });
+    else if (last) last.content = `${last.content}\n\n${ask}`;
   }
+  const headers = { ...(init.headers || {}) };
+  if (prepareClaudeBody(parsed)) headers['anthropic-beta'] = CLAUDE_FALLBACK_BETA;
+  const body = JSON.stringify(parsed);
+  let res, data, use;
+  // auto does not guarantee the tool call: one more request when the answer has neither the call nor any text
+  // (a JSON answer written as text is still parsed and validated by the caller, as before).
+  for (let call = 0; call < (tool ? 2 : 1); call++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      res = await fetch(url, { ...init, headers, body });
+      if (!RETRYABLE_STATUS.has(res.status) || attempt === 1) break;
+      await new Promise(resolve => setTimeout(resolve, 1500));
+    }
+    if (!res.ok || !tool) return res;
+    data = await res.json().catch(() => null);
+    // An answer cut off by the token limit is incomplete: report it instead of using a half-filled object.
+    if (data?.stop_reason === 'max_tokens') return jsonError('max_tokens');
+    if (data?.stop_reason === 'refusal') return jsonError(`refusal: ${data?.stop_details?.category || 'unknown'}`);
+    use = (data?.content || []).find(c => c && c.type === 'tool_use' && c.name === tool.name);
+    if (use || claudeText(data)) break;
+  }
+  const text = use ? JSON.stringify(normalizeToolInput(use.input, tool.input_schema)) : claudeText(data);
+  return new Response(JSON.stringify({ ...(data || {}), content: [{ type: 'text', text }] }), { status: res.status, headers: { 'content-type': 'application/json' } });
+}
+
+// Every other Claude call in the worker (locations, newsletter, translations, Pinterest titles) goes through
+// claudeFetch. Each caller names a tier (haiku / sonnet / opus, often an old model id); it runs on the current
+// model of that tier, so a model change is one line here. The answer comes back in the shape the callers read:
+// thinking blocks removed (so content[0] is the text or tool call), a refusal or an empty answer as an error status.
+const CLAUDE_MODELS = { opus: 'claude-opus-5-5', sonnet: 'claude-sonnet-5-5', haiku: 'claude-haiku-5-5' };
+function currentClaudeModel(model) {
+  const id = String(model || '');
+  const tier = ['haiku', 'sonnet', 'opus'].find(t => id.includes(t));
+  return tier ? CLAUDE_MODELS[tier] : id;
+}
+async function claudeFetch(url, init) {
+  const parsed = JSON.parse(init.body);
+  parsed.model = currentClaudeModel(parsed.model);
+  if (parsed.tool_choice && ['tool', 'any'].includes(parsed.tool_choice.type)) {
+    // Forced tool_choice is rejected by the current models: auto, and the tool named in the prompt.
+    const name = parsed.tool_choice.name || parsed.tools?.[0]?.name;
+    parsed.tool_choice = { type: 'auto' };
+    const last = [...(parsed.messages || [])].reverse().find(m => m && m.role === 'user');
+    const ask = `Answer only by calling the ${name} tool.`;
+    if (last && Array.isArray(last.content)) last.content.push({ type: 'text', text: ask });
+    else if (last) last.content = `${last.content}\n\n${ask}`;
+  }
+  const headers = { ...(init.headers || {}) };
+  if (prepareClaudeBody(parsed, parsed.model.startsWith('claude-haiku') ? 'low' : 'medium')) {
+    headers['anthropic-beta'] = [headers['anthropic-beta'], CLAUDE_FALLBACK_BETA].filter(Boolean).join(',');
+  }
+  const body = JSON.stringify(parsed);
   let res;
   for (let attempt = 0; attempt < 2; attempt++) {
-    res = await fetch(url, { ...init, body });
+    res = await fetch(url, { ...init, headers, body });
     if (!RETRYABLE_STATUS.has(res.status) || attempt === 1) break;
     await new Promise(resolve => setTimeout(resolve, 1500));
   }
-  if (!res.ok || !tool) return res;
+  if (!res.ok) return res;
   const data = await res.json().catch(() => null);
-  // An answer cut off by the token limit is incomplete: report it instead of using a half-filled object.
-  if (data?.stop_reason === 'max_tokens') {
-    return new Response(JSON.stringify({ error: 'max_tokens' }), { status: 502, headers: { 'content-type': 'application/json' } });
-  }
-  const use = (data?.content || []).find(c => c && c.type === 'tool_use' && c.name === tool.name);
-  const text = use ? JSON.stringify(normalizeToolInput(use.input, tool.input_schema)) : ((data?.content || []).find(c => c && typeof c.text === 'string')?.text ?? '');
-  return new Response(JSON.stringify({ ...(data || {}), content: [{ type: 'text', text }] }), { status: res.status, headers: { 'content-type': 'application/json' } });
+  if (!data) return jsonError('invalid Claude response');
+  if (data.stop_reason === 'refusal') return jsonError(`refusal: ${data.stop_details?.category || 'unknown'}`);
+  const content = (data.content || []).filter(c => c && c.type !== 'thinking' && c.type !== 'redacted_thinking');
+  if (!content.length) return jsonError(`empty Claude answer (stop_reason: ${data.stop_reason})`);
+  return new Response(JSON.stringify({ ...data, content }), { status: res.status, headers: { 'content-type': 'application/json' } });
 }
+export { claudeFetch, currentClaudeModel };
 
 // ----- real EXIF for the learn analyses (data/photos.json is a public static asset) -----
 const EXIF_KEYS = ['aperture', 'shutter', 'iso', 'focal'];
@@ -4886,10 +5102,10 @@ async function handleAnalysesSave(request, env) {
 // Nothing is saved. Used by the approval gate before the owner is asked, and usable for a corrected analysis too.
 const CLAIM_VERDICTS = new Set(['supported', 'contradicted', 'uncertain']);
 // One model for the weekly /learn flow (screen, write, check, repair): reading where things sit in a photo is the
-// hard part, and the weekly volume is a handful of calls. It keeps the forced tool_choice that anthropicFetch sends.
-const LEARN_MODEL = 'claude-opus-4-8';
-// The second check ran on this model before LEARN_MODEL; it is the retry when LEARN_MODEL returns no claims.
-const VERIFY_FALLBACK_MODEL = 'claude-sonnet-4-6';
+// hard part, and the weekly volume is a handful of calls. anthropicFetch offers each call its one tool (tool_choice auto).
+const LEARN_MODEL = 'claude-opus-5-5';
+// A second model for the retry when LEARN_MODEL returns no claims.
+const VERIFY_FALLBACK_MODEL = 'claude-sonnet-5-5';
 
 // Claude rejects an image over 8000px on a side or over 5 MB; base64 adds a third, so 3.75 MB of file is the most that fits.
 const CLAUDE_IMAGE_MAX_BYTES = 3.75 * 1024 * 1024;
@@ -5096,6 +5312,74 @@ async function handleAnalysesRevise(request, env) {
   }, 200, request);
 }
 
+// ----- marks check: every numbered mark tested against what its label names (admin only) -----
+// The model placed marks beside what they name (stamens on the red petal, "silhouettes" on empty ground). The caller
+// (the approval gate) draws the photo with a 10% grid and the numbered marks, so positions are read off the grid
+// instead of guessed. Nothing is saved: the caller moves the marks and checks them once more.
+const MARKS_IMAGE_MAX_B64 = 4 * 1024 * 1024;
+async function handleAnalysesCheckMarks(request, env) {
+  if (!await checkAuth(request, env)) return unauth(request);
+  if (request.method !== 'POST') return jsonRes({ error: 'POST only' }, 405, request);
+  if (!env.ANTHROPIC_API_KEY) return jsonRes({ error: 'ANTHROPIC_API_KEY missing' }, 500, request);
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body.photo_id !== 'string' || !/^[A-Za-z0-9_-]{6,80}$/.test(body.photo_id)) return jsonRes({ error: 'PHOTO_ID_INVALID' }, 400, request);
+  const marks = Array.isArray(body.annotations) ? body.annotations : [];
+  if (!marks.length || marks.length > 8 || marks.some(a => !a || typeof a.label !== 'string' || !Number.isFinite(a.x_pct) || !Number.isFinite(a.y_pct))) {
+    return jsonRes({ error: 'ANNOTATIONS_INVALID' }, 400, request);
+  }
+  const grid = body.grid_image;
+  // a base64 JPEG (it starts /9j/), the photo with the grid and the numbered marks drawn by the caller
+  if (typeof grid !== 'string' || grid.length > MARKS_IMAGE_MAX_B64 || !grid.startsWith('/9j/') || !/^[A-Za-z0-9+/]+=*$/.test(grid)) {
+    return jsonRes({ error: 'GRID_IMAGE_INVALID' }, 400, request);
+  }
+  const photo = await env.DB.prepare('SELECT id FROM photos WHERE id = ?').bind(body.photo_id).first();
+  if (!photo) return jsonRes({ error: 'PHOTO_NOT_FOUND' }, 404, request);
+  const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const list = marks.map((a, i) => `${i + 1}. (x=${Math.round(a.x_pct)}, y=${Math.round(a.y_pct)}) ${clip(a.label, 80)}`).join('\n');
+  const prompt = 'על התמונה מסומנות נקודות ממוספרות (עיגולים צהובים) של ניתוח קומפוזיציה, ומעליה רשת: כל קו תכלת הוא 10%, '
+    + 'והמספרים בשוליים הם אחוזים מהשמאל (x) ומלמעלה (y).\n'
+    + 'לכל נקודה יש תווית שאומרת על מה היא אמורה להצביע:\n' + list + '\n\n'
+    + 'לכל נקודה קבע לפי מה שרואים ולפי הרשת אם העיגול יושב על מה שהתווית מתארת (on_target). '
+    + 'תווית של עצם (ראש, פרח, אבקנים, השתקפות, דמות) — העיגול חייב להיות על העצם עצמו, לא לידו. '
+    + 'תווית של אזור (רקע, מרחב שלילי, שמיים) — בתוך האזור, במקום שאין בו דבר אחר. '
+    + 'תווית של קו (קו שליש, קו אופק, ציר, קו המים) — על הקו. '
+    + 'כשהעיגול לא במקום, תן ב-x_pct וב-y_pct (0 עד 100) את מרכז הדבר הנכון, לפי קווי הרשת. כשהוא במקום, החזר את המיקום הקיים. '
+    + 'החזר את כל הנקודות, כל אחת עם המספר שלה ב-index ונימוק קצר ב-reason.';
+  const res = await anthropicFetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: LEARN_MODEL, max_tokens: 2000, messages: [{ role: 'user', content: [
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: grid } }, { type: 'text', text: prompt },
+    ] }] }),
+  }, TOOL_MARKS);
+  if (!res.ok) return jsonRes({ error: 'CLAUDE_MARKS_FAILED', status: res.status }, 502, request);
+  let parsed;
+  try {
+    const raw = ((await res.json()).content?.[0]?.text || '').trim();
+    const json = raw.replace(/```json\n?|\n?```/g, '');
+    parsed = JSON.parse(json.match(/\{[\s\S]*\}/)?.[0] || json);
+  } catch (_) {
+    return jsonRes({ error: 'MARKS_PARSE_FAILED' }, 502, request);
+  }
+  const answers = Array.isArray(parsed?.marks) ? parsed.marks : [];
+  if (!answers.length) return jsonRes({ error: 'MARKS_EMPTY' }, 502, request);
+  const pct = (v, fallback) => (Number.isFinite(Number(v)) ? Math.round(Math.min(100, Math.max(0, Number(v))) * 10) / 10 : fallback);
+  // One answer per mark, in the marks' order; a mark the model skipped stays where it is, unjudged (on_target: null).
+  const out = marks.map((mark, i) => {
+    const a = answers.find(item => item && Number(item.index) === i + 1);
+    if (!a) return { index: i + 1, on_target: null, x_pct: mark.x_pct, y_pct: mark.y_pct, reason: '' };
+    const onTarget = a.on_target === true ? true : (a.on_target === false ? false : null);
+    return {
+      index: i + 1,
+      on_target: onTarget,
+      x_pct: onTarget === false ? pct(a.x_pct, mark.x_pct) : mark.x_pct,
+      y_pct: onTarget === false ? pct(a.y_pct, mark.y_pct) : mark.y_pct,
+      reason: clip(a.reason, 240),
+    };
+  });
+  return jsonRes({ ok: true, photo_id: photo.id, marks: out, off_target: out.filter(m => m.on_target === false).length }, 200, request);
+}
+
 // ----- weekly pick: screen a few unanalysed photos and propose the ones that CLEARLY demonstrate a rule (admin only) -----
 // Nothing is saved. The owner picks one of the proposals; the analysis is then written for that photo and that rule.
 async function handleAnalysesCandidates(request, env) {
@@ -5223,6 +5507,15 @@ async function handleLearnIndex(env, request) {
     ? '<p style="text-align:center;color:var(--muted);padding:4rem" data-he="הניתוח הראשון יפורסם בקרוב — חזרו מחר!" data-en="First analysis coming soon — check back tomorrow!">הניתוח הראשון יפורסם בקרוב — חזרו מחר!</p>'
     : '';
 
+  // Share preview: the newest analysis on this page that has an image
+  const shareItem = (analyses || []).find(a => a.thumbnail);
+  const shareImage = shareItem ? new URL(shareItem.thumbnail, 'https://amitphotos.com').href : '';
+  const shareTags = shareItem ? `
+<meta property="og:image" content="${escXml(shareImage)}">
+<meta property="og:image:alt" content="${escXml(shareItem.title)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${escXml(shareImage)}">` : '';
+
   const canonicalUrl = currentPage === 1 ? 'https://amitphotos.com/learn/' : `https://amitphotos.com/learn/?page=${currentPage}`;
   const prevLink = currentPage > 1 ? `<link rel="prev" href="https://amitphotos.com/learn/${currentPage === 2 ? '' : `?page=${currentPage - 1}`}">` : '';
   const nextLink = currentPage < totalPages ? `<link rel="next" href="https://amitphotos.com/learn/?page=${currentPage + 1}">` : '';
@@ -5246,7 +5539,7 @@ async function handleLearnIndex(env, request) {
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://amitphotos.com/learn/">
 <meta property="og:locale" content="he_IL">
-<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="en_US">${shareTags}
 <link rel="canonical" href="${canonicalUrl}">
 ${prevLink}
 ${nextLink}
@@ -5554,6 +5847,8 @@ async function handleLearnAnalysis(env, photoId) {
   ).bind(photoId).first().catch(() => null);
 
   if (!row || !photo) {
+    const target = !photo ? await photoAliasTarget(env, photoId) : null;
+    if (target) return Response.redirect(`https://amitphotos.com/learn/${encodeURIComponent(target)}`, 301);
     return htmlRes(`<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>לא נמצא</title><style>body{background:#f5f1e9;color:#302d28;font-family:'Heebo',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:1rem}</style></head><body><h1 style="color:var(--accent);font-size:2rem">404</h1><p>הניתוח לא נמצא</p><a href="/learn/" style="color:var(--accent)">← חזרה לניתוח תמונות</a></body></html>`, 404);
   }
 
@@ -6002,7 +6297,7 @@ For the location "${locationName}", return a JSON object with these fields:
 Return ONLY valid JSON, no markdown fences, no extra text.`;
 
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
         'x-api-key': env.ANTHROPIC_API_KEY,
@@ -6253,7 +6548,7 @@ Rules:
 - For recommended_gear_en: keep the exact same "primary" boolean values, translate gear names to standard English photography terminology (e.g. "עדשה רחבה 16-35mm" becomes "Wide-angle 16-35mm").
 - If a field is empty or null in Hebrew, return an empty string for its English version.`;
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
       'x-api-key': env.ANTHROPIC_API_KEY,
@@ -6494,6 +6789,7 @@ function pinterestCampaignLink(photoId) {
 }
 
 async function autoPostPhotoToPinterest(photoId, photo, env) {
+  if (isThirdPartyArt(photoId)) return;
   try {
     const token = await getPinterestToken(env);
     if (!token || !photo.category) return;
@@ -6526,7 +6822,7 @@ async function autoPostPhotoToPinterest(photoId, photo, env) {
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           link, title: titleEn || `${englishCategory} | Amit Erez`,
-          description: `Fine art photography by Israeli photographer Amit Erez.\n${englishCategory}. Available as high-quality prints at amitphotos.com.\n#photography #fineartphotography #israeliphotographer #amiterezphotography`,
+          description: pinterestDescriptionEn(photo, englishCategory, paymentsEnabled(env)),
           board_id: boardIdEn,
           media_source: { source_type: 'image_url', url: photoUrl },
         }),
@@ -6575,7 +6871,7 @@ async function handlePinterestSyncByCategory(request, env) {
     SELECT * FROM (
       SELECT *, ROW_NUMBER() OVER (PARTITION BY category ORDER BY created_at DESC) as rn
       FROM photos
-      WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != ''
+      WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' AND ${NOT_THIRD_PARTY_ART_SQL}
     ) WHERE rn <= ?
   `).bind(perCategory).all();
 
@@ -6609,7 +6905,7 @@ async function handlePinterestSyncByCategory(request, env) {
     await new Promise(r => setTimeout(r, 600));
   }
   const remaining = await env.DB.prepare(
-    `SELECT COUNT(*) as cnt FROM photos WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != ''`
+    `SELECT COUNT(*) as cnt FROM photos WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' AND ${NOT_THIRD_PARTY_ART_SQL}`
   ).first();
   return jsonRes({ posted, failed, errors, remaining: remaining?.cnt || 0, categories: [...new Set(results.map(p => p.category))] }, 200, request);
 }
@@ -6620,7 +6916,7 @@ async function handlePinterestSyncAll(request, env) {
   if (!token) return jsonRes({ error: 'Pinterest לא מחובר' }, 400, request);
   const limit = Math.min(parseInt(new URL(request.url).searchParams.get('limit') || '20'), 20);
   const { results } = await env.DB.prepare(
-    `SELECT * FROM photos WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' ORDER BY created_at DESC LIMIT ?`
+    `SELECT * FROM photos WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' AND ${NOT_THIRD_PARTY_ART_SQL} ORDER BY created_at DESC LIMIT ?`
   ).bind(limit).all();
   let posted = 0, failed = 0;
   const errors = [];
@@ -6652,7 +6948,7 @@ async function handlePinterestSyncAll(request, env) {
     await new Promise(r => setTimeout(r, 600));
   }
   const remaining = await env.DB.prepare(
-    `SELECT COUNT(*) as cnt FROM photos WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != ''`
+    `SELECT COUNT(*) as cnt FROM photos WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' AND ${NOT_THIRD_PARTY_ART_SQL}`
   ).first();
   return jsonRes({ posted, failed, errors, remaining: remaining?.cnt || 0 }, 200, request);
 }
@@ -6663,7 +6959,7 @@ async function handlePinterestSyncEn(request, env) {
   if (!token) return jsonRes({ error: 'Pinterest לא מחובר' }, 400, request);
   const limit = Math.min(parseInt(new URL(request.url).searchParams.get('limit') || '3'), 5);
   const { results } = await env.DB.prepare(
-    `SELECT * FROM photos WHERE (pinterest_pin_id_en IS NULL OR pinterest_pin_id_en='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' ORDER BY created_at DESC LIMIT ?`
+    `SELECT * FROM photos WHERE (pinterest_pin_id_en IS NULL OR pinterest_pin_id_en='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' AND ${NOT_THIRD_PARTY_ART_SQL} ORDER BY created_at DESC LIMIT ?`
   ).bind(limit).all();
   let posted = 0, failed = 0;
   const errors = [];
@@ -6682,7 +6978,7 @@ async function handlePinterestSyncEn(request, env) {
         body: JSON.stringify({
           link: pinterestCampaignLink(photo.id),
           title: titleEn || `${englishCategory} | Amit Erez`,
-          description: `Fine art photography by Israeli photographer Amit Erez.\n${englishCategory}. Available as high-quality prints at amitphotos.com.\n#photography #${englishCategory.replace(/ /g, '').toLowerCase()} #fineartphotography #israeliphotographer #amiterezphotography`,
+          description: pinterestDescriptionEn(photo, englishCategory, paymentsEnabled(env)),
           board_id: boardIdEn,
           media_source: { source_type: 'image_url', url: photoUrl },
         }),
@@ -6699,7 +6995,7 @@ async function handlePinterestSyncEn(request, env) {
     await new Promise(r => setTimeout(r, 500));
   }
   const remaining = await env.DB.prepare(
-    `SELECT COUNT(*) as cnt FROM photos WHERE (pinterest_pin_id_en IS NULL OR pinterest_pin_id_en='') AND published=1 AND r2_key IS NOT NULL AND r2_key != ''`
+    `SELECT COUNT(*) as cnt FROM photos WHERE (pinterest_pin_id_en IS NULL OR pinterest_pin_id_en='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' AND ${NOT_THIRD_PARTY_ART_SQL}`
   ).first();
   return jsonRes({ posted, failed, errors, remaining: remaining?.cnt || 0 }, 200, request);
 }
@@ -6790,6 +7086,9 @@ async function handlePinterestPost(request, env) {
   if (!await checkAuth(request, env)) return jsonRes({ error: 'unauth' }, 401, request);
   const { photo_id, board_id, description } = await request.json();
   if (!photo_id || !board_id) return jsonRes({ error: 'photo_id ו-board_id נדרשים' }, 400, request);
+  if (isThirdPartyArt(photo_id)) {
+    return jsonRes({ error: 'זה צילום של יצירה של אמן אחר — מוצג בגלריה בלבד, לא לפרסום.' }, 403, request);
+  }
   const token = await getPinterestToken(env);
   if (!token) return jsonRes({ error: 'Pinterest לא מחובר — חבר חשבון בהגדרות' }, 400, request);
   const photo = await env.DB.prepare('SELECT * FROM photos WHERE id=?').bind(photo_id).first();
@@ -7035,7 +7334,7 @@ async function nlGenerateContent(env, heroPhoto, guide, location, type) {
   let res;
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt > 0) await new Promise(r => setTimeout(r, attempt * 3000));
-    res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: reqHeaders, body: reqBody });
+    res = await claudeFetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: reqHeaders, body: reqBody });
     if (res.status !== 529) break;
   }
 
@@ -8306,7 +8605,7 @@ async function handleAdminNlSwapPhoto(request, env, id) {
   const userPrompt = issue.type === 'full'
     ? `כתוב תוכן לניוזלטר צילום. החזר JSON בלבד:\n{"hero_text_he": "פסקה קצרה (2-3 משפטים) בעברית על התמונה", "hero_text_en": "same in English"}\n\nתמונה: "${newPhoto.title}" (קטגוריה: ${newPhoto.category || 'טבע'})`
     : `כתוב תוכן להבזק. החזר JSON בלבד:\n{"hero_text_he": "1-2 משפטים אישיים על התמונה", "hero_text_en": "same in English"}\n\nתמונה: "${newPhoto.title}" (קטגוריה: ${newPhoto.category || 'טבע'})`;
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -8344,7 +8643,7 @@ async function handleAdminNlRegenTip(request, env, id) {
   const apiKey = env.ANTHROPIC_API_KEY;
   if (!apiKey) return jsonRes({ error: 'ANTHROPIC_API_KEY not set' }, 500, request);
   const userPrompt = `כתוב טיפ צילום מקורי ופרקטי. החזר JSON בלבד:\n{"tip_title_he": "כותרת קצרה (5-7 מילים)", "tip_title_en": "short tip title", "tip_text_he": "טיפ מקורי ופרקטי, 2-3 משפטים, לא גנרי", "tip_text_en": "same in English"}\n\nהקשר: תמונה "${c.hero?.title_he || ''}" (קטגוריה: ${c.hero?.category || 'טבע'})`;
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const res = await claudeFetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({
@@ -8607,6 +8906,7 @@ export default {
     if (path === '/api/customers')         return handleCustomers(request, env);
     if (path === '/api/experience-preview-photos') return handleExperiencePreviewPublicPhotos(request, env);
     if (path === '/api/photos')            return handlePhotos(request, env);
+    if (path === '/api/photo-alias' && request.method === 'GET') return handlePhotoAlias(request, env);
     if (path === '/api/quiz-photos')       return handleQuizPhotos(request, env);
     if (path === '/api/sale-photos')       return handleSalePhotos(request, env);
     if (path === '/api/sale/rotate' && request.method === 'POST') return handleSaleRotate(request, env);
@@ -8676,6 +8976,7 @@ export default {
     if (path === '/api/admin/toggle-photo-new' && request.method === 'POST') return handleTogglePhotoNew(request, env);
     if (path === '/api/admin/featured') return handleAdminFeatured(request, env);
     if (path === '/api/admin/upload-story' && request.method === 'POST') return handleUploadStory(request, env);
+    if (path === '/api/admin/learn-slide') return handleLearnSlideUpload(request, env);
     if (path.startsWith('/api/admin/replace-photo/') && request.method === 'POST') return handleAdminReplacePhoto(request, env, path.slice('/api/admin/replace-photo/'.length));
     if (path === '/api/admin/photo-dimensions' && request.method === 'POST') return handleAdminPhotoDimensions(request, env);
     if (path.startsWith('/api/photos/') && path.endsWith('/generate-description-en') && request.method === 'POST')
@@ -8765,6 +9066,7 @@ export default {
     if (path === '/api/analyses/save' && request.method === 'POST')              return handleAnalysesSave(request, env);
     if (path === '/api/analyses/verify' && request.method === 'POST')            return handleAnalysesVerify(request, env);
     if (path === '/api/analyses/revise' && request.method === 'POST')            return handleAnalysesRevise(request, env);
+    if (path === '/api/analyses/check-marks' && request.method === 'POST')       return handleAnalysesCheckMarks(request, env);
     if (path === '/api/analyses/candidates' && request.method === 'POST')        return handleAnalysesCandidates(request, env);
     if (path.startsWith('/api/analyses/') && path.endsWith('/generate-en') && request.method === 'POST')
       return handleAnalysesGenerateEn(request, env, path.slice('/api/analyses/'.length).replace('/generate-en',''));
@@ -8993,7 +9295,16 @@ function welcomeEmail2(sub, en) {
   };
 }
 
-function welcomeEmail3(sub, en) {
+// salesOpen = paymentsEnabled(env): while sales are closed the email must not offer prints.
+function welcomeEmail3(sub, en, salesOpen = false) {
+  const gallery = '<a href="https://amitphotos.com" style="color:#c8a96e">';
+  const printNote = en
+    ? (salesOpen
+      ? `And if a photo ever catches your eye — every piece in the ${gallery}gallery</a> is available as a print, shipped from a local printer near you.`
+      : `Prints and personal-use files are coming soon. If a photo in the ${gallery}gallery</a> catches your eye, you'll hear about it here first.`)
+    : (salesOpen
+      ? `ואם תמונה תופסת לך את העין — כל תמונה ב${gallery}גלריה</a> זמינה כהדפס איכותי עם משלוח.`
+      : `הדפסים וקבצים לשימוש אישי ייפתחו בקרוב. אם תמונה ב${gallery}גלריה</a> תופסת לך את העין, כאן תשמע על זה ראשון.`);
   const socials = `<div style="text-align:center;margin:1.2rem 0">
     <a href="https://www.instagram.com/amite" style="color:#c8a96e;text-decoration:none;margin:0 .6rem;font-weight:700">Instagram</a> ·
     <a href="https://www.threads.com/@amite" style="color:#c8a96e;text-decoration:none;margin:0 .6rem;font-weight:700">Threads</a> ·
@@ -9006,12 +9317,12 @@ function welcomeEmail3(sub, en) {
        <p style="color:#ccc">Hi${safeName ? ' ' + safeName : ''}, I'm Amit — an Israeli photographer. Everything on the site, from Tanzania to night skies, was shot on real trips with a lot of patience (and a lot of deleted frames).</p>
        <p style="color:#ccc">Between newsletters, I share new photos, locations and behind-the-scenes on social — that's where things happen first:</p>
        ${socials}
-       <p style="color:#aaa;font-size:.9rem">And if a photo ever catches your eye — every piece in the <a href="https://amitphotos.com" style="color:#c8a96e">gallery</a> is available as a print, shipped from a local printer near you.</p>`
+       <p style="color:#aaa;font-size:.9rem">${printNote}</p>`
     : `<h3>מאחורי העדשה 👋</h3>
        <p style="color:#ccc">היי${safeName ? ' ' + safeName : ''}, אני עמית — צלם ישראלי. כל מה שבאתר, מטנזניה ועד שמי הלילה, צולם בטיולים אמיתיים עם המון סבלנות (והמון פריימים שנמחקו).</p>
        <p style="color:#ccc">בין ניוזלטר לניוזלטר אני משתף תמונות חדשות, מקומות לצילום ומאחורי הקלעים ברשתות — שם הדברים קורים קודם:</p>
        ${socials}
-       <p style="color:#aaa;font-size:.9rem">ואם תמונה תופסת לך את העין — כל תמונה ב<a href="https://amitphotos.com" style="color:#c8a96e">גלריה</a> זמינה כהדפס איכותי עם משלוח.</p>`;
+       <p style="color:#aaa;font-size:.9rem">${printNote}</p>`;
   return {
     subject: en ? 'Behind the lens — let\'s stay in touch 👋' : 'מאחורי העדשה — בוא נישאר בקשר 👋',
     html: welcomeEmailShell(inner, sub.id, en),
@@ -9043,7 +9354,7 @@ async function runWelcomeSequenceCron(env) {
       if (!nextStage) continue;
 
       const en = sub.lang === 'en';
-      const { subject, html } = nextStage === 2 ? welcomeEmail2(sub, en) : welcomeEmail3(sub, en);
+      const { subject, html } = nextStage === 2 ? welcomeEmail2(sub, en) : welcomeEmail3(sub, en, paymentsEnabled(env));
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
@@ -9058,7 +9369,18 @@ async function runWelcomeSequenceCron(env) {
     console.error('[welcome cron] error:', e.message);
   }
 }
-export { runWelcomeSequenceCron };
+export { runWelcomeSequenceCron, welcomeEmail3, pinterestDescriptionEn, autoPostPhotoToPinterest, handlePinterestSyncEn, handlePinterestPost, runPinterestCronSync };
+
+// English pin text: the photo's own English description when it has one, and a print offer
+// only while sales are open (Pinterest pins outlive the moment they were posted).
+function pinterestDescriptionEn(photo, englishCategory, salesOpen) {
+  const own = String(photo.description_en || '').trim().split(/\n\n+/).filter(Boolean);
+  // description_en sometimes starts with a short heading line ("Street Art in London"): skip it.
+  const body = own.length > 1 && own[0].length < 60 ? own.slice(1).join(' ') : own.join(' ');
+  const lead = body ? body.slice(0, 300) : `Fine art photography by Israeli photographer Amit Erez.\n${englishCategory}.`;
+  const offer = salesOpen ? 'Available as high-quality prints at amitphotos.com.' : 'More at amitphotos.com.';
+  return `${lead}\n${offer}\n#photography #fineartphotography #israeliphotographer #amiterezphotography`;
+}
 
 async function runPinterestCronSync(env) {
   try {
@@ -9070,7 +9392,7 @@ async function runPinterestCronSync(env) {
       SELECT * FROM (
         SELECT *, ROW_NUMBER() OVER (PARTITION BY category ORDER BY created_at DESC) as rn
         FROM photos
-        WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != ''
+        WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' AND ${NOT_THIRD_PARTY_ART_SQL}
       ) WHERE rn <= 1
     `).all();
 
@@ -9100,7 +9422,7 @@ async function runPinterestCronSync(env) {
 
     // סבב אנגלית — 3 תמונות
     const { results: enResults } = await env.DB.prepare(
-      `SELECT * FROM photos WHERE (pinterest_pin_id_en IS NULL OR pinterest_pin_id_en='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' ORDER BY created_at DESC LIMIT 3`
+      `SELECT * FROM photos WHERE (pinterest_pin_id_en IS NULL OR pinterest_pin_id_en='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' AND ${NOT_THIRD_PARTY_ART_SQL} ORDER BY created_at DESC LIMIT 3`
     ).all();
 
     for (const photo of enResults) {
@@ -9117,7 +9439,7 @@ async function runPinterestCronSync(env) {
           body: JSON.stringify({
             link: pinterestCampaignLink(photo.id),
             title: titleEn || `${englishCategory} | Amit Erez`,
-            description: `Fine art photography by Israeli photographer Amit Erez.\n${englishCategory}. Available as high-quality prints at amitphotos.com.\n#photography #fineartphotography #israeliphotographer #amiterezphotography`,
+            description: pinterestDescriptionEn(photo, englishCategory, paymentsEnabled(env)),
             board_id: boardIdEn,
             media_source: { source_type: 'image_url', url: toAbsolutePhotoUrl(photo.url) },
           }),

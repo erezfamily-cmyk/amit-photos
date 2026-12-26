@@ -1,5 +1,7 @@
 import json
 import os
+
+os.environ.setdefault("LEARN_CAROUSEL", "0")  # publish tests never build slides over the network
 import sys
 import tempfile
 import unittest
@@ -121,6 +123,17 @@ class CaptionTests(unittest.TestCase):
         self.assertNotIn("https://", instagram)
         self.assertIn("#חוקהשליש", facebook)
         self.assertIn("#amitphotos", instagram)
+        self.assertIn("בקישור בביו", instagram)
+        self.assertIn("ספרו בתגובות", facebook)
+        self.assertIn("ספרו בתגובות", instagram)
+
+    def test_instagram_has_five_fixed_tags_and_at_most_three_topic_tags(self):
+        _, instagram = gate.build_captions("t", "lead", None, "https://amitphotos.com/learn/x",
+                                           ["צילום", "פרח", "שחור לבן", "בוקה", "מאקרו"], "מרחב שלילי")
+        tags = instagram.splitlines()[-1].split()
+        self.assertEqual(tags[:5], gate.FIXED_TAGS)
+        self.assertEqual(tags[5:], ["#פרח", "#שחורלבן", "#בוקה"])
+        self.assertEqual(len(tags), len(set(tags)))
 
     def test_no_exif_line_means_no_camera_numbers(self):
         facebook, instagram = gate.build_captions("t", "lead", None, "https://amitphotos.com/learn/x", [], "חוק השליש")
@@ -225,6 +238,191 @@ class EmailAndPublishTests(unittest.TestCase):
             fb.assert_called_once_with("https://www.amitphotos.com/photos/thumb/p1.webp", "fb <b>text</b>")
             ig.assert_called_once_with("https://www.amitphotos.com/photos/thumb/p1.webp", "ig text")
         self.assertEqual(order, ["save", "fb", "ig"])
+
+    def test_publish_reports_the_post_links_in_the_summary_and_a_published_email(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path, summary = os.path.join(folder, "draft.json"), os.path.join(folder, "summary.md")
+            draft = self.draft(True)
+            draft["analysis"] = {"photo_id": "p1", "composition_rule": "rule_of_thirds"}
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(draft, handle)
+            with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": summary}), \
+                    mock.patch.object(gate, "save_analysis", return_value=True), \
+                    mock.patch.object(gate, "post_to_facebook", return_value="https://www.facebook.com/123_456"), \
+                    mock.patch.object(gate, "post_to_instagram", return_value=""), \
+                    mock.patch.object(gate, "send_email", return_value=True) as mail:
+                gate.publish(path)
+            with open(summary, encoding="utf-8") as handle:
+                text = handle.read()
+        self.assertIn("https://www.facebook.com/123_456", text)
+        self.assertIn("https://amitphotos.com/learn/p1", text)
+        self.assertIn("אינסטגרם: לא פורסם", text)
+        subject, html = mail.call_args.args
+        self.assertTrue(subject.startswith("פורסם:"))
+        self.assertIn('href="https://www.facebook.com/123_456"', html)
+        self.assertEqual(mail.call_args.kwargs["label"], "published e-mail")
+
+    def test_facebook_returns_the_post_permalink_and_falls_back_to_the_id_link(self):
+        posted = mock.Mock(ok=True, status_code=200, json=lambda: {"id": "9", "post_id": "123_456"})
+        link = mock.Mock(ok=True, json=lambda: {"permalink_url": "https://www.facebook.com/page/posts/456"})
+        env = {"FACEBOOK_PAGE_ID": "123", "FACEBOOK_PAGE_TOKEN": "fb_secret"}
+        with mock.patch.dict(os.environ, env), mock.patch("requests.post", return_value=posted), \
+                mock.patch("requests.get", return_value=link) as get, mock.patch("builtins.print") as printed:
+            self.assertEqual(gate.post_to_facebook("https://x/i.webp", "m"), "https://www.facebook.com/page/posts/456")
+        self.assertTrue(get.call_args.args[0].endswith("/123_456"))
+        self.assertNotIn("fb_secret", " ".join(str(c) for c in printed.call_args_list))
+        with mock.patch.dict(os.environ, env), mock.patch("requests.post", return_value=posted), \
+                mock.patch("requests.get", side_effect=RuntimeError("down")), mock.patch("builtins.print"):
+            self.assertEqual(gate.post_to_facebook("https://x/i.webp", "m"), "https://www.facebook.com/123_456",
+                             "a post that went up is still reported, with a link built from its id")
+        with mock.patch.dict(os.environ, env), mock.patch("requests.post", return_value=mock.Mock(ok=False, status_code=400)), \
+                mock.patch("builtins.print"):
+            self.assertEqual(gate.post_to_facebook("https://x/i.webp", "m"), "")
+
+    def test_instagram_returns_the_media_permalink(self):
+        container = mock.Mock(ok=True, json=lambda: {"id": "c1"})
+        published = mock.Mock(ok=True, json=lambda: {"id": "m1"})
+        status = mock.Mock(ok=True, json=lambda: {"status_code": "FINISHED"})
+        link = mock.Mock(ok=True, json=lambda: {"permalink": "https://www.instagram.com/p/ABC/"})
+        env = {"INSTAGRAM_USER_ID": "u", "INSTAGRAM_PAGE_TOKEN": "ig_secret"}
+        with mock.patch.dict(os.environ, env), mock.patch.object(gate.time, "sleep"), \
+                mock.patch("requests.post", side_effect=[container, published]), \
+                mock.patch("requests.get", side_effect=[status, link]), mock.patch("builtins.print"):
+            self.assertEqual(gate.post_to_instagram("https://x/i.webp", "c"), "https://www.instagram.com/p/ABC/")
+
+    def test_instagram_posts_a_carousel_of_the_photo_and_the_extra_slides(self):
+        ids = iter(["k1", "k2", "k3", "car", "m1"])
+        posts = []
+
+        def post(url, data=None, timeout=None):
+            posts.append(dict(data or {}))
+            return mock.Mock(ok=True, status_code=200, json=lambda: {"id": next(ids)})
+
+        finished = mock.Mock(ok=True, json=lambda: {"status_code": "FINISHED", "permalink": "https://www.instagram.com/p/C/"})
+        env = {"INSTAGRAM_USER_ID": "u", "INSTAGRAM_PAGE_TOKEN": "t"}
+        with mock.patch.dict(os.environ, env), mock.patch.object(gate.time, "sleep"), mock.patch("requests.post", side_effect=post), \
+                mock.patch("requests.get", return_value=finished), mock.patch("builtins.print"):
+            link = gate.post_to_instagram("https://x/1.webp", "cap", ["https://x/2.jpg", "https://x/3.jpg"])
+        self.assertEqual(link, "https://www.instagram.com/p/C/")
+        self.assertEqual([p.get("image_url") for p in posts[:3]], ["https://x/1.webp", "https://x/2.jpg", "https://x/3.jpg"])
+        self.assertTrue(all(p.get("is_carousel_item") == "true" for p in posts[:3]))
+        self.assertEqual(posts[3]["media_type"], "CAROUSEL")
+        self.assertEqual(posts[3]["children"], "k1,k2,k3")
+        self.assertEqual(posts[3]["caption"], "cap")
+        self.assertEqual(posts[4]["creation_id"], "car")
+
+    def test_a_failed_carousel_falls_back_to_the_single_photo(self):
+        posts = []
+
+        def post(url, data=None, timeout=None):
+            posts.append(dict(data or {}))
+            if data.get("is_carousel_item"):
+                return mock.Mock(ok=False, status_code=400, json=lambda: {})
+            return mock.Mock(ok=True, status_code=200, json=lambda: {"id": "x"})
+
+        finished = mock.Mock(ok=True, json=lambda: {"status_code": "FINISHED"})
+        with mock.patch.dict(os.environ, {"INSTAGRAM_USER_ID": "u", "INSTAGRAM_PAGE_TOKEN": "t"}), mock.patch.object(gate.time, "sleep"), \
+                mock.patch("requests.post", side_effect=post), mock.patch("requests.get", return_value=finished), mock.patch("builtins.print"):
+            self.assertTrue(gate.post_to_instagram("https://x/1.webp", "cap", ["https://x/2.jpg"]))
+        self.assertEqual(posts[1], {"image_url": "https://x/1.webp", "caption": "cap", "access_token": "t"})
+
+    def test_facebook_posts_the_photo_and_the_slides_as_one_post(self):
+        ids = iter(["f1", "f2", "f3", "123_456"])
+        posts = []
+
+        def post(url, data=None, timeout=None):
+            posts.append((url, dict(data or {})))
+            return mock.Mock(ok=True, status_code=200, json=lambda: {"id": next(ids)})
+
+        link = mock.Mock(ok=True, json=lambda: {"permalink_url": "https://www.facebook.com/page/posts/456"})
+        with mock.patch.dict(os.environ, {"FACEBOOK_PAGE_ID": "123", "FACEBOOK_PAGE_TOKEN": "t"}), \
+                mock.patch("requests.post", side_effect=post), mock.patch("requests.get", return_value=link), mock.patch("builtins.print"):
+            result = gate.post_to_facebook("https://x/1.webp", "msg", ["https://x/2.jpg", "https://x/3.jpg"])
+        self.assertEqual(result, "https://www.facebook.com/page/posts/456")
+        self.assertEqual([d.get("url") for _, d in posts[:3]], ["https://x/1.webp", "https://x/2.jpg", "https://x/3.jpg"])
+        self.assertTrue(all(d.get("published") == "false" for _, d in posts[:3]), "the photos are uploaded unpublished")
+        url, feed = posts[3]
+        self.assertTrue(url.endswith("/123/feed"))
+        self.assertEqual(feed["message"], "msg")
+        self.assertEqual([json.loads(feed[f"attached_media[{i}]"]) for i in range(3)],
+                         [{"media_fbid": "f1"}, {"media_fbid": "f2"}, {"media_fbid": "f3"}])
+
+    def test_a_failed_facebook_upload_falls_back_to_the_single_photo(self):
+        posts = []
+
+        def post(url, data=None, timeout=None):
+            posts.append(dict(data or {}))
+            if data.get("published") == "false":
+                return mock.Mock(ok=False, status_code=400, json=lambda: {})
+            return mock.Mock(ok=True, status_code=200, json=lambda: {"id": "9", "post_id": "123_9"})
+
+        with mock.patch.dict(os.environ, {"FACEBOOK_PAGE_ID": "123", "FACEBOOK_PAGE_TOKEN": "t"}), \
+                mock.patch("requests.post", side_effect=post), mock.patch("requests.get", side_effect=RuntimeError("x")), \
+                mock.patch("builtins.print"):
+            self.assertEqual(gate.post_to_facebook("https://x/1.webp", "msg", ["https://x/2.jpg"]), "https://www.facebook.com/123_9")
+        self.assertEqual(posts[-1], {"url": "https://x/1.webp", "message": "msg", "access_token": "t"})
+
+    def test_pinterest_pins_the_marks_slide_to_the_analyses_board_with_a_tracked_link(self):
+        boards = mock.Mock(ok=True, json=lambda: {"items": [{"name": "אחר", "id": "b0"}, {"name": gate.PINTEREST_BOARD, "id": "b1"}]})
+        boards.raise_for_status = lambda: None
+        pinned = mock.Mock(ok=True, status_code=201, json=lambda: {"id": "777"})
+        draft = {"title": "אנמונה סגולה", "rule_label": "סימטריה", "learn_url": "https://amitphotos.com/learn/p1",
+                 "analysis": {"photo_id": "p1", "composition_html": "<p>הפרח במרכז, והאבקנים יוצרים מעגל.</p>"}}
+        with mock.patch.dict(os.environ, {"PINTEREST_ACCESS_TOKEN": "pin_secret"}), mock.patch("requests.get", return_value=boards), \
+                mock.patch("requests.post", return_value=pinned) as post, mock.patch("builtins.print") as printed:
+            self.assertEqual(gate.post_to_pinterest(draft, "https://x/2.jpg"), "https://www.pinterest.com/pin/777/")
+        body = post.call_args.kwargs["json"]
+        self.assertEqual(body["board_id"], "b1")
+        self.assertEqual(body["media_source"]["url"], "https://x/2.jpg")
+        self.assertEqual(body["title"], "אנמונה סגולה | סימטריה")
+        self.assertTrue(body["link"].startswith("https://amitphotos.com/learn/p1?utm_source=pinterest"))
+        self.assertIn("utm_campaign=learn_pins", body["link"])
+        self.assertLessEqual(len(body["description"]), 500)
+        self.assertNotIn("pin_secret", " ".join(str(c) for c in printed.call_args_list))
+
+    def test_pinterest_problems_never_stop_the_post(self):
+        draft = {"title": "t", "analysis": {"photo_id": "p1"}}
+        with mock.patch.dict(os.environ, {}, clear=False), mock.patch("builtins.print"):
+            os.environ.pop("PINTEREST_ACCESS_TOKEN", None)
+            self.assertEqual(gate.post_to_pinterest(draft, "https://x/2.jpg"), "")
+        with mock.patch.dict(os.environ, {"PINTEREST_ACCESS_TOKEN": "t"}), mock.patch("requests.get", side_effect=RuntimeError("down")), \
+                mock.patch("builtins.print"):
+            self.assertEqual(gate.post_to_pinterest(draft, "https://x/2.jpg"), "")
+
+    def test_publish_sends_the_slides_to_facebook_and_instagram_and_pins_the_marks(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "draft.json")
+            draft = self.draft(True)
+            draft["analysis"] = {"photo_id": "p1", "composition_rule": "symmetry"}
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(draft, handle)
+            with mock.patch.dict(os.environ, {"LEARN_CAROUSEL": "1", "LEARN_PINTEREST": "1"}), \
+                    mock.patch.object(gate, "build_carousel", return_value=["https://x/2.jpg", "https://x/3.jpg"]), \
+                    mock.patch.object(gate, "save_analysis", return_value=True), \
+                    mock.patch.object(gate, "post_to_facebook", return_value="fb") as fb, \
+                    mock.patch.object(gate, "post_to_instagram", return_value="ig") as ig, \
+                    mock.patch.object(gate, "post_to_pinterest", return_value="pin") as pin, \
+                    mock.patch.object(gate, "send_email", return_value=True):
+                gate.publish(path)
+        fb.assert_called_once_with(draft["image_url"], draft["facebook"], ["https://x/2.jpg", "https://x/3.jpg"])
+        ig.assert_called_once_with(draft["image_url"], draft["instagram"], ["https://x/2.jpg", "https://x/3.jpg"])
+        self.assertEqual(pin.call_args.args[1], "https://x/2.jpg")
+
+    def test_carousel_problems_never_stop_the_post(self):
+        with mock.patch("requests.get", side_effect=RuntimeError("down")), mock.patch("builtins.print"):
+            self.assertEqual(gate.build_carousel({"image_url": "https://x/1.webp"}), [])
+
+    def test_slides_are_drawn_from_the_photo_and_the_draft(self):
+        from PIL import Image
+
+        photo = Image.new("RGB", (1080, 720), (40, 40, 40))
+        analysis = {"composition_rule": "negative_space", "secondary_rules": ["rule_of_thirds"],
+                    "annotations": [{"x_pct": 69, "y_pct": 49, "label": "מרכז הפרח\nהנושא הראשי"}]}
+        marks = gate.marks_slide(photo, analysis)
+        self.assertEqual(marks.size, photo.size)
+        self.assertNotEqual(marks.getpixel((745, 353)), (40, 40, 40), "a mark is drawn at the annotation")
+        card = gate.camera_slide(photo.size, {"title": "גרברה", "rule_label": "מרחב שלילי", "exif_line": "f/3.2 · 1/1000s · ISO 125 · 105mm"})
+        self.assertEqual(card.size, photo.size)
 
     def test_if_the_analysis_cannot_be_saved_nothing_is_posted(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -738,6 +936,97 @@ class WorkflowWiringTests(unittest.TestCase):
         propose_job = text.split("  propose:")[1].split("  prepare:")[0]
         self.assertNotIn("FACEBOOK_PAGE_TOKEN", propose_job)
         self.assertNotIn("INSTAGRAM_PAGE_TOKEN", propose_job)
+
+
+
+class MarksCheckTests(unittest.TestCase):
+    """The marks were often beside what they name; a gridded check moves them before the owner is asked."""
+
+    marks = [
+        {"x_pct": 40, "y_pct": 40, "label": "לב הפרח", "anchor": "bottom", "label_en": "Flower heart"},
+        {"x_pct": 75, "y_pct": 40, "label": "אבקנים\nצד שני", "anchor": "left", "label_en": "Stamens"},
+    ]
+
+    def photo(self):
+        return Image.new("RGB", (1600, 1000), (200, 30, 30))
+
+    def test_the_grid_image_is_small_enough_and_keeps_the_shape(self):
+        image = gate.marks_grid_image(self.photo(), self.marks)
+        self.assertEqual(image.size, (gate.MARKS_GRID_WIDTH, 625))
+        # a mark is drawn where its percentages say (yellow at 75%,40%)
+        r, g, b = image.getpixel((750 - 6, 250))
+        self.assertTrue(r > 200 and g > 150 and b < 100, (r, g, b))
+
+    def test_only_marks_found_off_target_move_and_labels_stay(self):
+        result = {"marks": [
+            {"index": 1, "on_target": True, "x_pct": 40, "y_pct": 40, "reason": "על הלב"},
+            {"index": 2, "on_target": False, "x_pct": 58, "y_pct": 45, "reason": "העיגול על עלה הכותרת"},
+        ]}
+        fixed, moved = gate.apply_mark_fixes(self.marks, result)
+        self.assertEqual((fixed[1]["x_pct"], fixed[1]["y_pct"]), (58, 45))
+        self.assertEqual(fixed[1]["label"], "אבקנים\nצד שני")
+        self.assertEqual(fixed[1]["label_en"], "Stamens")
+        self.assertEqual(fixed[0], self.marks[0])
+        self.assertEqual(moved[0][0], 2)
+        self.assertEqual(self.marks[1]["x_pct"], 75, "the input is not changed in place")
+
+    def test_noise_and_nonsense_corrections_are_ignored(self):
+        result = {"marks": [
+            {"index": 1, "on_target": False, "x_pct": 41, "y_pct": 42, "reason": "קרוב"},
+            {"index": 2, "on_target": False, "x_pct": 150, "y_pct": 40, "reason": "מחוץ לתמונה"},
+            {"index": 9, "on_target": False, "x_pct": 10, "y_pct": 10, "reason": "אין כזה"},
+            {"index": "x", "on_target": False, "x_pct": 10, "y_pct": 10},
+        ]}
+        fixed, moved = gate.apply_mark_fixes(self.marks, result)
+        self.assertEqual(moved, [])
+        self.assertEqual(fixed, self.marks)
+
+    def test_check_moves_then_checks_once_more(self):
+        answers = iter([
+            {"marks": [{"index": 1, "on_target": True, "x_pct": 40, "y_pct": 40}, {"index": 2, "on_target": False, "x_pct": 58, "y_pct": 45, "reason": "על העלה"}]},
+            {"marks": [{"index": 1, "on_target": True}, {"index": 2, "on_target": True}]},
+        ])
+        seen = []
+
+        def check(photo, analysis):
+            seen.append([(a["x_pct"], a["y_pct"]) for a in analysis["annotations"]])
+            return next(answers)
+
+        fixed, notes = gate.check_marks(self.photo(), {"photo_id": "p1", "annotations": self.marks}, check)
+        self.assertEqual((fixed[1]["x_pct"], fixed[1]["y_pct"]), (58, 45))
+        self.assertEqual(seen, [[(40, 40), (75, 40)], [(40, 40), (58, 45)]], "the second check sees the moved marks")
+        self.assertTrue(any("mark 2" in n and "moved" in n for n in notes))
+        self.assertFalse(any("still looks off" in n for n in notes))
+
+    def test_a_mark_still_off_is_a_note_and_there_is_no_third_round(self):
+        off = {"marks": [{"index": 2, "on_target": False, "x_pct": 58, "y_pct": 45, "reason": "לא שם"}]}
+        calls = []
+        fixed, notes = gate.check_marks(self.photo(), {"photo_id": "p1", "annotations": self.marks}, lambda p, a: calls.append(1) or off)
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(any("still looks off" in n for n in notes))
+
+    def test_a_failed_check_keeps_the_marks_and_says_so(self):
+        for answer in ({"error": "HTTP 502"}, None, {"marks": []}):
+            fixed, notes = gate.check_marks(self.photo(), {"photo_id": "p1", "annotations": self.marks}, lambda p, a: answer)
+            self.assertEqual(fixed, self.marks)
+            self.assertTrue(any("could not run" in n for n in notes), answer)
+
+    def test_no_marks_or_no_picture(self):
+        self.assertEqual(gate.check_marks(self.photo(), {"annotations": []}, lambda p, a: self.fail("not called")), ([], []))
+        fixed, notes = gate.check_marks(None, {"annotations": self.marks}, lambda p, a: self.fail("not called"))
+        self.assertEqual(fixed, self.marks)
+        self.assertTrue(notes)
+
+    def test_the_approval_email_shows_the_marks_slide(self):
+        draft = gate.make_draft({"photo_id": "p1", "title": "אנמונה", "composition_rule": "symmetry", "composition_html": "<p><strong>סימטריה:</strong> הפרח.</p>",
+                                 "thumbnail": "/photos/thumb/p1.webp", "tags": [], "annotations": self.marks}, {}, None, None)
+        draft["marks_url"] = "https://www.amitphotos.com/photos/learn/p1-2.jpg"
+        _, html = gate.build_approval_email(draft, "https://github.com/run")
+        self.assertIn('src="https://www.amitphotos.com/photos/learn/p1-2.jpg"', html)
+        self.assertIn("הסימונים על התמונה", html)
+        draft["marks_url"] = ""
+        _, html = gate.build_approval_email(draft, "https://github.com/run")
+        self.assertIn("אין תמונת סימונים", html)
 
 
 if __name__ == "__main__":

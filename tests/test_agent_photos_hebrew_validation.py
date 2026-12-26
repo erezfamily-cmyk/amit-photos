@@ -45,7 +45,7 @@ class _Resp:
         pass
 
     def json(self):
-        return {"content": [{"text": json.dumps(self._payload, ensure_ascii=False)}]}
+        return {"content": [{"type": "text", "text": json.dumps(self._payload, ensure_ascii=False)}]}
 
 
 def test_analyze_with_claude_retries_past_a_corrupted_response_and_keeps_the_clean_one(monkeypatch):

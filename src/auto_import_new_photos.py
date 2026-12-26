@@ -27,6 +27,17 @@ THUMB_QUALITY  = 75
 THUMB_MAX_PX   = 800
 UA             = {"User-Agent": "Mozilla/5.0"}
 
+# שמות תיקיות ב-Drive שהקטגוריה שלהן באתר שונתה. תמונה חדשה מהתיקייה הישנה
+# נכנסת לקטגוריה החדשה, כדי שהקטגוריה הישנה לא תחזור לגלריה.
+CATEGORY_ALIASES = {
+    "סלובקיה": "סלובקיה, סלובניה וקרואטיה",
+    "אבו דאבי": "איחוד האמירויות",
+}
+
+def site_category(category):
+    category = category or ""
+    return CATEGORY_ALIASES.get(category, category)
+
 def refresh_access_token(info):
     refresh_token = str(info.get("refresh_token") or "").strip()
     token_uri = str(info.get("token_uri") or "https://oauth2.googleapis.com/token").strip()
@@ -120,7 +131,7 @@ def import_to_d1(photo, url, thumbnail, r2_key, dry_run):
         json={
             "id":          photo["id"],
             "title":       photo.get("title", ""),
-            "category":    photo.get("category", ""),
+            "category":    site_category(photo.get("category", "")),
             "description": photo.get("description", ""),
             "filename":    photo.get("filename", ""),
             "r2_key":      r2_key,

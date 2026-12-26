@@ -11,6 +11,7 @@ fill_descriptions.py
 import os, sys, json, time
 import requests
 import anthropic
+import claude_api
 
 SITE_URL      = "https://amitphotos.com"
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
@@ -58,8 +59,8 @@ def generate_description(client, photo):
     except Exception as e:
         raise RuntimeError(f"הורדת תמונה נכשלה: {e}")
 
-    msg = client.messages.create(
-        model="claude-opus-4-8",
+    msg = claude_api.create(client,
+        model=claude_api.MODEL,
         max_tokens=120,
         messages=[{
             "role": "user",
@@ -75,7 +76,7 @@ def generate_description(client, photo):
             ]
         }]
     )
-    return msg.content[0].text.strip().replace("\n", " ")
+    return claude_api.text(msg).strip().replace("\n", " ")
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
