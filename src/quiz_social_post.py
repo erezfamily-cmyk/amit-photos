@@ -10,6 +10,7 @@ import random
 import base64
 import requests
 import anthropic
+from third_party_art import is_third_party_art
 import claude_api
 
 SITE_URL  = "https://amitphotos.com"
@@ -29,7 +30,8 @@ def load_quiz_photos():
         resp = requests.get(f"{SITE_URL}/api/photos", timeout=15)
         resp.raise_for_status()
         photos = resp.json()
-        valid = [p for p in photos if p.get("quiz_eligible") and p.get("title")]
+        valid = [p for p in photos if p.get("quiz_eligible") and p.get("title")
+                 and not is_third_party_art(p)]
         if valid:
             return valid
     except Exception as e:

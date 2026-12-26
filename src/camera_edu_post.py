@@ -23,6 +23,7 @@ from social_delivery_state import (
     record_delivery,
     reset_item_delivery,
 )
+from third_party_art import is_third_party_art
 import claude_api
 
 # ===== הגדרות =====
@@ -225,7 +226,7 @@ def load_photos():
         resp = requests.get(f"{SITE_URL}/api/photos", timeout=15)
         resp.raise_for_status()
         photos = resp.json()
-        valid = [p for p in photos if p.get("title") and not p["title"].upper().startswith("DSC_")]
+        valid = [p for p in photos if p.get("title") and not p["title"].upper().startswith("DSC_") and not is_third_party_art(p)]
         if valid:
             print(f"✅ נטענו {len(valid)} תמונות מ-D1 API")
             return valid
@@ -234,7 +235,7 @@ def load_photos():
     json_file = Path(__file__).parent.parent / "data" / "photos.json"
     if json_file.exists():
         photos = json.loads(json_file.read_text(encoding="utf-8"))
-        valid = [p for p in photos if p.get("title") and not p["title"].upper().startswith("DSC_")]
+        valid = [p for p in photos if p.get("title") and not p["title"].upper().startswith("DSC_") and not is_third_party_art(p)]
         print(f"📁 נטענו {len(valid)} תמונות מ-JSON (fallback)")
         return valid
     print("❌ לא נמצא מקור תמונות")

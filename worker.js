@@ -1,4 +1,14 @@
 import { handlePayPalCreateOrder, handlePayPalCaptureOrder, handlePayPalSandboxStatus, handlePayPalWebhook, handlePayPalCheckoutReturn, handlePayPalSandboxCleanup } from './paypal-orders.js';
+import THIRD_PARTY_ART from './data/third_party_art.json' with { type: 'json' };
+
+// Photos whose main subject is someone else's artwork or a trademark (data/third_party_art.json).
+// They stay in the portfolio, but are never sold, linked to print-on-demand shops or put on sale.
+const THIRD_PARTY_ART_IDS = new Set(THIRD_PARTY_ART.photos.map(p => String(p.id)));
+const isThirdPartyArt = id => THIRD_PARTY_ART_IDS.has(String(id));
+export { isThirdPartyArt };
+// SQL condition for the queries that pick photos to pin. It is in SQL so that listed photos never
+// use up a round's LIMIT. The ids come from the repo file, not from users.
+const NOT_THIRD_PARTY_ART_SQL = `id NOT IN (${[...THIRD_PARTY_ART_IDS].map(id => `'${id.replace(/'/g, "''")}'`).join(',')})`;
 // Cloudflare Worker — amit-photos
 // מטפל בנתיבי API ומגיש static assets
 
@@ -1007,6 +1017,7 @@ async function handlePhotos(request, env) {
       week_photo_discount: (weekPhotoId && p.id === weekPhotoId) ? weekDiscount : 0,
       week_photo_caption: (weekPhotoId && p.id === weekPhotoId) ? weekCaption : '',
       week_photo_caption_en: (weekPhotoId && p.id === weekPhotoId) ? weekCaptionEn : '',
+      ...(isThirdPartyArt(p.id) ? { third_party_art: true } : {}),
     }));
 
     if (!adminAll) {
@@ -1055,6 +1066,10 @@ async function handlePhotos(request, env) {
     const sellOrPublishFields = ['published', 'redbubble_url', 'redbubble_products', 'zazzle_products'];
     if (BLOCKED_PHOTO_IDS.has(id) && sellOrPublishFields.some(f => body[f] !== undefined)) {
       return jsonRes({ error: 'אסור לי להעלות את התמונה הזאת בגלל הפרה של זכויות יוצרים.' }, 403, request);
+    }
+    const commerceFields = ['on_sale', 'redbubble_url', 'redbubble_products', 'zazzle_products'];
+    if (isThirdPartyArt(id) && commerceFields.some(f => body[f] && body[f] !== '[]')) {
+      return jsonRes({ error: 'זה צילום של יצירה של אמן אחר — מוצג בגלריה בלבד, לא למכירה ולא לחנויות.' }, 403, request);
     }
 
     if (body.published !== undefined) {
@@ -1161,7 +1176,7 @@ async function handleSalePhotos(request, env) {
   const { results } = await env.DB.prepare(
     'SELECT id, title, title_en, category, thumbnail, url, sale_started_at FROM photos WHERE published=1 AND on_sale=1 ORDER BY RANDOM()'
   ).all();
-  return jsonRes(results, 200, request);
+  return jsonRes(results.filter(p => !isThirdPartyArt(p.id)), 200, request);
 }
 export { handleSalePhotos };
 
@@ -1173,9 +1188,10 @@ async function handleSaleRotate(request, env) {
 
   await env.DB.prepare('UPDATE photos SET on_sale=0, sale_started_at=NULL WHERE on_sale=1').run();
 
-  const { results } = await env.DB.prepare(
-    'SELECT id FROM photos WHERE published=1 ORDER BY RANDOM() LIMIT 50'
-  ).all();
+  const { results: candidates } = await env.DB.prepare(
+    'SELECT id FROM photos WHERE published=1 ORDER BY RANDOM() LIMIT ?'
+  ).bind(50 + THIRD_PARTY_ART_IDS.size).all();
+  const results = candidates.filter(p => !isThirdPartyArt(p.id)).slice(0, 50);
 
   if (results.length === 0) return jsonRes({ error: 'No published photos found' }, 400, request);
 
@@ -3282,8 +3298,10 @@ async function servePhotoPage(photoId, env) {
   const title    = photo?.title       || 'עמית ארז | צילום אמנותי';
   // While sales are closed nothing here may present the photo as a product for sale. Metadata follows
   // PAYMENTS_ENABLED; the visible button follows assets/css/sales-mode.css?v=810c59f4, like the rest of the site.
-  const salesOpen = paymentsEnabled(env);
-  const desc     = photo?.description || (salesOpen
+  // Someone else's artwork or a trademark is shown as documentation: never for sale, no shop links.
+  const thirdPartyArt = isThirdPartyArt(photoId);
+  const salesOpen = paymentsEnabled(env) && !thirdPartyArt;
+  const desc    = photo?.description || (salesOpen
     ? 'תמונות אמנותיות דיגיטליות לרכישה — טבע, פורטרט, נופי ישראל ועוד.'
     : 'צילום אמנותי של עמית ארז — טבע, פורטרט, נופי ישראל ועוד.');
   const category = photo?.category    || '';
@@ -3402,10 +3420,13 @@ async function servePhotoPage(photoId, env) {
     <h1>${safeTitle}</h1>
     ${category ? `<p class="category"><a href="https://amitphotos.com/category/${encodeURIComponent(category)}" class="cat-link">← כל תמונות ${safeCategory}</a></p>` : ''}
     ${desc ? `<p class="desc">${safeDesc}</p>` : ''}
-    <a class="buy sales-only" href="https://amitphotos.com/#photo-${safePhotoId}">לרכישת התמונה</a>
-    <a class="buy presale-only" href="https://amitphotos.com/#photo-${safePhotoId}">לצילום בגלריה</a>
+    ${thirdPartyArt
+      ? '<p class="desc third-party-note">צילום תיעודי של יצירה של אמן אחר — מוצג בגלריה בלבד ואינו למכירה.</p>'
+      : `<a class="buy sales-only" href="https://amitphotos.com/#photo-${safePhotoId}">לרכישת התמונה</a>
+    <a class="buy presale-only" href="https://amitphotos.com/#photo-${safePhotoId}">לצילום בגלריה</a>`}
   </div>
   ${(() => {
+    if (thirdPartyArt) return '';
     let rbProducts = [], zzProducts = [];
     try { rbProducts = photo?.redbubble_products ? JSON.parse(photo.redbubble_products) : []; } catch (_) {}
     try { zzProducts = photo?.zazzle_products ? JSON.parse(photo.zazzle_products) : []; } catch (_) {}
@@ -6768,6 +6789,7 @@ function pinterestCampaignLink(photoId) {
 }
 
 async function autoPostPhotoToPinterest(photoId, photo, env) {
+  if (isThirdPartyArt(photoId)) return;
   try {
     const token = await getPinterestToken(env);
     if (!token || !photo.category) return;
@@ -6849,7 +6871,7 @@ async function handlePinterestSyncByCategory(request, env) {
     SELECT * FROM (
       SELECT *, ROW_NUMBER() OVER (PARTITION BY category ORDER BY created_at DESC) as rn
       FROM photos
-      WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != ''
+      WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' AND ${NOT_THIRD_PARTY_ART_SQL}
     ) WHERE rn <= ?
   `).bind(perCategory).all();
 
@@ -6883,7 +6905,7 @@ async function handlePinterestSyncByCategory(request, env) {
     await new Promise(r => setTimeout(r, 600));
   }
   const remaining = await env.DB.prepare(
-    `SELECT COUNT(*) as cnt FROM photos WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != ''`
+    `SELECT COUNT(*) as cnt FROM photos WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' AND ${NOT_THIRD_PARTY_ART_SQL}`
   ).first();
   return jsonRes({ posted, failed, errors, remaining: remaining?.cnt || 0, categories: [...new Set(results.map(p => p.category))] }, 200, request);
 }
@@ -6894,7 +6916,7 @@ async function handlePinterestSyncAll(request, env) {
   if (!token) return jsonRes({ error: 'Pinterest לא מחובר' }, 400, request);
   const limit = Math.min(parseInt(new URL(request.url).searchParams.get('limit') || '20'), 20);
   const { results } = await env.DB.prepare(
-    `SELECT * FROM photos WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' ORDER BY created_at DESC LIMIT ?`
+    `SELECT * FROM photos WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' AND ${NOT_THIRD_PARTY_ART_SQL} ORDER BY created_at DESC LIMIT ?`
   ).bind(limit).all();
   let posted = 0, failed = 0;
   const errors = [];
@@ -6926,7 +6948,7 @@ async function handlePinterestSyncAll(request, env) {
     await new Promise(r => setTimeout(r, 600));
   }
   const remaining = await env.DB.prepare(
-    `SELECT COUNT(*) as cnt FROM photos WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != ''`
+    `SELECT COUNT(*) as cnt FROM photos WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' AND ${NOT_THIRD_PARTY_ART_SQL}`
   ).first();
   return jsonRes({ posted, failed, errors, remaining: remaining?.cnt || 0 }, 200, request);
 }
@@ -6937,7 +6959,7 @@ async function handlePinterestSyncEn(request, env) {
   if (!token) return jsonRes({ error: 'Pinterest לא מחובר' }, 400, request);
   const limit = Math.min(parseInt(new URL(request.url).searchParams.get('limit') || '3'), 5);
   const { results } = await env.DB.prepare(
-    `SELECT * FROM photos WHERE (pinterest_pin_id_en IS NULL OR pinterest_pin_id_en='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' ORDER BY created_at DESC LIMIT ?`
+    `SELECT * FROM photos WHERE (pinterest_pin_id_en IS NULL OR pinterest_pin_id_en='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' AND ${NOT_THIRD_PARTY_ART_SQL} ORDER BY created_at DESC LIMIT ?`
   ).bind(limit).all();
   let posted = 0, failed = 0;
   const errors = [];
@@ -6973,7 +6995,7 @@ async function handlePinterestSyncEn(request, env) {
     await new Promise(r => setTimeout(r, 500));
   }
   const remaining = await env.DB.prepare(
-    `SELECT COUNT(*) as cnt FROM photos WHERE (pinterest_pin_id_en IS NULL OR pinterest_pin_id_en='') AND published=1 AND r2_key IS NOT NULL AND r2_key != ''`
+    `SELECT COUNT(*) as cnt FROM photos WHERE (pinterest_pin_id_en IS NULL OR pinterest_pin_id_en='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' AND ${NOT_THIRD_PARTY_ART_SQL}`
   ).first();
   return jsonRes({ posted, failed, errors, remaining: remaining?.cnt || 0 }, 200, request);
 }
@@ -7064,6 +7086,9 @@ async function handlePinterestPost(request, env) {
   if (!await checkAuth(request, env)) return jsonRes({ error: 'unauth' }, 401, request);
   const { photo_id, board_id, description } = await request.json();
   if (!photo_id || !board_id) return jsonRes({ error: 'photo_id ו-board_id נדרשים' }, 400, request);
+  if (isThirdPartyArt(photo_id)) {
+    return jsonRes({ error: 'זה צילום של יצירה של אמן אחר — מוצג בגלריה בלבד, לא לפרסום.' }, 403, request);
+  }
   const token = await getPinterestToken(env);
   if (!token) return jsonRes({ error: 'Pinterest לא מחובר — חבר חשבון בהגדרות' }, 400, request);
   const photo = await env.DB.prepare('SELECT * FROM photos WHERE id=?').bind(photo_id).first();
@@ -9344,7 +9369,7 @@ async function runWelcomeSequenceCron(env) {
     console.error('[welcome cron] error:', e.message);
   }
 }
-export { runWelcomeSequenceCron, welcomeEmail3, pinterestDescriptionEn, autoPostPhotoToPinterest, handlePinterestSyncEn };
+export { runWelcomeSequenceCron, welcomeEmail3, pinterestDescriptionEn, autoPostPhotoToPinterest, handlePinterestSyncEn, handlePinterestPost, runPinterestCronSync };
 
 // English pin text: the photo's own English description when it has one, and a print offer
 // only while sales are open (Pinterest pins outlive the moment they were posted).
@@ -9367,7 +9392,7 @@ async function runPinterestCronSync(env) {
       SELECT * FROM (
         SELECT *, ROW_NUMBER() OVER (PARTITION BY category ORDER BY created_at DESC) as rn
         FROM photos
-        WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != ''
+        WHERE (pinterest_pin_id IS NULL OR pinterest_pin_id='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' AND ${NOT_THIRD_PARTY_ART_SQL}
       ) WHERE rn <= 1
     `).all();
 
@@ -9397,7 +9422,7 @@ async function runPinterestCronSync(env) {
 
     // סבב אנגלית — 3 תמונות
     const { results: enResults } = await env.DB.prepare(
-      `SELECT * FROM photos WHERE (pinterest_pin_id_en IS NULL OR pinterest_pin_id_en='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' ORDER BY created_at DESC LIMIT 3`
+      `SELECT * FROM photos WHERE (pinterest_pin_id_en IS NULL OR pinterest_pin_id_en='') AND published=1 AND r2_key IS NOT NULL AND r2_key != '' AND ${NOT_THIRD_PARTY_ART_SQL} ORDER BY created_at DESC LIMIT 3`
     ).all();
 
     for (const photo of enResults) {

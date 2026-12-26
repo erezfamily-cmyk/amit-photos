@@ -11,6 +11,7 @@ import requests
 
 import instagram_post as ip
 from social_photo_map import save_social_photo_mapping
+from third_party_art import is_third_party_art
 
 PHOTO_ID = os.environ.get("B2B_PHOTO_ID", "1m-UcZQ6_zJ0hGmzkGEmNweDBs2wr492x")  # "ספירלה של אור" (צילום מופשט), ציון ביקורת 94
 
@@ -29,6 +30,9 @@ def main():
     photo = next((p for p in r.json() if p["id"] == PHOTO_ID), None)
     if not photo:
         print(f"❌ התמונה {PHOTO_ID} לא נמצאה ב-API החי")
+        sys.exit(1)
+    if is_third_party_art(photo):
+        print(f"❌ {PHOTO_ID} היא צילום של יצירה של אמן אחר — לא מפרסמים אותה")
         sys.exit(1)
     print(f"📸 {photo['title']} ({photo.get('category')})\n--- כיתוב ---\n{CAPTION}\n-------------")
     if os.environ.get("CONFIRM_PUBLISH") != "yes":
