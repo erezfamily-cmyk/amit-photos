@@ -38,7 +38,15 @@ for b in boards:
 
 pins = get_all("pins")
 board_names = {b["id"]: b["name"] for b in boards}
-export = [{**{k: p.get(k) for k in FIELDS}, "board": board_names.get(p.get("board_id"), "")} for p in pins]
+def small_image(pin):
+    images = (pin.get("media") or {}).get("images") or {}
+    for size in ("150x150", "400x300", "600x"):
+        if images.get(size, {}).get("url"):
+            return images[size]["url"]
+    return ""
+
+
+export = [{**{k: p.get(k) for k in FIELDS}, "board": board_names.get(p.get("board_id"), ""), "image": small_image(p)} for p in pins]
 with open(OUT, "w", encoding="utf-8") as f:
     json.dump(export, f, ensure_ascii=False, indent=1)
 print(f"\n📌 {len(export)} פינים נשמרו ב-{OUT}")
