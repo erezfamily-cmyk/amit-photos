@@ -1,0 +1,77 @@
+name: 🖼️ הפצת קרוסלה באישור עמית
+
+# Publishes a carousel that Amit reviewed and merged (social/carousels/<name>/) to Instagram and Facebook.
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: 'Folder name under social/carousels/'
+        required: true
+        type: string
+      platforms:
+        description: 'Comma-separated: instagram,facebook'
+        required: false
+        default: 'instagram,facebook'
+        type: string
+  pull_request:
+    paths:
+      - 'src/distribute_carousel.py'
+      - 'src/learn_post_gate.py'
+      - 'tests/test_distribute_carousel.py'
+      - 'social/carousels/**'
+      - '.github/workflows/distribute-carousel.yml'
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+concurrency:
+  group: distribute-carousel-${{ github.ref }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests pillow
+      - run: python -m unittest discover -s tests -p 'test_distribute_carousel.py'
+
+  distribute:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'erezfamily-cmyk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests pillow
+      - name: Publish the reviewed carousel
+        env:
+          NAME: ${{ inputs.name }}
+          PLATFORMS: ${{ inputs.platforms }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_PASSWORD }}
+          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
+          INSTAGRAM_PAGE_TOKEN: ${{ secrets.INSTAGRAM_PAGE_TOKEN }}
+          FACEBOOK_PAGE_ID: ${{ secrets.FACEBOOK_PAGE_ID }}
+          FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+        run: python src/distribute_carousel.py "$NAME" --platforms "$PLATFORMS"
+      - name: Save distribution record
+        if: always()
+        run: |
+          [ -f data/distributed_carousels.json ] || exit 0
+          git config user.name "Distribute Agent"
+          git config user.email "agent@amitphotos.com"
+          git add data/distributed_carousels.json
+          if git diff --staged --quiet; then exit 0; fi
+          git commit -m "Record approved carousel distribution"
+          git pull --rebase origin main
+          git push origin main
