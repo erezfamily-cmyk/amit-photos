@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-21T16:31:39.829707+00:00",
-  "source_period": "2026-12-14 → 2026-12-21",
+  "generated_at": "2026-12-28T17:27:28.963412+00:00",
+  "source_period": "2026-12-21 → 2026-12-28",
   "window_days": 30,
   "method": {
     "website_views_weight": 0.45,
@@ -17,18 +17,18 @@
       "category": "",
       "score": 45.0,
       "confidence": "high",
-      "views_30d": 26,
+      "views_30d": 28,
       "purchase_intents_30d": 0,
       "verified_print_purchases_30d": 0,
       "social_signal_7d": 0,
       "mapped_social_posts_7d": 0,
       "eligible_for_featured_review": true,
       "reasons": [
-        "26 views / 30d"
+        "28 views / 30d"
       ]
     },
     {
-      "photo_id": "442ca84f-8b42-45fb-b4c4-d2cc63cae899",
+      "photo_id": "6c774abf-d2da-4b89-a398-5b781040d844",
       "title": "",
       "category": "",
       "score": 14.0,
@@ -36,19 +36,19 @@
       "views_30d": 0,
       "purchase_intents_30d": 0,
       "verified_print_purchases_30d": 0,
-      "social_signal_7d": 2.0,
+      "social_signal_7d": 7.0,
       "mapped_social_posts_7d": 1,
       "eligible_for_featured_review": false,
       "reasons": [
-        "social signal 2.0",
+        "social signal 7.0",
         "sample still small"
       ]
     },
     {
-      "photo_id": "ba7677aa-989c-419e-8086-9eeef32a9650",
-      "title": "",
-      "category": "",
-      "score": 13.2,
+      "photo_id": "1YD55X9pPo8FWHPqAaIpgw3b_TpS3SjX7",
+      "title": "חתול ביוון העתיקה",
+      "category": "יוון",
+      "score": 13.0,
       "confidence": "low",
       "views_30d": 3,
       "purchase_intents_30d": 0,
@@ -62,112 +62,112 @@
       ]
     },
     {
-      "photo_id": "e27f2541-e369-4608-a3af-f29ec540376e",
-      "title": "",
-      "category": "",
-      "score": 10.5,
+      "photo_id": "1Vs051MNfy8KaDOMG3lFPfjLdq9Iu7KQ2",
+      "title": "ברווזים בבריכה ירוקה",
+      "category": "הולנד",
+      "score": 13.0,
       "confidence": "low",
-      "views_30d": 2,
+      "views_30d": 3,
       "purchase_intents_30d": 0,
       "verified_print_purchases_30d": 0,
       "social_signal_7d": 0,
       "mapped_social_posts_7d": 0,
       "eligible_for_featured_review": false,
       "reasons": [
-        "2 views / 30d",
+        "3 views / 30d",
         "sample still small"
       ]
     },
     {
-      "photo_id": "c2940581-5067-4477-8f78-7832c2a717e4",
+      "photo_id": "3cf1ec1d-6255-426a-b829-5ddcbb1bedff",
       "title": "",
       "category": "",
-      "score": 10.5,
+      "score": 13.0,
       "confidence": "low",
-      "views_30d": 2,
+      "views_30d": 3,
       "purchase_intents_30d": 0,
       "verified_print_purchases_30d": 0,
       "social_signal_7d": 0,
       "mapped_social_posts_7d": 0,
       "eligible_for_featured_review": false,
       "reasons": [
-        "2 views / 30d",
+        "3 views / 30d",
         "sample still small"
       ]
     },
     {
-      "photo_id": "ea38fdc9-b25e-4b08-b263-e62927c24935",
+      "photo_id": "b6f3a48e-f597-4428-9153-aaa52e519a5a",
       "title": "",
       "category": "",
-      "score": 10.5,
+      "score": 13.0,
       "confidence": "low",
-      "views_30d": 2,
+      "views_30d": 3,
       "purchase_intents_30d": 0,
       "verified_print_purchases_30d": 0,
       "social_signal_7d": 0,
       "mapped_social_posts_7d": 0,
       "eligible_for_featured_review": false,
       "reasons": [
-        "2 views / 30d",
+        "3 views / 30d",
         "sample still small"
       ]
     },
     {
-      "photo_id": "fd85d1e6-f595-456d-971a-da2c1cb3eded",
-      "title": "",
-      "category": "",
-      "score": 10.5,
+      "photo_id": "1XXyrdADitymHTEiI2SKwQFudCv6SSXrc",
+      "title": "ברווזות בטבע",
+      "category": "הולנד",
+      "score": 13.0,
       "confidence": "low",
-      "views_30d": 2,
+      "views_30d": 3,
       "purchase_intents_30d": 0,
       "verified_print_purchases_30d": 0,
       "social_signal_7d": 0,
       "mapped_social_posts_7d": 0,
       "eligible_for_featured_review": false,
       "reasons": [
-        "2 views / 30d",
+        "3 views / 30d",
         "sample still small"
       ]
     },
     {
-      "photo_id": "bc7728fe-d5a7-4fb2-a104-fb9bc163a0b6",
-      "title": "",
-      "category": "",
-      "score": 10.5,
+      "photo_id": "1GzDMTGpGF_kShIoB0fPLaVuLT41JP06b",
+      "title": "ברווז בעלייה",
+      "category": "בעלי חיים",
+      "score": 13.0,
       "confidence": "low",
-      "views_30d": 2,
+      "views_30d": 3,
       "purchase_intents_30d": 0,
       "verified_print_purchases_30d": 0,
       "social_signal_7d": 0,
       "mapped_social_posts_7d": 0,
       "eligible_for_featured_review": false,
       "reasons": [
-        "2 views / 30d",
+        "3 views / 30d",
         "sample still small"
       ]
     },
     {
-      "photo_id": "fea2bab4-93bc-455a-8d70-220fccf156b0",
-      "title": "",
-      "category": "",
-      "score": 10.5,
+      "photo_id": "1TG_4VHV5e5vhmCrrhBWV8JcYeO90vbYK",
+      "title": "טחנות רוח הולנדיות",
+      "category": "הולנד",
+      "score": 13.0,
       "confidence": "low",
-      "views_30d": 2,
+      "views_30d": 3,
       "purchase_intents_30d": 0,
       "verified_print_purchases_30d": 0,
       "social_signal_7d": 0,
       "mapped_social_posts_7d": 0,
       "eligible_for_featured_review": false,
       "reasons": [
-        "2 views / 30d",
+        "3 views / 30d",
         "sample still small"
       ]
     },
     {
-      "photo_id": "f6ccfd22-febe-4f1b-9010-90e56444da57",
+      "photo_id": "e8944418-08db-40ce-9047-f8dac2c1ca11",
       "title": "",
       "category": "",
-      "score": 10.5,
+      "score": 10.3,
       "confidence": "low",
       "views_30d": 2,
       "purchase_intents_30d": 0,
@@ -184,143 +184,7 @@
       "photo_id": "fc33574b-529b-4651-a0a3-9c97312c026c",
       "title": "",
       "category": "",
-      "score": 10.5,
-      "confidence": "low",
-      "views_30d": 2,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "2 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "d7fa26c1-c6f8-4474-80e9-4e2dad985d63",
-      "title": "",
-      "category": "",
-      "score": 10.5,
-      "confidence": "low",
-      "views_30d": 2,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "2 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "c1cfdf04-2c79-4a00-8f92-3e584c63bbd6",
-      "title": "",
-      "category": "",
-      "score": 10.5,
-      "confidence": "low",
-      "views_30d": 2,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "2 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "d3a75158-cc7a-4d95-aa92-1c148e75784b",
-      "title": "",
-      "category": "",
-      "score": 10.5,
-      "confidence": "low",
-      "views_30d": 2,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "2 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "c5313871-aa01-4418-b501-932b191b9c68",
-      "title": "",
-      "category": "",
-      "score": 10.5,
-      "confidence": "low",
-      "views_30d": 2,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "2 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "dce9215c-ba44-463c-8777-ad888e443d0b",
-      "title": "",
-      "category": "",
-      "score": 10.5,
-      "confidence": "low",
-      "views_30d": 2,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "2 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "c6417322-c9a2-4ba7-8e20-3c1d95eb6a08",
-      "title": "",
-      "category": "",
-      "score": 10.5,
-      "confidence": "low",
-      "views_30d": 2,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "2 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "e7af6e3b-f251-4243-9cc7-4586adf454ca",
-      "title": "",
-      "category": "",
-      "score": 10.5,
-      "confidence": "low",
-      "views_30d": 2,
-      "purchase_intents_30d": 0,
-      "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0,
-      "mapped_social_posts_7d": 0,
-      "eligible_for_featured_review": false,
-      "reasons": [
-        "2 views / 30d",
-        "sample still small"
-      ]
-    },
-    {
-      "photo_id": "d4b6d40e-7488-473d-9734-b5959ebbd18a",
-      "title": "",
-      "category": "",
-      "score": 10.5,
+      "score": 10.3,
       "confidence": "low",
       "views_30d": 2,
       "purchase_intents_30d": 0,
@@ -337,7 +201,7 @@
       "photo_id": "fd4c3ed8-d4e4-42a1-9b9b-6b3ad733ec8e",
       "title": "",
       "category": "",
-      "score": 10.5,
+      "score": 10.3,
       "confidence": "low",
       "views_30d": 2,
       "purchase_intents_30d": 0,
@@ -351,10 +215,10 @@
       ]
     },
     {
-      "photo_id": "d8a29199-4882-48ca-95d7-20689ed71263",
+      "photo_id": "f6ccfd22-febe-4f1b-9010-90e56444da57",
       "title": "",
       "category": "",
-      "score": 10.5,
+      "score": 10.3,
       "confidence": "low",
       "views_30d": 2,
       "purchase_intents_30d": 0,
@@ -368,18 +232,155 @@
       ]
     },
     {
-      "photo_id": "9828f386-20ac-458e-8831-df4f27c57af9",
+      "photo_id": "dcf1c4db-025c-4b7d-9d84-eccc6b97e129",
       "title": "",
       "category": "",
-      "score": 0.0,
+      "score": 10.3,
+      "confidence": "low",
+      "views_30d": 2,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "2 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "e7af6e3b-f251-4243-9cc7-4586adf454ca",
+      "title": "",
+      "category": "",
+      "score": 10.3,
+      "confidence": "low",
+      "views_30d": 2,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "2 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "dce9215c-ba44-463c-8777-ad888e443d0b",
+      "title": "",
+      "category": "",
+      "score": 10.3,
+      "confidence": "low",
+      "views_30d": 2,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "2 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "fd85d1e6-f595-456d-971a-da2c1cb3eded",
+      "title": "",
+      "category": "",
+      "score": 10.3,
+      "confidence": "low",
+      "views_30d": 2,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "2 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "e27f2541-e369-4608-a3af-f29ec540376e",
+      "title": "",
+      "category": "",
+      "score": 10.3,
+      "confidence": "low",
+      "views_30d": 2,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "2 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "ea38fdc9-b25e-4b08-b263-e62927c24935",
+      "title": "",
+      "category": "",
+      "score": 10.3,
+      "confidence": "low",
+      "views_30d": 2,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "2 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "fea2bab4-93bc-455a-8d70-220fccf156b0",
+      "title": "",
+      "category": "",
+      "score": 10.3,
+      "confidence": "low",
+      "views_30d": 2,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "2 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "f0f3a047-77e2-431c-a0b8-9c12883ca3d2",
+      "title": "",
+      "category": "",
+      "score": 10.3,
+      "confidence": "low",
+      "views_30d": 2,
+      "purchase_intents_30d": 0,
+      "verified_print_purchases_30d": 0,
+      "social_signal_7d": 0,
+      "mapped_social_posts_7d": 0,
+      "eligible_for_featured_review": false,
+      "reasons": [
+        "2 views / 30d",
+        "sample still small"
+      ]
+    },
+    {
+      "photo_id": "1j3uQXVAhdbkHBz4NTWZwrQQo_pE47NQy",
+      "title": "שחף על הסלע",
+      "category": "סן דיאגו - ארה\"ב",
+      "score": 9.3,
       "confidence": "low",
       "views_30d": 0,
       "purchase_intents_30d": 0,
       "verified_print_purchases_30d": 0,
-      "social_signal_7d": 0.0,
+      "social_signal_7d": 3.0,
       "mapped_social_posts_7d": 1,
       "eligible_for_featured_review": false,
       "reasons": [
+        "social signal 3.0",
         "sample still small"
       ]
     }
@@ -391,14 +392,14 @@
       "category": "",
       "score": 45.0,
       "confidence": "high",
-      "views_30d": 26,
+      "views_30d": 28,
       "purchase_intents_30d": 0,
       "verified_print_purchases_30d": 0,
       "social_signal_7d": 0,
       "mapped_social_posts_7d": 0,
       "eligible_for_featured_review": true,
       "reasons": [
-        "26 views / 30d"
+        "28 views / 30d"
       ]
     }
   ]
