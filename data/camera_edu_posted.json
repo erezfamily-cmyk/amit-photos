@@ -1,22 +1,22 @@
 {
   "posted_keys": [
-    "depth-of-field",
-    "composition",
-    "macro",
-    "types",
-    "editing",
-    "night",
-    "controls",
-    "light",
-    "white-balance",
-    "software",
-    "histogram",
-    "visual-language",
-    "dynamic-range",
-    "sports",
-    "exposure",
     "lenses",
-    "filters"
+    "dynamic-range",
+    "types",
+    "histogram",
+    "exposure",
+    "macro",
+    "night",
+    "light",
+    "controls",
+    "editing",
+    "depth-of-field",
+    "visual-language",
+    "software",
+    "filters",
+    "composition",
+    "sports",
+    "white-balance"
   ],
   "campaigns": {
     "visual-language": {
@@ -51,14 +51,6 @@
       },
       "photo_id": "1FD7o7nYN8Semdl2W2eaE7_mEHiKpbHCM"
     },
-    "types": {
-      "captions": {
-        "facebook": "תראו את חמשת האטבים האלה על החוט — כולם באותו גודל פיזי, אבל שימו לב איך רק אחד או שניים באמת חדים, והשאר נמסים לרקע מטושטש ורך. זה בדיוק מה שקורה כשאתם עוברים בין סוגי מצלמות שונים. ה-Crop Factor (מקדם החיתוך — כמה \"קרוב\" המצלמה חותכת את התמונה) הוא לא סתם מספר יבש בטבלה. הוא קובע כמה מהסצנה תיכנס לפריים, וכמה רקע מטושטש ונעים תקבלו מאחורי הנושא שלכם.\n\nבדף החדש שלי אני מסביר בשפה פשוטה את ההבדל האמיתי בין Full Frame (חיישן גדול בגודל מלא), APS-C (חיישן קטן יותר) וסמארטפון — בלי ז'רגון מפחיד. אחרי שתקראו, תדעו בדיוק איזו מצלמה מתאימה לכם ולמה התמונות שלכם נראות כמו שהן נראות.\n\nואתם — מצלמים היום בסמארטפון או במצלמה ייעודית? ספרו לי בתגובות מה אתם משתמשים בו 👇\n\n👉 ללמוד עוד: https://amitphotos.com/camera/types/?utm_source=facebook&utm_medium=organic_social&utm_campaign=camera_education&utm_content=types\n\n#צילום #photography #ישראל #למודצילום",
-        "threads": "גיליתי שאותה עדשה נותנת תמונה שונה לגמרי במצלמת Full Frame לעומת APS-C — זווית הראייה ועומק השדה פשוט משתנים.\n\nhttps://amitphotos.com/camera/types/?utm_source=threads&utm_medium=organic_social&utm_campaign=camera_education&utm_content=types\n\n#photographytips #צילום_ישראלי",
-        "pinterest": "In this guide I explain the real difference between Full Frame, APS-C, and smartphone cameras — in plain language, no confusing jargon. I show how sensor size changes your angle of view and how much background blur you get, so you can choose the right camera for your style. Perfect if you're just starting out and wondering why your photos look the way they do. Full guide at amitphotos.com"
-      },
-      "photo_id": "1FA6axFALdw41wmQJGhI4PnciTeuoK_4F"
-    },
     "composition": {
       "captions": {
         "facebook": "כשצילמתי את הים התיכון הזוהר הזה באילת, לא השקעתי הכי הרבה מחשבה במה שבתמונה — אלא איפה הנחתי כל דבר. שימו לב איך הסלעים בחזית מובילים את העין פנימה, אל הסירה הקטנה, ומשם אל ההרים באופק. זה לא קרה במקרה.\n\nהקומפוזיציה (סידור האלמנטים בתוך הפריים) היא מה שהצופה מרגיש עוד לפני שהוא מבין למה התמונה עובדת. בדף הזה אני מלמד שלושה כלים פשוטים שישנו לכם את התמונות: חוק השליש (חלוקת הפריים לתשיעיות והנחת הנושא על הקווים), קווים מובילים (קווים טבעיים שמושכים את המבט), ומסגור. אחרי שתקראו, תתחילו לראות את העולם אחרת דרך העדשה.\n\nמה מושך לכם קודם את העין בתמונה הזאת — הסלעים או הסירה?\n\n👉 ללמוד עוד: https://amitphotos.com/camera/composition/?utm_source=facebook&utm_medium=organic_social&utm_campaign=camera_education&utm_content=composition\n\n#צילום #photography #ישראל #למודצילום",
@@ -66,6 +58,14 @@
         "pinterest": "In this guide I teach the three composition tools that changed my photography: the rule of thirds, leading lines, and framing. These are simple techniques any beginner can use to guide the viewer's eye and make photos feel intentional instead of random. Once you learn them, you'll never frame a shot the same way again. Full guide at amitphotos.com"
       },
       "photo_id": "2d71ab1b-3b9a-45c5-96e3-dc2118e07a18"
+    },
+    "types": {
+      "captions": {
+        "facebook": "כשעמדתי מול קיר האבנים הזה עם החזזית הצהובה, חשבתי על משהו שמבלבל כמעט כל מי שמתחיל לצלם: אם תעמדו בדיוק באותה נקודה, עם אותה עדשה, על שתי מצלמות שונות, תקבלו שתי תמונות שונות. באחת ייכנס כל הקיר, ובשנייה רק כמה אבנים.\n\nהסיבה היא ה-Crop Factor (מקדם החיתוך, כלומר כמה החיישן הקטן \"חותך\" מהתמונה לעומת חיישן מלא). הוא לא רק מספר בטבלה. הוא משנה את זווית הראייה (כמה מהסצנה נכנס לפריים) ואת עומק השדה (כמה מהתמונה יוצא חד) של כל עדשה שתחברו.\n\nבדף החדש אני מסביר בפשטות את ההבדל בין Full Frame (חיישן גדול, בגודל של פריים פילם קלאסי), APS-C (חיישן קטן יותר, הנפוץ במצלמות למתחילים) וסמארטפון (חיישן זעיר). אחרי שתקראו, תדעו איזו מצלמה מתאימה לסוג הצילום שלכם, ותבינו למה הטלפון מתקשה לטשטש רקע בלי עזרה של תוכנה.\n\nספרו לי בתגובות: במה אתם מצלמים היום? ומה הכי מתסכל אתכם בה?\n\n👉 ללמוד עוד: https://amitphotos.com/camera/types/?utm_source=facebook&utm_medium=organic_social&utm_campaign=camera_education&utm_content=types\n\n#photography #learnphotography #ישראל #צילום",
+        "threads": "עדשת 50 מ\"מ על מצלמת APS-C (חיישן קטן יותר) נותנת מסגור כמו של 75 מ\"מ בערך. אותה עדשה, אבל תמונה צרה יותר.\n\nhttps://amitphotos.com/camera/types/?utm_source=threads&utm_medium=organic_social&utm_campaign=camera_education&utm_content=types\n\n#learnphotography #צלם #ישראל",
+        "pinterest": "In this guide I explain the real difference between full frame cameras, smaller-sensor cameras and smartphones, in plain language. I show how the size of the sensor changes how much of the scene fits in your photo and how blurry your background can get, even with the same lens. It's the guide I wish I had when I was choosing my first camera. Full guide at amitphotos.com"
+      },
+      "photo_id": "1J_WHfLQdHuS1mqQs9FH2QluaeKcnp8sg"
     }
   },
   "deliveries": {
@@ -125,20 +125,6 @@
         "published_at": "2026-12-07T22:33:57.959540+00:00"
       }
     },
-    "types": {
-      "facebook": {
-        "post_id": "1483897783896392",
-        "published_at": "2026-12-15T06:13:40.021092+00:00"
-      },
-      "threads": {
-        "post_id": "18101239118149015",
-        "published_at": "2026-12-15T06:13:56.151863+00:00"
-      },
-      "pinterest": {
-        "post_id": "512636370109991858",
-        "published_at": "2026-12-15T06:14:01.298613+00:00"
-      }
-    },
     "composition": {
       "facebook": {
         "post_id": "1490600926559411",
@@ -151,6 +137,20 @@
       "pinterest": {
         "post_id": "512636370110033947",
         "published_at": "2026-12-21T18:41:26.404698+00:00"
+      }
+    },
+    "types": {
+      "facebook": {
+        "post_id": "1498071895812314",
+        "published_at": "2026-12-28T19:49:48.203837+00:00"
+      },
+      "threads": {
+        "post_id": "18035773214864444",
+        "published_at": "2026-12-28T19:50:13.541393+00:00"
+      },
+      "pinterest": {
+        "post_id": "512636370110080139",
+        "published_at": "2026-12-28T19:50:19.525577+00:00"
       }
     }
   }
