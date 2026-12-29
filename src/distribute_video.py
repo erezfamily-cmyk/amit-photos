@@ -69,6 +69,24 @@ Behind the scenes of photography by Amit Erez.
 🌐 amitphotos.com
 
 #photography #Shorts #bts #photographer #behindthescenes"""
+YT_TAGS = ["photography", "shorts", "bts", "photographer", "amitphotos", "behindthescenes"]
+
+
+def youtube_details(title=None, description=None, tags=None):
+    """Title, description and tags for YouTube. Raises ValueError on text YouTube refuses."""
+    title = (title or "").strip() or YT_TITLE
+    description = (description or "").strip() or YT_DESCRIPTION
+    tags = [t.strip() for t in (tags or "").split(",") if t.strip()] or list(YT_TAGS)
+    if len(title) > 100:
+        raise ValueError(f"YouTube title is {len(title)} characters (limit 100)")
+    if len(description.encode("utf-8")) > 5000:
+        raise ValueError("YouTube description is over 5000 bytes")
+    if any(c in title + description for c in "<>"):
+        raise ValueError("YouTube does not allow < or > in a title or description")
+    # YouTube counts the commas, and quotes around tags with a space
+    if sum(len(t) + 2 * (" " in t) for t in tags) + len(tags) - 1 > 500:
+        raise ValueError("YouTube tags are over 500 characters")
+    return title, description, tags
 
 
 def load_posted():
@@ -213,7 +231,7 @@ def publish_fb(video_url, caption):
     return None
 
 
-def publish_youtube(video_path):
+def publish_youtube(video_path, title, description, tags):
     if not YT_TOKEN_B64:
         print("⚠️  YOUTUBE_TOKEN_JSON חסר — מדלג")
         return None
@@ -236,9 +254,9 @@ def publish_youtube(video_path):
     youtube = build("youtube", "v3", credentials=creds, cache_discovery=False)
     body = {
         "snippet": {
-            "title":       YT_TITLE,
-            "description": YT_DESCRIPTION,
-            "tags":        ["photography", "shorts", "bts", "photographer", "amitphotos", "behindthescenes"],
+            "title":       title,
+            "description": description,
+            "tags":        tags,
             "categoryId":  "19",
         },
         "status": {"privacyStatus": "public"},
@@ -282,11 +300,16 @@ def main():
                     help="כיתוב נפרד לאינסטגרם (קישור בכיתוב IG לא לחיץ); ברירת מחדל: --caption")
     ap.add_argument("--title-he", default=None, help="כותרת בעברית לעמוד הסרטונים באתר")
     ap.add_argument("--title-en", default=None, help="English title for the site's videos page")
+    ap.add_argument("--yt-title", default=None, help="כותרת ל-YouTube (ברירת מחדל: כותרת קבועה)")
+    ap.add_argument("--yt-description", default=None, help="תיאור ל-YouTube (ברירת מחדל: תיאור קבוע)")
+    ap.add_argument("--yt-tags", default=None, help="תגיות ל-YouTube, מופרדות בפסיקים")
     ap.add_argument("--platforms", default="",
                     help="רשימה מופרדת בפסיקים: instagram,facebook,youtube (ריק = כולם)")
     args = ap.parse_args()
 
     platforms = parse_platforms(args.platforms)
+    # Checked before anything is published, so bad YouTube text can't leave a half-done post
+    yt_details = youtube_details(args.yt_title, args.yt_description, args.yt_tags)
     caption = args.caption or get_default_caption()
     ig_caption = args.ig_caption or caption
     print(f"📝 כיתוב: {caption[:60]}...")
@@ -329,7 +352,7 @@ def main():
         results["platforms"]["facebook"] = fb_id
 
     if "youtube" in platforms:
-        yt_id = publish_youtube(video_path)
+        yt_id = publish_youtube(video_path, *yt_details)
         results["platforms"]["youtube"] = yt_id
 
     if tmp_path and tmp_path.exists():
@@ -353,7 +376,7 @@ def main():
             "title_en":   args.title_en or args.title_he or video_name,
             "summary_he": "",
             "summary_en": "",
-        })
+        }, replace_instagram=bool(yt_id and args.title_he))
 
     print(f"\n{'─'*40}\n📊 סיכום:")
     for name, label, pid in (("instagram", "Instagram", ig_id), ("facebook", "Facebook", fb_id), ("youtube", "YouTube", yt_id)):

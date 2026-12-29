@@ -1,3 +1,4 @@
+import json
 import sys
 import tempfile
 import unittest
@@ -7,6 +8,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 import distribute_video as dv
+import videos_utils
 
 
 class ParsePlatformsTest(unittest.TestCase):
@@ -31,10 +33,10 @@ class MainRoutingTest(unittest.TestCase):
                  mock.patch.object(dv, "upload_video", return_value="https://amitphotos.com/v.mp4"), \
                  mock.patch.object(dv, "publish_ig", side_effect=lambda url, cap: calls.setdefault("ig", cap) and "ig1"), \
                  mock.patch.object(dv, "publish_fb", side_effect=lambda url, cap: calls.setdefault("fb", cap) and "fb1"), \
-                 mock.patch.object(dv, "publish_youtube", side_effect=lambda path: calls.setdefault("yt", True) and "yt1"), \
+                 mock.patch.object(dv, "publish_youtube", side_effect=lambda path, *details: calls.setdefault("yt", details) and "yt1"), \
                  mock.patch.object(dv, "load_posted", return_value=[]), \
                  mock.patch.object(dv, "save_posted"), \
-                 mock.patch.object(dv, "append_video", side_effect=lambda rec: calls.setdefault("video", rec)):
+                 mock.patch.object(dv, "append_video", side_effect=lambda rec, **kw: calls.setdefault("video", {**rec, **kw})):
                 dv.main()
         return calls
 
@@ -56,7 +58,36 @@ class MainRoutingTest(unittest.TestCase):
         calls = self.run_main(["--caption", "one text"])
         self.assertEqual(calls["ig"], "one text")
         self.assertEqual(calls["fb"], "one text")
-        self.assertTrue(calls["yt"])
+        self.assertEqual(calls["yt"], (dv.YT_TITLE, dv.YT_DESCRIPTION, dv.YT_TAGS))
+
+    def test_youtube_only_with_its_own_text(self):
+        calls = self.run_main(["--caption", "c", "--platforms", "youtube", "--title-he", "ריקוד אור",
+                               "--yt-title", "כותרת", "--yt-description", "שורה\n\n#תג", "--yt-tags", "ציור באור, לילה,"])
+        self.assertNotIn("ig", calls)
+        self.assertNotIn("fb", calls)
+        self.assertEqual(calls["yt"], ("כותרת", "שורה\n\n#תג", ["ציור באור", "לילה"]))
+        self.assertTrue(calls["video"]["replace_instagram"])
+
+    def test_bad_youtube_text_stops_before_any_post(self):
+        for argv in (["--yt-title", "x" * 101], ["--yt-description", "a > b"], ["--yt-tags", "x" * 501]):
+            with self.assertRaises(ValueError), mock.patch.object(dv, "publish_ig") as ig:
+                self.run_main(["--caption", "c"] + argv)
+            ig.assert_not_called()
+
+
+class VideosListTest(unittest.TestCase):
+    def test_youtube_takes_the_place_of_the_same_instagram_video(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "videos.json"
+            path.write_text(json.dumps([
+                {"id": "ig1", "platform": "instagram", "title_he": "א", "date": "2026-12-27"},
+                {"id": "ig2", "platform": "instagram", "title_he": "ב", "date": "2026-12-28"}]), encoding="utf-8")
+            with mock.patch.object(videos_utils, "VIDEOS_FILE", path):
+                videos_utils.append_video({"id": "yt1", "platform": "youtube", "title_he": "א"}, replace_instagram=True)
+                videos_utils.append_video({"id": "yt2", "platform": "youtube", "title_he": "ב"})
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual([v["id"] for v in saved], ["yt1", "ig2", "yt2"])
+            self.assertEqual(saved[0]["date"], "2026-12-27")
 
 
 class UploadTest(unittest.TestCase):
