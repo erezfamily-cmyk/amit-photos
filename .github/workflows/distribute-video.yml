@@ -34,6 +34,21 @@ on:
         required: false
         default: ''
         type: string
+      yt_title:
+        description: 'Optional YouTube title (up to 100 characters)'
+        required: false
+        default: ''
+        type: string
+      yt_description:
+        description: 'Optional YouTube description'
+        required: false
+        default: ''
+        type: string
+      yt_tags:
+        description: 'Optional YouTube tags, comma-separated'
+        required: false
+        default: ''
+        type: string
       platforms:
         description: 'Comma-separated: instagram,facebook,youtube'
         required: false
@@ -96,6 +111,9 @@ jobs:
           PLATFORMS: ${{ inputs.platforms }}
           TITLE_HE: ${{ inputs.title_he }}
           TITLE_EN: ${{ inputs.title_en }}
+          YT_TITLE: ${{ inputs.yt_title }}
+          YT_DESCRIPTION: ${{ inputs.yt_description }}
+          YT_TAGS: ${{ inputs.yt_tags }}
           ADMIN_TOKEN: ${{ secrets.ADMIN_PASSWORD }}
           INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
           INSTAGRAM_PAGE_TOKEN: ${{ secrets.INSTAGRAM_PAGE_TOKEN }}
@@ -107,6 +125,9 @@ jobs:
           if [ -n "$IG_CAPTION" ]; then args+=(--ig-caption "$IG_CAPTION"); fi
           if [ -n "$TITLE_HE" ]; then args+=(--title-he "$TITLE_HE"); fi
           if [ -n "$TITLE_EN" ]; then args+=(--title-en "$TITLE_EN"); fi
+          if [ -n "$YT_TITLE" ]; then args+=(--yt-title "$YT_TITLE"); fi
+          if [ -n "$YT_DESCRIPTION" ]; then args+=(--yt-description "$YT_DESCRIPTION"); fi
+          if [ -n "$YT_TAGS" ]; then args+=(--yt-tags "$YT_TAGS"); fi
           python src/distribute_video.py "${args[@]}"
       - name: Save distribution record
         run: |
