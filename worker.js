@@ -67,6 +67,8 @@ export {
   servePhoto,
   handleLocationsSuggest,
   handleTrackEvent,
+  handlePinterestAuth,
+  handlePinterestCallback,
 };
 
 const SEC_HEADERS = {
@@ -7142,19 +7144,58 @@ async function handlePinterestBoards(request, env) {
   return jsonRes({ boards: boards.items || [] }, 200, request);
 }
 
+// OAuth של Pinterest: רק אדמין מחובר יכול להתחיל חיבור, וה-state נשמר ב-D1
+// (חד-פעמי, 10 דקות) וגם בעוגייה של הדפדפן שהתחיל. בלי זה כל אחד יכל לשלוח
+// ל-callback קוד של חשבון Pinterest שלו ולהחליף את החשבון המחובר לאתר.
+const PINTEREST_STATE_TTL_MS = 10 * 60 * 1000;
+const PINTEREST_STATE_COOKIE = 'pinterest_oauth_state';
+
 async function handlePinterestAuth(request, env) {
+  const origin = new URL(request.url).origin;
+  if (!await checkAuth(request, env)) {
+    return Response.redirect(`${origin}/admin.html?section=pinterest&pinterest_error=login_required`, 302);
+  }
   const appId = env.PINTEREST_APP_ID;
   if (!appId) return new Response('PINTEREST_APP_ID לא מוגדר', { status: 500 });
-  const origin = new URL(request.url).origin;
   const redirectUri = `${origin}/api/pinterest/callback`;
+  const state = crypto.randomUUID();
+  await env.DB.prepare(
+    'CREATE TABLE IF NOT EXISTS oauth_states (state TEXT PRIMARY KEY, provider TEXT NOT NULL, expires_at TEXT NOT NULL)'
+  ).run();
+  await env.DB.prepare('DELETE FROM oauth_states WHERE expires_at < ?').bind(new Date().toISOString()).run();
+  await env.DB.prepare('INSERT INTO oauth_states (state, provider, expires_at) VALUES (?, ?, ?)')
+    .bind(state, 'pinterest', new Date(Date.now() + PINTEREST_STATE_TTL_MS).toISOString()).run();
   const params = new URLSearchParams({
     client_id: appId,
     redirect_uri: redirectUri,
     response_type: 'code',
     scope: 'boards:read,boards:write,pins:read,pins:write,user_accounts:read',
-    state: crypto.randomUUID(),
+    state,
   });
-  return Response.redirect(`https://www.pinterest.com/oauth/?${params}`, 302);
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: `https://www.pinterest.com/oauth/?${params}`,
+      // Lax ולא Strict: העוגייה צריכה לחזור בהפניה מ-pinterest.com
+      'Set-Cookie': `${PINTEREST_STATE_COOKIE}=${state}; Path=/api/pinterest/callback; HttpOnly; Secure; SameSite=Lax; Max-Age=${PINTEREST_STATE_TTL_MS / 1000}`,
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
+async function consumePinterestState(request, env, state) {
+  if (!state) return false;
+  const cookieState = (request.headers.get('Cookie') || '')
+    .match(new RegExp(`(?:^|;\\s*)${PINTEREST_STATE_COOKIE}=([^;]+)`))?.[1];
+  if (!cookieState || cookieState !== state) return false;
+  try {
+    const res = await env.DB.prepare(
+      "DELETE FROM oauth_states WHERE state = ? AND provider = 'pinterest' AND expires_at > ?"
+    ).bind(state, new Date().toISOString()).run();
+    return (res?.meta?.changes || 0) === 1;
+  } catch (_) {
+    return false;
+  }
 }
 
 async function handlePinterestCallback(request, env) {
@@ -7163,6 +7204,11 @@ async function handlePinterestCallback(request, env) {
   const error = url.searchParams.get('error');
   const origin = url.origin;
   const redirectUri = `${origin}/api/pinterest/callback`;
+
+  // בודקים את ה-state לפני כל דבר אחר, ומוחקים אותו (חד-פעמי)
+  if (!await consumePinterestState(request, env, url.searchParams.get('state'))) {
+    return Response.redirect(`${origin}/admin.html?section=pinterest&pinterest_error=invalid_state`, 302);
+  }
 
   if (error || !code) {
     return Response.redirect(`${origin}/admin.html?section=pinterest&pinterest_error=${encodeURIComponent(error || 'no_code')}`, 302);
