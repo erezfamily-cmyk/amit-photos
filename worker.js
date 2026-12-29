@@ -65,6 +65,8 @@ export {
   handleDownload,
   handlePrintUploadCrop,
   servePhoto,
+  handleLocationsSuggest,
+  handleTrackEvent,
 };
 
 const SEC_HEADERS = {
@@ -2850,13 +2852,43 @@ function buildNewsletterHtml(subject, body, unsubscribeUrl, name) {
 </body></html>`;
 }
 
+// ===== הגבלת קצב לפי IP לנקודות קצה ציבוריות =====
+// טבלה אחת לכל ה-buckets. עדכון אחד אטומי (UPSERT ... RETURNING) — חלון קבוע.
+let rateLimitTableReady = false;
+async function hitRateLimit(env, bucket, ip, max, windowMs) {
+  if (!rateLimitTableReady) {
+    await env.DB.prepare(
+      'CREATE TABLE IF NOT EXISTS rate_limits (bucket TEXT NOT NULL, ip TEXT NOT NULL, count INTEGER NOT NULL, window_start TEXT NOT NULL, PRIMARY KEY (bucket, ip))'
+    ).run();
+    rateLimitTableReady = true;
+  }
+  const now = new Date();
+  const cutoff = new Date(now.getTime() - windowMs).toISOString();
+  const row = await env.DB.prepare(
+    `INSERT INTO rate_limits (bucket, ip, count, window_start) VALUES (?1, ?2, 1, ?3)
+     ON CONFLICT(bucket, ip) DO UPDATE SET
+       count = CASE WHEN window_start < ?4 THEN 1 ELSE count + 1 END,
+       window_start = CASE WHEN window_start < ?4 THEN excluded.window_start ELSE window_start END
+     RETURNING count`
+  ).bind(bucket, ip, now.toISOString(), cutoff).first();
+  return (row?.count || 0) > max;
+}
+
+const SUGGEST_MAX_PER_WINDOW = 3;            // כמו forgot-password
+const SUGGEST_WINDOW_MS = LOCKOUT_MINUTES * 60 * 1000;
+const SUGGEST_MAX_CHARS = { message: 5000, sender_name: 200, location_slug: 200 };
+const TRACK_MAX_PER_HOUR = 300;
+
 async function handleTrackEvent(request, env) {
   try {
     const { event_type, photo_id, photo_title, category } = await request.json();
     if (!['photo_view', 'purchase_intent', 'print_intent'].includes(event_type) || !photo_id) return jsonRes({ ok: false });
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    if (await hitRateLimit(env, 'track', ip, TRACK_MAX_PER_HOUR, 3600 * 1000)) return jsonRes({ ok: false }, 429, request);
     await env.DB.prepare(
       'INSERT INTO photo_events (event_type, photo_id, photo_title, category, created_at) VALUES (?, ?, ?, ?, ?)'
-    ).bind(event_type, String(photo_id), photo_title || '', category || '', new Date().toISOString()).run();
+    ).bind(event_type, String(photo_id).slice(0, 200), String(photo_title || '').slice(0, 300),
+      String(category || '').slice(0, 100), new Date().toISOString()).run();
     return jsonRes({ ok: true });
   } catch { return jsonRes({ ok: false }); }
 }
@@ -6218,7 +6250,22 @@ async function handleLocationsSuggest(request, env) {
   if (!env.RESEND_API_KEY) return jsonRes({ error: 'RESEND_API_KEY חסר' }, 500, request);
 
   const { type, location_slug, sender_name, message } = await request.json().catch(() => ({}));
-  if (!message || !message.trim()) return jsonRes({ error: 'הודעה ריקה' }, 400, request);
+  if (typeof message !== 'string' || !message.trim()) return jsonRes({ error: 'הודעה ריקה' }, 400, request);
+  if (message.length > SUGGEST_MAX_CHARS.message
+      || (sender_name && String(sender_name).length > SUGGEST_MAX_CHARS.sender_name)
+      || (location_slug && String(location_slug).length > SUGGEST_MAX_CHARS.location_slug)) {
+    return jsonRes({ error: 'ההודעה ארוכה מדי' }, 413, request);
+  }
+
+  // כל קריאה שולחת מייל — מגבילים לפי IP, ונכשלים סגור אם D1 לא זמין
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  try {
+    if (await hitRateLimit(env, 'locations_suggest', ip, SUGGEST_MAX_PER_WINDOW, SUGGEST_WINDOW_MS)) {
+      return jsonRes({ error: 'יותר מדי הצעות. נסה שוב מאוחר יותר.' }, 429, request);
+    }
+  } catch (_) {
+    return jsonRes({ error: 'שירות לא זמין' }, 503, request);
+  }
 
   const isNew = type === 'new';
   // subject = כותרת המייל (plain text, לא HTML) — sender_name/location_slug גולמיים כאן זה בסדר
