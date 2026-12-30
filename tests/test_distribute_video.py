@@ -24,6 +24,8 @@ class ParsePlatformsTest(unittest.TestCase):
 
 
 class MainRoutingTest(unittest.TestCase):
+    public_copy_error = None
+
     def run_main(self, argv):
         calls = {}
         with tempfile.TemporaryDirectory() as tmp:
@@ -31,6 +33,7 @@ class MainRoutingTest(unittest.TestCase):
             video.write_bytes(b"x")
             with mock.patch.object(sys, "argv", ["distribute_video.py", "--file", str(video)] + argv), \
                  mock.patch.object(dv, "upload_video", return_value="https://amitphotos.com/v.mp4"), \
+                 mock.patch.object(dv, "check_public_copy", side_effect=self.public_copy_error), \
                  mock.patch.object(dv, "publish_ig", side_effect=lambda url, cap: calls.setdefault("ig", cap) and "ig1"), \
                  mock.patch.object(dv, "publish_fb", side_effect=lambda url, cap: calls.setdefault("fb", cap) and "fb1"), \
                  mock.patch.object(dv, "publish_youtube", side_effect=lambda path, *details: calls.setdefault("yt", details) and "yt1"), \
@@ -73,6 +76,25 @@ class MainRoutingTest(unittest.TestCase):
             with self.assertRaises(ValueError), mock.patch.object(dv, "publish_ig") as ig:
                 self.run_main(["--caption", "c"] + argv)
             ig.assert_not_called()
+
+
+class PublicCopyTest(unittest.TestCase):
+    def test_another_video_at_the_public_address_is_refused(self):
+        with mock.patch.object(dv.requests, "get") as get:
+            get.return_value.content = b"approved"
+            dv.check_public_copy("https://amitphotos.com/v.mp4", b"approved")
+            get.return_value.content = b"previous reel"
+            with self.assertRaises(RuntimeError):
+                dv.check_public_copy("https://amitphotos.com/v.mp4", b"approved")
+
+    def test_nothing_is_posted_when_the_copy_is_wrong(self):
+        routing = MainRoutingTest()
+        routing.public_copy_error = RuntimeError("wrong copy")
+        calls = {}
+        with self.assertRaises(RuntimeError), \
+             mock.patch.object(dv, "append_video", side_effect=lambda *a, **k: calls.setdefault("video", 1)):
+            routing.run_main(["--caption", "c"])
+        self.assertEqual(calls, {})
 
 
 class VideosListTest(unittest.TestCase):

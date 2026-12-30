@@ -3674,7 +3674,8 @@ async function servePhoto(key, env, request) {
   return new Response(object.body, {
     headers: {
       'Content-Type': object.httpMetadata?.contentType || 'image/jpeg',
-      'Cache-Control': 'public, max-age=31536000, immutable',
+      // story/ files are overwritten by every social post, so they must never be cached
+      'Cache-Control': key.startsWith('story/') ? 'no-store' : 'public, max-age=31536000, immutable',
       'Access-Control-Allow-Origin': '*',
       'X-Content-Type-Options': 'nosniff',
     },
@@ -4173,7 +4174,9 @@ async function handleUploadStory(request, env) {
   const key = isVideo ? 'story/latest.mp4' : 'story/latest.jpg';
   const contentType = isVideo ? 'video/mp4' : 'image/jpeg';
   await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType } });
-  const url = `${new URL(request.url).origin}/photos/${key}`;
+  // The key is reused by every post. Without a new address each time, Instagram and Facebook can serve
+  // the previous post's file from their cache.
+  const url = `${new URL(request.url).origin}/photos/${key}?v=${crypto.randomUUID()}`;
   return jsonRes({ url }, 200, request);
 }
 
