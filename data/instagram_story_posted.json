@@ -1,5 +1,5 @@
 {
-  "current_category_index": 1,
+  "current_category_index": 2,
   "used_ids_by_category": {
     "איטליה": [
       "ecad69a5-e43c-4773-b139-1f1b4f1f328f",
@@ -1163,7 +1163,15 @@
       "1FKUiZlTrxzGJBzokEqVR1W1_pSoUT4ip",
       "1ymzu2KYiBGiI4BxvNcPK7KXph_zKzo4s",
       "b79ecbef-0014-488c-92e6-ac566d9229e4",
-      "1Mpe0rBFj0tmdpFcM6hkESNVWETHNTPcA"
+      "1Mpe0rBFj0tmdpFcM6hkESNVWETHNTPcA",
+      "4ad2a329-73cb-421f-84cf-7708baa1fe2f",
+      "65fa582a-e7db-43b4-917f-9ee4fde68bcf",
+      "af7d0550-ab56-405c-81ce-6c5c9c4bb567",
+      "095bbcb6-f624-4500-b052-0b3d6746bb17",
+      "ba9a4f04-f22a-40e8-b347-795b14ce28bc",
+      "cff097fc-640b-4cdd-9c82-f7a15398e6e0",
+      "92c1ea3f-eafb-42d5-89f6-a5589289f395",
+      "16face29-51bf-4115-a10a-0f0e99f7048d"
     ]
   },
   "gear_tool_index": 0
