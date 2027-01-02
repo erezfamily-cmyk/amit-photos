@@ -6,6 +6,7 @@ distribute_video.py — מפיץ סרטון מוכן לכל הפלטפורמות
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 import sys
@@ -277,6 +278,15 @@ def publish_youtube(video_path, title, description, tags):
     return vid_id
 
 
+def check_public_copy(url, data):
+    """Stop unless the address Instagram and Facebook will read holds exactly the approved video."""
+    r = requests.get(url, timeout=180)
+    r.raise_for_status()
+    if hashlib.sha256(r.content).digest() != hashlib.sha256(data).digest():
+        raise RuntimeError(f"The public copy is not the approved video, nothing was published: {url}")
+    print("✅ העותק הציבורי זהה לסרטון שאושר")
+
+
 def download_to_temp(url: str) -> Path:
     import tempfile
     print(f"⬇️  מוריד מ-URL...")
@@ -341,6 +351,9 @@ def main():
         "date":     time.strftime("%Y-%m-%d"),
         "platforms": {},
     }
+
+    if "instagram" in platforms or "facebook" in platforms:
+        check_public_copy(video_url, Path(video_path).read_bytes())
 
     ig_id = fb_id = yt_id = None
     if "instagram" in platforms:
