@@ -1,5 +1,5 @@
 {
-  "current_category_index": 0,
+  "current_category_index": 2,
   "used_ids_by_category": {
     "איטליה": [
       "ecad69a5-e43c-4773-b139-1f1b4f1f328f",
@@ -930,38 +930,14 @@
       "4f0999db-21f3-4cab-beab-1fe05b968374"
     ],
     "אומנות רחוב": [
-      "1woAT1YEu1JcANk0HB4_l1s8hoPBT3qfc",
-      "3e20ab0a-6a30-4f38-860a-a0887af09088",
-      "ef436f10-0711-4167-8194-15f5de8381a6",
-      "1e7f12a8-3a8b-4e7f-a4d9-6b3409144dfd",
-      "8a7d3272-79ea-49e9-92da-fd3fef422086",
-      "f7da3a4a-0b10-46e9-8a17-25b4d318b4b1",
-      "1annmkK3HpIuAPgKKWmKu1w1MR67m43j4",
-      "b30bbd65-ec5e-451e-a4b1-9384fe12fdcf",
-      "1jnL57zUC1oyN3b9sNQKXBmm68lAkt2Nk",
-      "87ce48d3-e01d-4606-80b2-ede3a3a0c161",
-      "3c2c29d2-bf92-4c0f-b63e-280976cd1e3b",
-      "00f61412-3702-46b8-b653-4fbcd8e690d6",
-      "1zEdHG86F9U1v-GScZtNsGiqo_V-bbYze",
-      "b7c0bb4e-a962-449a-95af-9652ccbf07bf",
-      "4e84a49a-c402-4d88-8f5f-4bb198fdc002",
-      "1SslR5ZlLz3-wY1_n5vzVVmK4qrQ1ySO4",
-      "aacf7de2-c5b7-4867-ba4c-11184bced1cd",
-      "1LCypYbbkyzvaxsSr1UBKXOQf3AsJUjY7",
-      "ecf86299-8ca3-482b-83a2-acb6e69a572c",
-      "1GTTm6F77qni3FWGCbSDvuNm0cYq0y6OO",
-      "67e2759f-8a5c-407f-b4d0-15fd524f4d3d",
-      "79290480-71ea-44c1-a590-ba93267262b5",
-      "1cf9DnwDlqLBGmtDxZBpOy14GtZTL0ohW",
       "1to7-FhYiQPE4OMsTMqzDXpHyIgblTueb",
-      "1cA47qQXxooZ4r0uJICOCf8VtJO9_1kI7",
-      "13K67RzsX0PKDayi4QOtNYQtF8GqfEq_H",
       "1PeF5YhwImK9XCDNVH0rJvyuf6As_3X7a",
-      "140zg5TnrRmGkr2SIZUhZ5QqSKvqvs7GL",
+      "1cf9DnwDlqLBGmtDxZBpOy14GtZTL0ohW",
+      "1cA47qQXxooZ4r0uJICOCf8VtJO9_1kI7",
       "d4ba890b-1c07-41cc-9329-9fb878806101",
+      "aacf7de2-c5b7-4867-ba4c-11184bced1cd",
       "c0d309ce-daee-4ebc-ad63-8cb9e6e66d67",
-      "1GHn4Z1HeIMNjz3scyLBruZ4Rk1MLJPJ6",
-      "1fQMiyv96P6JhiQL9jsPrd65Xt_mghWHO"
+      "ef436f10-0711-4167-8194-15f5de8381a6"
     ],
     "בולגריה": [
       "94500c0d-77bf-4833-a907-54f9ceaffee4",
@@ -1187,7 +1163,15 @@
       "1FKUiZlTrxzGJBzokEqVR1W1_pSoUT4ip",
       "1ymzu2KYiBGiI4BxvNcPK7KXph_zKzo4s",
       "b79ecbef-0014-488c-92e6-ac566d9229e4",
-      "1Mpe0rBFj0tmdpFcM6hkESNVWETHNTPcA"
+      "1Mpe0rBFj0tmdpFcM6hkESNVWETHNTPcA",
+      "4ad2a329-73cb-421f-84cf-7708baa1fe2f",
+      "65fa582a-e7db-43b4-917f-9ee4fde68bcf",
+      "af7d0550-ab56-405c-81ce-6c5c9c4bb567",
+      "095bbcb6-f624-4500-b052-0b3d6746bb17",
+      "ba9a4f04-f22a-40e8-b347-795b14ce28bc",
+      "cff097fc-640b-4cdd-9c82-f7a15398e6e0",
+      "92c1ea3f-eafb-42d5-89f6-a5589289f395",
+      "16face29-51bf-4115-a10a-0f0e99f7048d"
     ]
   },
   "gear_tool_index": 0
